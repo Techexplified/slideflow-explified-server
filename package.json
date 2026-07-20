@@ -1,0 +1,24 @@
+{
+  "name": "SlideFlow",
+  "version": "1.0.0",
+  "description": "Your Figma Plugin",
+  "main": "code.js",
+  "scripts": {
+    "build:code": "npx tsc -p tsconfig.json",
+    "build:ui": "node build-ui.js",
+    "build": "npx tsc -p tsconfig.json && node build-ui.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "watch:code": "npx tsc -p tsconfig.json --watch",
+    "watch:ui": "node build-ui.js --watch",
+    "watch": "npm run build && node -e \"const { spawn } = require('child_process'); spawn('npm', ['run', 'watch:code'], { stdio: 'inherit', shell: true }); spawn('npm', ['run', 'watch:ui'], { stdio: 'inherit', shell: true });\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@figma/eslint-plugin-figma-plugins": "*",
+    "@figma/plugin-typings": "*",
+    "eslint": "^9.39.4",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.57.1"
+  }
+}
