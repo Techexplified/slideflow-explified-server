@@ -1,0 +1,633 @@
+import { useState } from 'react';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  DocumentIcon,
+  FigmaMonoIcon,
+  GridIcon,
+  ImageIcon,
+  LayersIcon,
+  LayoutIcon,
+  SlidersIcon,
+  SmartContentIcon,
+  SparklesIcon,
+} from './Icons';
+import CustomSelect from './CustomSelect';
+import { EXAMPLE_PROMPTS } from '../data/mockSlides';
+
+const INPUT_SOURCES = [
+  { id: 'prompt', label: 'Prompt', icon: SparklesIcon },
+  { id: 'frames', label: 'Figma Frames', icon: FigmaMonoIcon },
+  { id: 'document', label: 'Document', icon: DocumentIcon },
+  { id: 'template', label: 'Template', icon: GridIcon },
+];
+
+const TEMPLATES = [
+  { id: 'pitch', name: 'Product Pitch', desc: 'Problem, solution & roadmap' },
+  { id: 'case', name: 'Case Study', desc: 'Research, UX process & impact' },
+  { id: 'client', name: 'Client Review', desc: 'Sprint work & feedback' },
+  { id: 'custom', name: 'Custom Deck', desc: 'Flexible narrative structure' },
+];
+
+const SLIDE_COUNT_OPTIONS = [
+  {
+    value: 4,
+    label: '4 Slides',
+    description: 'Quick summary',
+    icon: <span className="text-[11px] font-extrabold">4</span>,
+  },
+  {
+    value: 6,
+    label: '6 Slides',
+    description: 'Short pitch',
+    icon: <span className="text-[11px] font-extrabold">6</span>,
+  },
+  {
+    value: 8,
+    label: '8 Slides',
+    description: 'Balanced deck',
+    icon: <span className="text-[11px] font-extrabold">8</span>,
+  },
+  {
+    value: 10,
+    label: '10 Slides',
+    description: 'Full overview',
+    icon: <span className="text-[11px] font-extrabold">10</span>,
+  },
+  {
+    value: 12,
+    label: '12 Slides',
+    description: 'Complete story',
+    badge: 'Best',
+    icon: <span className="text-[11px] font-extrabold">12</span>,
+  },
+  {
+    value: 15,
+    label: '15 Slides',
+    description: 'Deep dive',
+    icon: <span className="text-[11px] font-extrabold">15</span>,
+  },
+];
+
+const SLIDE_LAYOUT_OPTIONS = [
+  {
+    value: 'Modern',
+    label: 'Modern',
+    description: 'Auto-balanced mix',
+    icon: <LayoutIcon className="w-4 h-4" />,
+  },
+  {
+    value: 'Single Screen',
+    label: 'Single Screen',
+    description: '1 frame per slide',
+    icon: (
+      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+      </svg>
+    ),
+  },
+  {
+    value: 'Two Screens',
+    label: 'Two Screens',
+    description: 'Side-by-side split',
+    icon: (
+      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <rect x="3" y="5" width="7.5" height="14" rx="2" />
+        <rect x="13.5" y="5" width="7.5" height="14" rx="2" />
+      </svg>
+    ),
+  },
+  {
+    value: 'Grid (4)',
+    label: 'Grid (4)',
+    description: '2×2 quad layout',
+    icon: <GridIcon className="w-4 h-4" />,
+  },
+];
+
+function ThemeThumbnail({ id }) {
+  if (id === 'auto') {
+    return (
+      <div className="h-9 flex items-center justify-center text-[#7C3AED]">
+        <SparklesIcon className="w-6 h-6" />
+      </div>
+    );
+  }
+  if (id === 'light') {
+    return (
+      <div className="w-full h-9 rounded-lg bg-[#F5F6FA] border border-[#E5E7EB] p-1.5 flex flex-col justify-center gap-1">
+        <div className="w-2/3 h-1.5 rounded-full bg-[#CBD5E1]" />
+        <div className="w-1/2 h-1 rounded-full bg-[#DDD6FE]" />
+        <div className="w-3/4 h-1 rounded-full bg-[#E2E8F0]" />
+      </div>
+    );
+  }
+  if (id === 'dark') {
+    return (
+      <div className="w-full h-9 rounded-lg bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#4C1D95] p-1.5 flex flex-col justify-center gap-1 relative overflow-hidden">
+        <div className="absolute -right-2 -bottom-2 w-7 h-7 rounded-full bg-[#7C3AED]/40 blur-[4px]" />
+        <div className="w-2/3 h-1.5 rounded-full bg-white/80 relative" />
+        <div className="w-1/2 h-1 rounded-full bg-[#C4B5FD]/80 relative" />
+        <div className="w-3/4 h-1 rounded-full bg-white/40 relative" />
+      </div>
+    );
+  }
+  return (
+    <div className="w-full h-9 rounded-lg bg-[#FAF8F5] border border-[#EAE6DF] p-1.5 flex flex-col justify-center gap-1">
+      <div className="w-1/2 h-1.5 rounded-full bg-[#9CA3AF]" />
+      <div className="w-3/4 h-1 rounded-full bg-[#D6D3CD]" />
+      <div className="w-2/5 h-1 rounded-full bg-[#E5E2DC]" />
+    </div>
+  );
+}
+
+export default function CreateTab({
+  inputSource,
+  onInputSourceChange,
+  prompt,
+  onPromptChange,
+  slideCount,
+  onSlideCountChange,
+  slideLayout,
+  onSlideLayoutChange,
+  theme,
+  onThemeChange,
+  presentationType,
+  onPresentationTypeChange,
+  customType,
+  onCustomTypeChange,
+  v2Features,
+  onToggleV2Feature,
+  onGenerate,
+}) {
+  const [exampleIdx, setExampleIdx] = useState(0);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [addHeaders, setAddHeaders] = useState(true);
+  const [addPageNumbers, setAddPageNumbers] = useState(true);
+  const [useFrameNames, setUseFrameNames] = useState(false);
+  const [docFileName, setDocFileName] = useState('');
+
+  const handleTryExample = () => {
+    const nextIdx = (exampleIdx + 1) % EXAMPLE_PROMPTS.length;
+    setExampleIdx(nextIdx);
+    onPromptChange(EXAMPLE_PROMPTS[nextIdx]);
+  };
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0">
+      {/* Scrollable Content */}
+      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 space-y-4">
+        {/* Hero Banner */}
+        <div className="relative rounded-2xl bg-gradient-to-r from-[#F6F4FF] via-[#F2ECFF] to-[#DFD2FE] px-4 py-4 overflow-hidden border border-[#EDE7FE]">
+          <div className="relative z-10 max-w-[63%]">
+            <h1 className="text-[18px] font-extrabold tracking-tight text-[#111827] leading-tight">
+              Generate Presentations
+            </h1>
+            <p className="text-[12px] text-[#4B5563] leading-[1.45] mt-1">
+              Turn your idea, document, or design into beautiful slides in seconds.
+            </p>
+          </div>
+
+          {/* Stacked 3D Slide Cards Illustration */}
+          <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-[124px] h-[74px]">
+            <div className="absolute right-0 top-0.5 w-[96px] h-[60px] rounded-xl bg-white/60 border border-white/80 shadow-sm translate-x-1" />
+            <div className="absolute right-2.5 top-2 w-[96px] h-[60px] rounded-xl bg-white/80 border border-white shadow-sm" />
+            <div className="absolute right-5 top-3.5 w-[96px] h-[60px] rounded-xl bg-white border border-[#EDE9FE] shadow-[0_8px_20px_rgba(124,58,237,0.18)] p-2 flex items-center gap-2">
+              <div className="flex-1 space-y-1.5">
+                <div className="h-1.5 w-8 rounded-full bg-[#C4B5FD]" />
+                <div className="h-1 w-10 rounded-full bg-[#E5E7EB]" />
+                <div className="h-1 w-7 rounded-full bg-[#E5E7EB]" />
+              </div>
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#F3E8FF] to-[#DDD6FE] flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <circle cx="9" cy="8.5" r="2" fill="#A78BFA" />
+                  <path d="M3 18l5.5-6 3.5 3.5 3-3L21 18H3z" fill="#8B5CF6" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Create from */}
+        <div>
+          <label className="block text-[13px] font-bold text-[#111827] mb-2">
+            Create from
+          </label>
+          <div className="grid grid-cols-4 gap-2">
+            {INPUT_SOURCES.map((src) => {
+              const Icon = src.icon;
+              const isSelected = inputSource === src.id;
+              return (
+                <button
+                  key={src.id}
+                  type="button"
+                  onClick={() => onInputSourceChange(src.id)}
+                  className={`relative flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#F5F0FF] border-[#7C3AED] border-[1.5px] shadow-[0_2px_10px_rgba(124,58,237,0.1)]'
+                      : 'bg-white border-[#E5E7EB] hover:border-[#C4B5FD]'
+                  }`}
+                >
+                  {isSelected && (
+                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#6D28D9] text-white flex items-center justify-center shadow-sm">
+                      <CheckIcon className="w-3 h-3" />
+                    </span>
+                  )}
+                  <Icon
+                    className={`w-5 h-5 ${
+                      isSelected ? 'text-[#7C3AED]' : 'text-[#374151]'
+                    }`}
+                  />
+                  <span className="text-[11px] font-semibold text-[#111827] leading-tight text-center">
+                    {src.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Dynamic Input Area by Source */}
+        {inputSource === 'prompt' && (
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="topicPrompt" className="text-[13px] font-bold text-[#111827]">
+                Topic / Prompt
+              </label>
+              <button
+                type="button"
+                onClick={handleTryExample}
+                className="text-[12px] font-semibold text-[#7C3AED] hover:text-[#6D28D9] cursor-pointer"
+              >
+                Try example
+              </button>
+            </div>
+            <div className="relative rounded-xl border border-[#E5E7EB] bg-white focus-within:border-[#7C3AED] focus-within:ring-2 focus-within:ring-[#7C3AED]/15 transition-all">
+              <textarea
+                id="topicPrompt"
+                rows={3}
+                maxLength={500}
+                value={prompt}
+                onChange={(e) => onPromptChange(e.target.value)}
+                placeholder="Describe your presentation topic, audience, and key sections..."
+                className="w-full resize-none bg-transparent px-3.5 pt-3 pb-6 text-[13px] leading-[1.45] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
+              />
+              <span className="absolute right-3 bottom-2 text-[11px] font-medium text-[#6B7280]">
+                {prompt.length} / 500
+              </span>
+            </div>
+          </div>
+        )}
+
+        {inputSource === 'frames' && (
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[13px] font-bold text-[#111827]">Selected Figma Frames</span>
+              <span className="text-[11px] font-semibold text-[#7C3AED] bg-[#F3E8FF] px-2 py-0.5 rounded-full">
+                Ready to sync
+              </span>
+            </div>
+            <div className="rounded-xl border border-dashed border-[#C4B5FD] bg-[#FAF7FF] px-3.5 py-4 text-center">
+              <div className="w-8 h-8 mx-auto rounded-lg bg-white border border-[#EDE9FE] flex items-center justify-center text-[#7C3AED] mb-2">
+                <FigmaMonoIcon className="w-4 h-4" />
+              </div>
+              <p className="text-[12.5px] font-semibold text-[#111827]">
+                Select frames on your Figma canvas
+              </p>
+              <p className="text-[11px] text-[#6B7280] mt-0.5">
+                SlideFlow will capture your frames and generate matching slide narratives.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {inputSource === 'document' && (
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[13px] font-bold text-[#111827]">Upload or Paste Document</span>
+              <label className="text-[12px] font-semibold text-[#7C3AED] hover:text-[#6D28D9] cursor-pointer">
+                Browse .txt / .md
+                <input
+                  type="file"
+                  accept=".txt,.md"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setDocFileName(file.name);
+                  }}
+                />
+              </label>
+            </div>
+            <div className="rounded-xl border border-[#E5E7EB] bg-white focus-within:border-[#7C3AED] p-3">
+              {docFileName && (
+                <div className="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F5F0FF] text-[#6D28D9] text-[11px] font-semibold">
+                  <DocumentIcon className="w-3.5 h-3.5" />
+                  <span>{docFileName}</span>
+                </div>
+              )}
+              <textarea
+                rows={3}
+                value={prompt}
+                onChange={(e) => onPromptChange(e.target.value)}
+                placeholder="Paste your PRD, meeting notes, or outline here..."
+                className="w-full resize-none bg-transparent text-[12.5px] leading-[1.45] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
+        {inputSource === 'template' && (
+          <div>
+            <span className="block text-[13px] font-bold text-[#111827] mb-1.5">
+              Choose a Template
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {TEMPLATES.map((tpl) => {
+                const active = presentationType === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => onPresentationTypeChange(tpl.id)}
+                    className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#F5F0FF] border-[#7C3AED]'
+                        : 'bg-white border-[#E5E7EB] hover:border-[#C4B5FD]'
+                    }`}
+                  >
+                    <div className="text-[12px] font-bold text-[#111827]">{tpl.name}</div>
+                    <div className="text-[10.5px] text-[#6B7280] mt-0.5">{tpl.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Number of Slides & Slide Layout */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="slideCount" className="block text-[13px] font-bold text-[#111827] mb-1.5">
+              Number of Slides
+            </label>
+            <CustomSelect
+              id="slideCount"
+              value={slideCount}
+              options={SLIDE_COUNT_OPTIONS}
+              onChange={(val) => onSlideCountChange(Number(val))}
+              headerLabel="Slide Count"
+              leadingIcon={<LayersIcon className="w-4 h-4" />}
+              renderTriggerValue={(opt) => (
+                <span className="flex items-baseline gap-1">
+                  <span>{opt?.value}</span>
+                  <span className="text-[11.5px] font-medium text-[#6B7280]">slides</span>
+                </span>
+              )}
+              align="left"
+              menuClassName="min-w-[206px]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="slideLayout" className="block text-[13px] font-bold text-[#111827] mb-1.5">
+              Slide Layout
+            </label>
+            <CustomSelect
+              id="slideLayout"
+              value={slideLayout}
+              options={SLIDE_LAYOUT_OPTIONS}
+              onChange={onSlideLayoutChange}
+              headerLabel="Layout Preset"
+              align="right"
+              menuClassName="min-w-[214px]"
+            />
+          </div>
+        </div>
+
+        {/* Theme Selector */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[13px] font-bold text-[#111827]">Theme</span>
+            <button
+              type="button"
+              onClick={() => onThemeChange(theme === 'dark' ? 'auto' : 'dark')}
+              className="text-[12px] font-semibold text-[#7C3AED] hover:text-[#6D28D9] cursor-pointer"
+            >
+              View all
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { id: 'auto', label: 'Auto' },
+              { id: 'light', label: 'Light' },
+              { id: 'dark', label: 'Dark' },
+              { id: 'minimal', label: 'Minimal' },
+            ].map((item) => {
+              const isSelected = theme === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onThemeChange(item.id)}
+                  className={`relative flex flex-col items-center gap-1.5 p-1.5 pb-2 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#F5F0FF] border-[#7C3AED] border-[1.5px] shadow-[0_2px_10px_rgba(124,58,237,0.1)]'
+                      : 'bg-white border-[#E5E7EB] hover:border-[#C4B5FD]'
+                  }`}
+                >
+                  {isSelected && (
+                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#6D28D9] text-white flex items-center justify-center shadow-sm z-10">
+                      <CheckIcon className="w-3 h-3" />
+                    </span>
+                  )}
+                  <ThemeThumbnail id={item.id} />
+                  <span className="text-[11px] font-semibold text-[#111827]">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Advanced Options Accordion */}
+        <div
+          className={`rounded-2xl border bg-white overflow-hidden transition-all duration-150 ${
+            advancedOpen
+              ? 'border-[#C4B5FD] ring-2 ring-[#7C3AED]/10 shadow-[0_6px_20px_rgba(124,58,237,0.08)]'
+              : 'border-[#E5E7EB] hover:border-[#C4B5FD] shadow-[0_1px_2px_rgba(16,24,40,0.03)]'
+          }`}
+        >
+          <button
+            type="button"
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((prev) => !prev)}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+              advancedOpen ? 'bg-[#FAF7FF]' : 'hover:bg-[#FCFBFF]'
+            }`}
+          >
+            <span className="flex items-center gap-2 text-[13px] font-bold text-[#111827]">
+              <SlidersIcon
+                className={`w-4 h-4 transition-colors ${
+                  advancedOpen ? 'text-[#7C3AED]' : 'text-[#374151]'
+                }`}
+              />
+              <span>Advanced Options</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#F3E8FF] text-[#7C3AED] text-[10px] font-bold leading-none">
+                {[addHeaders, addPageNumbers, useFrameNames].filter(Boolean).length} on
+              </span>
+            </span>
+            <ChevronDownIcon
+              className={`w-4 h-4 transition-transform duration-200 ${
+                advancedOpen ? 'rotate-180 text-[#7C3AED]' : 'text-[#6B7280]'
+              }`}
+            />
+          </button>
+
+          {advancedOpen && (
+            <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[#EFEAFD] space-y-3 dropdown-pop-down">
+              <div>
+                <span className="block text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#9CA3AF] mb-1.5">
+                  Presentation Type
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { id: 'pitch', label: 'Product Pitch' },
+                    { id: 'case', label: 'Case Study' },
+                    { id: 'client', label: 'Client Review' },
+                    { id: 'custom', label: 'Custom' },
+                  ].map((type) => (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => onPresentationTypeChange(type.id)}
+                      className={`px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold border transition-all cursor-pointer ${
+                        presentationType === type.id
+                          ? 'bg-[#F5F0FF] border-[#7C3AED] text-[#6D28D9]'
+                          : 'bg-white border-[#E5E7EB] text-[#374151] hover:border-[#C4B5FD]'
+                      }`}
+                    >
+                      {type.label}
+                    </button>
+                  ))}
+                </div>
+                {presentationType === 'custom' && (
+                  <input
+                    type="text"
+                    value={customType}
+                    onChange={(e) => onCustomTypeChange(e.target.value)}
+                    placeholder="e.g., Design System Kickoff"
+                    className="mt-2 w-full rounded-xl border border-[#E5E7EB] px-3 py-2 text-[12px] text-[#111827] focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/15 focus:outline-none"
+                  />
+                )}
+              </div>
+
+              <div className="space-y-2.5 pt-1 border-t border-[#F3F4F6]">
+                {[
+                  { label: 'Add Section Headers', checked: addHeaders, onChange: setAddHeaders },
+                  { label: 'Add Page Numbers', checked: addPageNumbers, onChange: setAddPageNumbers },
+                  {
+                    label: 'Use Frame Names as Titles',
+                    checked: useFrameNames,
+                    onChange: setUseFrameNames,
+                  },
+                ].map((opt) => (
+                  <div
+                    key={opt.label}
+                    className="flex items-center justify-between text-[12px] font-semibold text-[#374151]"
+                  >
+                    <span>{opt.label}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={opt.checked}
+                      onClick={() => opt.onChange(!opt.checked)}
+                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer ${
+                        opt.checked ? 'bg-[#7C3AED]' : 'bg-[#D1D5DB]'
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
+                          opt.checked ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* New in v2.0 Feature Box */}
+        <div className="rounded-2xl bg-[#F4EEFF] p-3 border border-[#EAE0FE]">
+          <div className="flex items-center gap-1.5 mb-2.5">
+            <SparklesIcon className="w-4 h-4 text-[#7C3AED]" />
+            <span className="text-[13px] font-bold text-[#6D28D9]">New in</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#7C3AED] text-white text-[10px] font-bold leading-tight">
+              v2.0
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              {
+                key: 'designMatch',
+                title: 'Design Match',
+                desc: 'Use your Figma styles',
+                icon: LayersIcon,
+              },
+              {
+                key: 'smartContent',
+                title: 'Smart Content',
+                desc: 'Auto-generate text',
+                icon: SmartContentIcon,
+              },
+              {
+                key: 'autoVisuals',
+                title: 'Auto Visuals',
+                desc: 'Add relevant images',
+                icon: ImageIcon,
+              },
+            ].map((feat) => {
+              const Icon = feat.icon;
+              const enabled = v2Features[feat.key];
+              return (
+                <button
+                  key={feat.key}
+                  type="button"
+                  onClick={() => onToggleV2Feature(feat.key)}
+                  className={`flex flex-col items-center text-center px-2 py-2.5 rounded-xl bg-white border transition-all cursor-pointer ${
+                    enabled
+                      ? 'border-[#C4B5FD] shadow-[0_2px_8px_rgba(124,58,237,0.08)]'
+                      : 'border-transparent opacity-65'
+                  }`}
+                >
+                  <Icon className="w-5 h-5 text-[#7C3AED] mb-1.5" />
+                  <span className="text-[11.5px] font-bold text-[#111827] leading-tight">
+                    {feat.title}
+                  </span>
+                  <span className="text-[10px] text-[#6B7280] leading-tight mt-0.5">
+                    {feat.desc}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Primary CTA */}
+      <div className="shrink-0 px-4 pt-2 pb-4 bg-white border-t border-[#F3F4F6]">
+        <button
+          type="button"
+          onClick={onGenerate}
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#7341F0] to-[#6366F1] hover:brightness-105 active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(109,40,217,0.35)] transition-all cursor-pointer"
+        >
+          <SparklesIcon className="w-5 h-5" />
+          <span>Generate Slides</span>
+          <span className="text-[17px] leading-none">→</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+

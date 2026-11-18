@@ -14,6 +14,11 @@ module.exports = tseslint.config(
       '@figma/figma-plugins': figmaPlugin,
     },
     languageOptions: {
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
       globals: {
         // Browser globals
         window: 'readonly',
@@ -46,6 +51,6 @@ module.exports = tseslint.config(
     },
   },
   {
-    ignores: ['code.js', 'dist', 'eslint.config.js'],
+    ignores: ['code.js', 'dist', 'eslint.config.js', 'vite.config.mjs'],
   },
 )

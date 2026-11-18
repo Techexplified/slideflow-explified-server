@@ -8,5 +8,6 @@
       "./node_modules/@figma"
     ],
     "skipLibCheck": true
-  }
+  },
+  "include": ["code.ts"]
 }

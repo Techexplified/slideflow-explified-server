@@ -5,20 +5,31 @@
   "main": "code.js",
   "scripts": {
     "build:code": "npx tsc -p tsconfig.json",
-    "build:ui": "node build-ui.js",
-    "build": "npx tsc -p tsconfig.json && node build-ui.js",
+    "build:ui": "vite build",
+    "build": "npx tsc -p tsconfig.json && vite build",
+    "dev:ui": "vite",
+    "server": "node slideflow/server.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "watch:code": "npx tsc -p tsconfig.json --watch",
-    "watch:ui": "node build-ui.js --watch",
+    "watch:ui": "vite build --watch",
     "watch": "npm run build && node -e \"const { spawn } = require('child_process'); spawn('npm', ['run', 'watch:code'], { stdio: 'inherit', shell: true }); spawn('npm', ['run', 'watch:ui'], { stdio: 'inherit', shell: true });\""
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@figma/eslint-plugin-figma-plugins": "*",
     "@figma/plugin-typings": "*",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9.39.4",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.57.1"
+    "typescript-eslint": "^8.57.1",
+    "vite": "^8.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

@@ -22,8 +22,8 @@ interface PluginMessage {
 }
 
 figma.showUI(__html__, {
-  width: 800,
-  height: 680
+  width: 430,
+  height: 760
 });
 
 function getNextYOffset(): number {
