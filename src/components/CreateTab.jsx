@@ -1,16 +1,20 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import {
   CheckIcon,
   ChevronDownIcon,
+  CloseIcon,
   DocumentIcon,
+  DocxBadgeIcon,
   FigmaMonoIcon,
   GridIcon,
   ImageIcon,
   LayersIcon,
   LayoutIcon,
+  PdfBadgeIcon,
   SlidersIcon,
   SmartContentIcon,
   SparklesIcon,
+  UploadIcon,
 } from './Icons';
 import CustomSelect from './CustomSelect';
 import { EXAMPLE_PROMPTS } from '../data/mockSlides';
@@ -159,6 +163,8 @@ export default function CreateTab({
   onCustomTypeChange,
   v2Features,
   onToggleV2Feature,
+  isGenerating = false,
+  generateError = null,
   onGenerate,
 }) {
   const [exampleIdx, setExampleIdx] = useState(0);
@@ -166,9 +172,104 @@ export default function CreateTab({
   const [addHeaders, setAddHeaders] = useState(true);
   const [addPageNumbers, setAddPageNumbers] = useState(true);
   const [useFrameNames, setUseFrameNames] = useState(false);
-  const [docFileName, setDocFileName] = useState('');
+  const [docFile, setDocFile] = useState(null);
+  const [docDragOver, setDocDragOver] = useState(false);
+  const fileInputRef = useRef(null);
 
   const isLight = uiMode === 'light';
+
+  const formatFileSize = (bytes) => {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const handleFileSelect = (file) => {
+    if (!file) return;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    const isPdf = ext === 'pdf' || file.type === 'application/pdf';
+    const isDocx =
+      ext === 'docx' ||
+      file.type.includes('wordprocessingml') ||
+      file.type.includes('docx');
+    const isText = ext === 'txt' || ext === 'md';
+
+    if (!isPdf && !isDocx && !isText) {
+      alert('Please upload a Word (.docx) or PDF (.pdf) document.');
+      return;
+    }
+
+    setDocFile({
+      name: file.name,
+      size: file.size,
+      type: isPdf ? 'pdf' : isDocx ? 'docx' : 'text',
+      isParsing: true,
+      wordCount: null,
+      error: null,
+    });
+
+    if (isText) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        onPromptChange(text);
+        const words = text.split(/\s+/).filter(Boolean).length;
+        setDocFile((prev) => (prev ? { ...prev, isParsing: false, wordCount: words } : null));
+      };
+      reader.readAsText(file);
+      return;
+    }
+
+    // For PDF and DOCX: read as base64 and parse on backend
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const base64Data = e.target.result;
+      try {
+        const res = await fetch('http://localhost:3000/api/presentation/parse-document', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base64: base64Data,
+            mimeType: file.type,
+            filename: file.name,
+          }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.text) {
+            onPromptChange(data.text);
+            setDocFile((prev) =>
+              prev ? { ...prev, isParsing: false, wordCount: data.wordCount } : null
+            );
+            return;
+          }
+        }
+        throw new Error('Document extraction failed');
+      } catch (err) {
+        console.warn('Document parse error:', err);
+        setDocFile((prev) =>
+          prev
+            ? {
+                ...prev,
+                isParsing: false,
+                error: 'Could not automatically extract text. You can still paste or type your notes below.',
+              }
+            : null
+        );
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleClearDocFile = () => {
+    setDocFile(null);
+    onPromptChange('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleTryExample = () => {
     const nextIdx = (exampleIdx + 1) % EXAMPLE_PROMPTS.length;
@@ -358,36 +459,153 @@ export default function CreateTab({
         )}
 
         {inputSource === 'document' && (
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[13px] font-bold text-[var(--sf-text)]">Upload or Paste Document</span>
-              <label className="text-[12px] font-semibold text-[var(--sf-accent-text)] hover:opacity-80 cursor-pointer">
-                Browse .txt / .md
-                <input
-                  type="file"
-                  accept=".txt,.md"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) setDocFileName(file.name);
-                  }}
-                />
-              </label>
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-bold text-[var(--sf-text)]">
+                Document Source (DOCX or PDF)
+              </span>
+              <span className="text-[11px] font-medium text-[var(--sf-text-muted)]">
+                Smart text extraction
+              </span>
             </div>
-            <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] p-3">
-              {docFileName && (
-                <div className="mb-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)] text-[11px] font-semibold">
-                  <DocumentIcon className="w-3.5 h-3.5" />
-                  <span>{docFileName}</span>
+
+            {/* Hidden Input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileSelect(file);
+              }}
+            />
+
+            {!docFile ? (
+              /* Dropzone */
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDocDragOver(true);
+                }}
+                onDragLeave={() => setDocDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDocDragOver(false);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) handleFileSelect(file);
+                }}
+                onClick={() => fileInputRef.current?.click()}
+                className={`rounded-2xl border-2 border-dashed p-4 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-2 ${
+                  docDragOver
+                    ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)]'
+                    : 'border-[var(--sf-border)] hover:border-[var(--sf-border-hover)] bg-[var(--sf-surface)]/60 hover:bg-[var(--sf-surface)]'
+                }`}
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[var(--sf-surface-active)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-accent-text)] shadow-sm">
+                  <UploadIcon className="w-5 h-5" />
                 </div>
-              )}
-              <textarea
-                rows={3}
-                value={prompt}
-                onChange={(e) => onPromptChange(e.target.value)}
-                placeholder="Paste your PRD, meeting notes, or outline here..."
-                className="w-full resize-none bg-transparent text-[12.5px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
-              />
+
+                <div>
+                  <p className="text-[13px] font-bold text-[var(--sf-text)]">
+                    Upload your Word or PDF file
+                  </p>
+                  <p className="text-[11px] text-[var(--sf-text-muted)] mt-0.5">
+                    Drag and drop, or <span className="text-[var(--sf-accent-text)] font-semibold">browse computer</span>
+                  </p>
+                </div>
+
+                {/* Badges for DOCX and PDF */}
+                <div className="flex items-center gap-1.5 pt-1">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/25 text-blue-500 text-[10px] font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                    DOCX
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-rose-500 text-[10px] font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                    PDF
+                  </span>
+                  <span className="text-[10.5px] text-[var(--sf-text-faint)]">
+                    Up to 10MB
+                  </span>
+                </div>
+              </div>
+            ) : (
+              /* Uploaded File Card */
+              <div className="rounded-2xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--sf-surface-active)] border border-[var(--sf-border)] flex items-center justify-center shrink-0">
+                      {docFile.type === 'pdf' ? (
+                        <PdfBadgeIcon className="w-6 h-6" />
+                      ) : (
+                        <DocxBadgeIcon className="w-6 h-6" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-bold text-[var(--sf-text)] truncate max-w-[220px]">
+                        {docFile.name}
+                      </div>
+                      <div className="text-[10.5px] text-[var(--sf-text-muted)] flex items-center gap-1.5 mt-0.5">
+                        <span>{formatFileSize(docFile.size)}</span>
+                        <span>•</span>
+                        {docFile.isParsing ? (
+                          <span className="text-[var(--sf-accent-text)] font-semibold flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full border-2 border-current border-t-transparent animate-spin" />
+                            Extracting text...
+                          </span>
+                        ) : docFile.wordCount ? (
+                          <span className="text-emerald-500 font-semibold">
+                            {docFile.wordCount} words extracted
+                          </span>
+                        ) : (
+                          <span>Ready</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleClearDocFile}
+                    title="Remove file"
+                    className="w-7 h-7 rounded-lg hover:bg-[var(--sf-surface-active)] text-[var(--sf-text-muted)] hover:text-[var(--sf-text)] flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <CloseIcon className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {docFile.error && (
+                  <div className="text-[11px] text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-lg">
+                    {docFile.error}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Extracted Text / Notes Editor */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[11px] font-semibold text-[var(--sf-text-muted)]">
+                  {docFile ? 'Extracted Content (editable)' : 'Or paste document text directly:'}
+                </span>
+                <span className="text-[10.5px] text-[var(--sf-text-faint)]">
+                  {prompt.length} chars
+                </span>
+              </div>
+              <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] p-2.5">
+                <textarea
+                  rows={3}
+                  value={prompt}
+                  onChange={(e) => onPromptChange(e.target.value)}
+                  placeholder={
+                    docFile
+                      ? 'Review or customize the extracted document content here...'
+                      : 'Paste your PRD, report, or outline text here...'
+                  }
+                  className="w-full resize-none bg-transparent text-[12px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
+                />
+              </div>
             </div>
           </div>
         )}
@@ -696,14 +914,38 @@ export default function CreateTab({
 
       {/* Bottom Primary CTA */}
       <div className="shrink-0 px-4 pt-2.5 pb-4 bg-[var(--sf-bg)] border-t border-[var(--sf-border-subtle)] transition-colors">
+        {generateError && (
+          <div className="mb-2.5 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-[11.5px] font-medium leading-snug flex items-start gap-2">
+            <span className="shrink-0 text-[13px] leading-tight">⚠️</span>
+            <span className="flex-1">{generateError}</span>
+          </div>
+        )}
+
+        {isGenerating && (
+          <div className="mb-2.5 px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/25 text-[var(--sf-accent-text)] text-[11.5px] font-semibold leading-snug flex items-center gap-2 animate-pulse">
+            <span className="w-2 h-2 rounded-full bg-[var(--sf-accent)] animate-ping shrink-0" />
+            <span className="truncate">AI is creating your story arc and visual blueprints...</span>
+          </div>
+        )}
+
         <button
           type="button"
           onClick={onGenerate}
-          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer"
+          disabled={isGenerating}
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed disabled:active:scale-100"
         >
-          <SparklesIcon className="w-5 h-5" />
-          <span>Generate Slides</span>
-          <span className="text-[17px] leading-none">→</span>
+          {isGenerating ? (
+            <>
+              <span className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
+              <span>Generating Slides...</span>
+            </>
+          ) : (
+            <>
+              <SparklesIcon className="w-5 h-5" />
+              <span>Generate Slides</span>
+              <span className="text-[17px] leading-none">→</span>
+            </>
+          )}
         </button>
       </div>
     </div>

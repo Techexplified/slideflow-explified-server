@@ -1,8 +1,28 @@
-export function VisualArtwork({ visual = 'ui-card', customImageUrl, compact = false }) {
-  if (customImageUrl) {
+import { useState } from 'react';
+
+export function VisualArtwork({
+  visual = 'ui-card',
+  customImageUrl,
+  imageUrl,
+  compact = false,
+  onImageError,
+}) {
+  const [loadFailed, setLoadFailed] = useState(false);
+  const activeUrl = customImageUrl || imageUrl;
+
+  if (activeUrl && !loadFailed) {
     return (
-      <div className="w-full h-full rounded-xl overflow-hidden border border-white/60 shadow-md bg-white">
-        <img src={customImageUrl} alt="Slide visual" className="w-full h-full object-cover" />
+      <div className="w-full h-full rounded-xl overflow-hidden border border-white/60 shadow-md bg-white/10 relative">
+        <img
+          src={activeUrl}
+          alt="Slide visual"
+          loading="lazy"
+          className="w-full h-full object-cover"
+          onError={() => {
+            setLoadFailed(true);
+            if (onImageError) onImageError();
+          }}
+        />
       </div>
     );
   }
@@ -339,6 +359,7 @@ export default function SlideCanvas({
           <VisualArtwork
             visual={slide.visual}
             customImageUrl={slide.customImageUrl}
+            imageUrl={slide.imageUrl}
             compact={compact}
           />
         </div>

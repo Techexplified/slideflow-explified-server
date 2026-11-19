@@ -1,0 +1,210 @@
+/**
+ * Document Service: Extracts, chunks, and summarizes DOCX, PDF, and TXT files.
+ * Prevents token overflow by automatically compressing large documents.
+ */
+
+import { createRequire } from 'module';
+import mammoth from 'mammoth';
+import { invokeMultiProviderAi } from './llm.js';
+import { z } from 'zod';
+
+const require = createRequire(import.meta.url);
+const pdfModule = require('pdf-parse');
+
+const TOKEN_WORD_THRESHOLD = 1200; // ~1600-2000 tokens
+
+export async function extractTextFromDocx(buffer) {
+  try {
+    const result = await mammoth.extractRawText({ buffer });
+    return result.value || '';
+  } catch (err) {
+    console.error('[DocumentService] Failed to parse DOCX:', err.message);
+    throw new Error(`Failed to parse DOCX document: ${err.message}`);
+  }
+}
+
+export async function extractTextFromPdf(buffer) {
+  try {
+    if (typeof pdfModule === 'function') {
+      const data = await pdfModule(buffer);
+      return data.text || '';
+    } else if (pdfModule && pdfModule.PDFParse) {
+      const parser = new pdfModule.PDFParse(buffer);
+      const text = await parser.getText();
+      return text || '';
+    } else {
+      throw new Error('Unsupported PDF parse engine format');
+    }
+  } catch (err) {
+    console.error('[DocumentService] Failed to parse PDF:', err.message);
+    throw new Error(`Failed to parse PDF document: ${err.message}`);
+  }
+}
+
+/**
+ * Splits large text into overlapping chunks
+ */
+export function chunkText(text, maxWords = 1000, overlap = 100) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return [text];
+
+  const chunks = [];
+  let start = 0;
+  while (start < words.length) {
+    const end = Math.min(start + maxWords, words.length);
+    chunks.push(words.slice(start, end).join(' '));
+    if (end === words.length) break;
+    start += maxWords - overlap;
+  }
+  return chunks;
+}
+
+/**
+ * Fast Extractive Fallback if AI summarizer fails or is offline
+ */
+function extractiveSummary(text, maxWords = 800) {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const prioritized = [];
+
+  for (const line of lines) {
+    // Keep headings, bullets, numbers, and key statements
+    if (
+      line.startsWith('#') ||
+      line.startsWith('•') ||
+      line.startsWith('-') ||
+      /^\d+[.)]/.test(line) ||
+      line.toLowerCase().includes('problem') ||
+      line.toLowerCase().includes('solution') ||
+      line.toLowerCase().includes('metric') ||
+      line.toLowerCase().includes('roadmap') ||
+      line.toLowerCase().includes('feature')
+    ) {
+      prioritized.push(line);
+    }
+  }
+
+  const combined = prioritized.length > 0 ? prioritized.join('\n') : text;
+  const words = combined.split(/\s+/).filter(Boolean);
+  return words.slice(0, maxWords).join(' ');
+}
+
+const SummarySchema = z.object({
+  summary: z.string(),
+  keyTakeaways: z.array(z.string()).default([]),
+  metrics: z.array(z.string()).default([]),
+});
+
+/**
+ * Semantic Summarizer for large documents (> 1200 words)
+ */
+export async function summarizeDocumentIfLarge(rawText, filename = '') {
+  const words = rawText.split(/\s+/).filter(Boolean);
+  if (words.length <= TOKEN_WORD_THRESHOLD) {
+    return {
+      text: rawText,
+      wasSummarized: false,
+      originalWordCount: words.length,
+      compressedWordCount: words.length,
+    };
+  }
+
+  console.log(`[DocumentService] Document "${filename}" has ${words.length} words. Triggering fast semantic compression...`);
+
+  // Take top chunks up to first 4,000 words
+  const sample = words.slice(0, 4000).join(' ');
+
+  try {
+    const messages = [
+      {
+        role: 'system',
+        content: `You are an expert executive presentation consultant. 
+Extract the most critical strategic pillars, problem statements, solutions, metrics, and roadmap milestones from this document so it can be transformed into a slide deck.
+Format your output as a comprehensive summary with structured bullet points and metrics.`,
+      },
+      {
+        role: 'user',
+        content: `Document Content:\n\n${sample}`,
+      },
+    ];
+
+    const fallback = {
+      summary: extractiveSummary(rawText, 800),
+      keyTakeaways: [],
+      metrics: [],
+    };
+
+    const res = await invokeMultiProviderAi(
+      SummarySchema,
+      messages,
+      'DocSummarizer',
+      fallback
+    );
+
+    const compressedText = `
+### Executive Summary
+${res.summary || ''}
+
+### Key Takeaways
+${(res.keyTakeaways || []).map((t) => `• ${t}`).join('\n')}
+
+### Metrics & Data Points
+${(res.metrics || []).map((m) => `• ${m}`).join('\n')}
+    `.trim();
+
+    const compressedWords = compressedText.split(/\s+/).filter(Boolean).length;
+    console.log(`[DocumentService] Compressed ${words.length} words -> ${compressedWords} words.`);
+
+    return {
+      text: compressedText,
+      wasSummarized: true,
+      originalWordCount: words.length,
+      compressedWordCount: compressedWords,
+    };
+  } catch (err) {
+    console.warn('[DocumentService] AI Summarization failed, using extractive fallback:', err.message);
+    const fallbackText = extractiveSummary(rawText, 800);
+    return {
+      text: fallbackText,
+      wasSummarized: true,
+      originalWordCount: words.length,
+      compressedWordCount: fallbackText.split(/\s+/).filter(Boolean).length,
+    };
+  }
+}
+
+export async function parseDocumentPayload({ base64, mimeType = '', filename = '' }) {
+  if (!base64) {
+    throw new Error('Missing document base64 data');
+  }
+
+  const cleanBase64 = base64.replace(/^data:[^;]+;base64,/, '');
+  const buffer = Buffer.from(cleanBase64, 'base64');
+
+  const ext = (filename.split('.').pop() || '').toLowerCase();
+  let extractedText = '';
+
+  if (ext === 'docx' || mimeType.includes('wordprocessingml') || mimeType.includes('docx')) {
+    extractedText = await extractTextFromDocx(buffer);
+  } else if (ext === 'pdf' || mimeType.includes('pdf')) {
+    extractedText = await extractTextFromPdf(buffer);
+  } else {
+    extractedText = buffer.toString('utf-8');
+  }
+
+  const cleanedText = extractedText
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  // Compress if larger than threshold
+  const summaryResult = await summarizeDocumentIfLarge(cleanedText, filename);
+
+  return {
+    filename,
+    characterCount: summaryResult.text.length,
+    wordCount: summaryResult.compressedWordCount,
+    originalWordCount: summaryResult.originalWordCount,
+    wasSummarized: summaryResult.wasSummarized,
+    text: summaryResult.text,
+  };
+}

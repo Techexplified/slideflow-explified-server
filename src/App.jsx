@@ -9,6 +9,8 @@ import ReplaceVisualsView from './components/preview/ReplaceVisualsView';
 import DesignMatchView from './components/preview/DesignMatchView';
 import { EXAMPLE_PROMPTS, INITIAL_SLIDES } from './data/mockSlides';
 
+const API_BASE_URL = 'http://localhost:3000';
+
 export default function App() {
   const [uiMode, setUiMode] = useState('dark');
   const [activeTab, setActiveTab] = useState('create');
@@ -28,6 +30,10 @@ export default function App() {
     smartContent: true,
     autoVisuals: true,
   });
+
+  // Generation loading & error state
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState(null);
 
   // Preview & Export state
   const [slides, setSlides] = useState(INITIAL_SLIDES);
@@ -81,6 +87,71 @@ export default function App() {
     setActiveSlideIndex(Math.max(0, activeSlideIndex - 1));
   };
 
+  // ─── API: Generate Presentation ──────────────────────────────────
+  const handleGenerate = async () => {
+    if (isGenerating) return;
+    setIsGenerating(true);
+    setGenerateError(null);
+
+    try {
+      const payload = {
+        topic: prompt || 'Modern Digital Product',
+        description: prompt || '',
+        prompt: prompt || '',
+        slideCount: Number(slideCount) || 6,
+        theme: theme || 'auto',
+        layout: slideLayout || 'Modern',
+        presentationType: presentationType === 'custom' ? customType || 'custom' : presentationType,
+        v2Features,
+        inputSource,
+      };
+
+      console.log('[SlideFlow] Sending generate request to backend:', payload);
+
+      const res = await fetch(`${API_BASE_URL}/api/presentation/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        let errorMsg = `Server returned HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.error) {
+            errorMsg = errJson.error;
+          }
+        } catch {
+          // ignore parsing error
+        }
+        throw new Error(errorMsg);
+      }
+
+      const data = await res.json();
+      console.log('[SlideFlow] Backend response received:', data);
+
+      if (data && data.success && Array.isArray(data.slides) && data.slides.length > 0) {
+        setSlides(data.slides);
+        setActiveSlideIndex(0);
+        setPreviewSubView(null);
+        // Redirect to preview tab
+        setActiveTab('preview');
+      } else {
+        throw new Error(data?.error || 'Invalid or empty slide deck returned by the server.');
+      }
+    } catch (err) {
+      console.error('[SlideFlow] Generation failed:', err);
+      setGenerateError(
+        err.message ||
+          'Failed to connect to backend server. Make sure it is running on port 3000 (npm run server).'
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   return (
     <div className="min-h-screen w-full bg-[var(--sf-backdrop)] flex items-center justify-center transition-colors">
       <div
@@ -117,10 +188,9 @@ export default function App() {
             onCustomTypeChange={setCustomType}
             v2Features={v2Features}
             onToggleV2Feature={handleToggleV2Feature}
-            onGenerate={() => {
-              setPreviewSubView(null);
-              setActiveTab('preview');
-            }}
+            isGenerating={isGenerating}
+            generateError={generateError}
+            onGenerate={handleGenerate}
           />
         )}
 
@@ -198,6 +268,8 @@ export default function App() {
           <ExportTab
             uiMode={uiMode}
             slides={slides}
+            theme={theme}
+            presentationType={presentationType}
             selectedExport={selectedExport}
             onSelectExport={setSelectedExport}
           />

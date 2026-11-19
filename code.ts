@@ -3,13 +3,18 @@
 
 interface SlideData {
   id: number;
-  type: string; // Title
-  desc: string; // Description
+  type?: string; // Title (v1)
+  title?: string; // Title (v2)
+  desc?: string; // Description (v1)
+  subtitle?: string; // Subtitle (v2)
+  description?: string; // Description (v2)
   tag?: string;
+  points?: string[];
+  layout?: string;
   imagePrompt?: string;
   imageUrl?: string;
-  imageBytes?: Uint8Array;
-  mockupClass: string;
+  imageBytes?: Uint8Array | number[];
+  mockupClass?: string;
 }
 
 interface PluginMessage {
@@ -17,6 +22,8 @@ interface PluginMessage {
   slides?: SlideData[];
   message?: string;
   layout?: string;
+  theme?: string;
+  presentationType?: string;
   addSectionHeaders?: boolean;
   addPageNumbers?: boolean;
 }
@@ -74,26 +81,55 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         figma.loadFontAsync({ family: "Inter", style: "Bold" })
       ]);
 
-      const slides = msg.slides || [];
-      if (slides.length === 0) return;
+      const rawSlides = msg.slides || [];
+      if (rawSlides.length === 0) return;
+
+      const theme = msg.theme || 'dark';
+      // Normalize both v1 and v2 slide objects
+      const normalizedSlides: SlideData[] = rawSlides.map((s: SlideData, idx: number) => {
+        let mockupClass = s.mockupClass;
+        if (!mockupClass) {
+          if (theme === 'dark' || theme === 'auto') mockupClass = 'purple-bg';
+          else if (theme === 'minimal') mockupClass = 'minimal-bg';
+          else mockupClass = 'soft-purple-bg';
+        }
+
+        const rawTitle = (s.title || s.type || `Slide ${idx + 1}`).replace(/\n/g, ' ');
+        let rawDesc = s.description || s.desc || s.subtitle || '';
+        if (Array.isArray(s.points) && s.points.length > 0 && !s.description) {
+          rawDesc = s.points.map((p: string) => `• ${p}`).join('\n');
+        }
+
+        return {
+          id: s.id || idx + 1,
+          type: rawTitle,
+          title: rawTitle,
+          desc: rawDesc,
+          subtitle: s.subtitle || '',
+          description: rawDesc,
+          tag: s.tag || (idx === 0 ? 'COVER' : 'SLIDE'),
+          layout: s.layout || (idx === 0 ? 'title-only' : 'title-image'),
+          imageBytes: s.imageBytes,
+          mockupClass,
+        };
+      });
 
       const activeLayout = msg.layout || 'single';
       const addSectionHeaders = msg.addSectionHeaders !== false;
       const addPageNumbers = msg.addPageNumbers !== false;
-      const contentSlides = slides.slice(1, slides.length - 1);
 
       const groupedContent: SlideData[][] = [];
       if (activeLayout === 'two') {
-        for (let i = 0; i < contentSlides.length; i += 2) {
-          groupedContent.push(contentSlides.slice(i, i + 2));
+        for (let i = 0; i < normalizedSlides.length; i += 2) {
+          groupedContent.push(normalizedSlides.slice(i, i + 2));
         }
       } else if (activeLayout === 'grid') {
-        for (let i = 0; i < contentSlides.length; i += 4) {
-          groupedContent.push(contentSlides.slice(i, i + 4));
+        for (let i = 0; i < normalizedSlides.length; i += 4) {
+          groupedContent.push(normalizedSlides.slice(i, i + 4));
         }
       } else {
-        for (let i = 0; i < contentSlides.length; i++) {
-          groupedContent.push([contentSlides[i]]);
+        for (let i = 0; i < normalizedSlides.length; i++) {
+          groupedContent.push([normalizedSlides[i]]);
         }
       }
 
@@ -173,12 +209,80 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         }
       }
 
+      // Helper to draw a centered Cover slide
+      function drawCoverCard(
+        parentFrame: FrameNode,
+        title: string,
+        subtitle: string,
+        tag: string,
+        themeColors: ThemeColors
+      ) {
+        const coverFrame = figma.createFrame();
+        coverFrame.name = "Cover Content";
+        coverFrame.resize(1920, 1080);
+        coverFrame.fills = [];
+        coverFrame.layoutMode = "VERTICAL";
+        coverFrame.primaryAxisAlignItems = "CENTER";
+        coverFrame.counterAxisAlignItems = "CENTER";
+        coverFrame.itemSpacing = 28;
+        coverFrame.paddingLeft = 180;
+        coverFrame.paddingRight = 180;
+        parentFrame.appendChild(coverFrame);
+
+        // Tag Pill
+        if (tag && addSectionHeaders) {
+          const pill = figma.createFrame();
+          pill.name = "Tag Pill";
+          pill.layoutMode = "HORIZONTAL";
+          pill.paddingLeft = 20;
+          pill.paddingRight = 20;
+          pill.paddingTop = 8;
+          pill.paddingBottom = 8;
+          pill.cornerRadius = 20;
+          pill.fills = [{ type: 'SOLID', color: themeColors.cardBgColor }];
+          pill.strokes = [{ type: 'SOLID', color: themeColors.tagColor }];
+          pill.strokeWeight = 1.5;
+
+          const tagText = figma.createText();
+          tagText.fontName = { family: "Inter", style: "Bold" };
+          tagText.characters = tag.toUpperCase();
+          tagText.fontSize = 14;
+          tagText.fills = [{ type: 'SOLID', color: themeColors.tagColor }];
+          pill.appendChild(tagText);
+          coverFrame.appendChild(pill);
+        }
+
+        // Title
+        const titleText = figma.createText();
+        titleText.fontName = { family: "Inter", style: "Bold" };
+        titleText.characters = title || "Presentation Title";
+        titleText.fontSize = 68;
+        titleText.textAlignHorizontal = "CENTER";
+        titleText.fills = [{ type: 'SOLID', color: themeColors.titleColor }];
+        titleText.resize(1500, 140);
+        titleText.textAutoResize = "HEIGHT";
+        coverFrame.appendChild(titleText);
+
+        // Subtitle
+        if (subtitle) {
+          const subText = figma.createText();
+          subText.fontName = { family: "Inter", style: "Medium" };
+          subText.characters = subtitle;
+          subText.fontSize = 26;
+          subText.textAlignHorizontal = "CENTER";
+          subText.fills = [{ type: 'SOLID', color: themeColors.descColor }];
+          subText.resize(1200, 80);
+          subText.textAutoResize = "HEIGHT";
+          coverFrame.appendChild(subText);
+        }
+      }
+
       // Helper to draw a screen card inside a parent frame
       function drawScreenCard(
         parentFrame: FrameNode,
-        title: string,
-        description: string,
-        tag: string,
+        title: string | undefined,
+        description: string | undefined,
+        tag: string | undefined,
         imageBytes: Uint8Array | number[] | null | undefined,
         x: number,
         y: number,
@@ -319,8 +423,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         figma.currentPage.appendChild(frame);
         createdFrames.push(frame);
 
-        applyThemeBackground(frame, primarySlide.mockupClass);
-        const themeColors = getThemeColors(primarySlide.mockupClass);
+        applyThemeBackground(frame, primarySlide.mockupClass || 'purple-bg');
+        const themeColors = getThemeColors(primarySlide.mockupClass || 'purple-bg');
 
         if (activeLayout === 'two') {
           // Two Screens Layout: split frame in half (Left / Right)
@@ -423,15 +527,29 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         } else {
           // Single Screen Layout: full 1920x1080 frame
           const screen = group[0];
-          drawScreenCard(
-            frame,
-            screen.type,
-            screen.desc,
-            screen.tag || "Screen",
-            screen.imageBytes,
-            0, 0, 1920, 1080,
-            themeColors
-          );
+          const isCover =
+            screen.layout === 'title-only' ||
+            (slideIdx === 0 && (screen.layout === 'title-only' || screen.tag === 'COVER'));
+
+          if (isCover) {
+            drawCoverCard(
+              frame,
+              screen.type || screen.title || "Presentation Title",
+              screen.subtitle || screen.desc || "",
+              screen.tag || "COVER",
+              themeColors
+            );
+          } else {
+            drawScreenCard(
+              frame,
+              screen.type,
+              screen.desc,
+              screen.tag || "Screen",
+              screen.imageBytes,
+              0, 0, 1920, 1080,
+              themeColors
+            );
+          }
         }
 
         if (addPageNumbers) {

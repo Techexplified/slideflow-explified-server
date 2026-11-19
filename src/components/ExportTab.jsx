@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   BoltIcon,
   CheckIcon,
@@ -8,6 +9,8 @@ import {
   PptxBadgeIcon,
   SparklesIcon,
 } from './Icons';
+import { downloadAsPptx } from '../utils/exportPptx';
+import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from '../utils/imageDegradation';
 
 const EXPORT_OPTIONS = [
   {
@@ -43,6 +46,8 @@ const EXPORT_OPTIONS = [
 export default function ExportTab({
   uiMode,
   slides,
+  theme,
+  presentationType,
   selectedExport,
   onSelectExport,
 }) {
@@ -51,6 +56,78 @@ export default function ExportTab({
     tag: 'Product Pitch',
     title: 'Design Tool\nfor Faster UX',
   };
+
+  const [exportState, setExportState] = useState('idle'); // 'idle' | 'loading' | 'done' | 'error'
+  const [exportError, setExportError] = useState(null);
+
+  const handleExport = async () => {
+    if (exportState === 'loading') return;
+    setExportError(null);
+    setExportState('loading');
+
+    try {
+      if (selectedExport === 'figma') {
+        // Pre-fetch image bytes with 3.5s timeout & auto layout degradation
+        const processedSlides = await Promise.all(
+          slides.map(async (rawSlide) => {
+            const activeUrl = rawSlide.customImageUrl || rawSlide.imageUrl;
+            if (!activeUrl) return rawSlide;
+
+            try {
+              const bytes = await fetchProxyImageBytes(activeUrl, 3500);
+              if (bytes && bytes.length > 0) {
+                return {
+                  ...rawSlide,
+                  imageBytes: Array.from(bytes),
+                };
+              }
+            } catch (err) {
+              console.warn(`[FigmaExport] Image fetch failed for "${rawSlide.title}":`, err.message);
+            }
+
+            // Image timed out or failed: auto-degrade layout
+            return degradeSlideLayoutIfImageFails(rawSlide);
+          })
+        );
+
+        parent.postMessage(
+          {
+            pluginMessage: {
+              type: 'generate-presentation',
+              slides: processedSlides,
+              theme,
+              presentationType,
+            },
+          },
+          '*'
+        );
+        setExportState('done');
+        setTimeout(() => setExportState('idle'), 2500);
+        return;
+      }
+
+      if (selectedExport === 'pptx') {
+        await downloadAsPptx(slides, theme || 'dark', presentationType || 'pitch');
+        setExportState('done');
+        setTimeout(() => setExportState('idle'), 2500);
+        return;
+      }
+
+      // PDF and PNG are coming soon
+      throw new Error(`${selectedExport.toUpperCase()} export coming soon! Use PPTX for now.`);
+    } catch (err) {
+      setExportError(err.message || 'Export failed. Please try again.');
+      setExportState('error');
+      setTimeout(() => setExportState('idle'), 4000);
+    }
+  };
+
+  const exportLabel = {
+    figma: 'Insert into Figma',
+    pptx: 'Download PPTX',
+    pdf: 'Download PDF',
+    png: 'Export Images',
+  }[selectedExport] || 'Export';
 
   return (
     <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 flex flex-col justify-between gap-4">
@@ -70,12 +147,10 @@ export default function ExportTab({
           {!isLight && (
             <div className="pointer-events-none absolute inset-x-10 top-6 bottom-4 rounded-full bg-[#7C3AED]/20 blur-2xl" />
           )}
-
           <div className="pointer-events-none absolute right-2 top-0 text-[var(--sf-accent-text)]">
             <SparklesIcon className="w-6 h-6" />
           </div>
 
-          {/* Back Left & Right Stack Layers */}
           <div className="relative w-full max-w-[348px] h-[168px] flex items-center justify-center">
             <div
               className={`absolute inset-x-0 top-5 bottom-4 rounded-2xl border ${
@@ -96,7 +171,6 @@ export default function ExportTab({
                   : 'bg-gradient-to-br from-[#1B1442] via-[#261B5E] to-[#4C1D95] border-[#8B5CF6]/50 shadow-[0_16px_36px_rgba(0,0,0,0.5)]'
               }`}
             >
-              {/* Diagonal Purple Waves */}
               <div
                 className={`pointer-events-none absolute -right-8 -top-10 w-44 h-44 rounded-full ${
                   isLight
@@ -112,7 +186,6 @@ export default function ExportTab({
                 }`}
               />
 
-              {/* Left Text */}
               <div className="relative z-10 w-[56%]">
                 <span
                   className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${
@@ -131,64 +204,37 @@ export default function ExportTab({
                   {coverSlide.title}
                 </div>
                 <div className="mt-3 space-y-1.5">
-                  <div
-                    className={`h-1.5 w-24 rounded-full ${
-                      isLight ? 'bg-[#DDD6FE]' : 'bg-[#C4B5FD]/60'
-                    }`}
-                  />
-                  <div
-                    className={`h-1.5 w-20 rounded-full ${isLight ? 'bg-[#E5E7EB]' : 'bg-white/25'}`}
-                  />
-                  <div
-                    className={`h-1.5 w-14 rounded-full ${isLight ? 'bg-[#E5E7EB]' : 'bg-white/15'}`}
-                  />
+                  <div className={`h-1.5 w-24 rounded-full ${isLight ? 'bg-[#DDD6FE]' : 'bg-[#C4B5FD]/60'}`} />
+                  <div className={`h-1.5 w-20 rounded-full ${isLight ? 'bg-[#E5E7EB]' : 'bg-white/25'}`} />
+                  <div className={`h-1.5 w-14 rounded-full ${isLight ? 'bg-[#E5E7EB]' : 'bg-white/15'}`} />
                 </div>
               </div>
 
-              {/* Right Image Placeholder Card */}
               <div
                 className={`relative z-10 w-[42%] h-[78px] rounded-xl border shadow-md p-1.5 flex items-center justify-center ${
-                  isLight
-                    ? 'bg-white border-[#EDE9FE]'
-                    : 'bg-[#150F33]/90 border-[#A78BFA]/40'
+                  isLight ? 'bg-white border-[#EDE9FE]' : 'bg-[#150F33]/90 border-[#A78BFA]/40'
                 }`}
               >
                 <div
                   className={`w-full h-full rounded-lg relative overflow-hidden flex items-end justify-center ${
-                    isLight
-                      ? 'bg-[#F5F3FF]'
-                      : 'bg-gradient-to-br from-[#2B1F63] to-[#4C1D95]'
+                    isLight ? 'bg-[#F5F3FF]' : 'bg-gradient-to-br from-[#2B1F63] to-[#4C1D95]'
                   }`}
                 >
                   <div className="w-3 h-3 rounded-full bg-[#FBBF24] absolute top-2 right-2.5" />
                   <svg width="64" height="44" viewBox="0 0 64 44" fill="none">
-                    <path
-                      d="M2 42L20 18L34 32L44 21L62 42H2Z"
-                      fill={isLight ? '#8B5CF6' : '#C4B5FD'}
-                      fillOpacity="0.85"
-                    />
-                    <path
-                      d="M24 42L42 18L62 42H24Z"
-                      fill={isLight ? '#7C3AED' : '#A78BFA'}
-                    />
+                    <path d="M2 42L20 18L34 32L44 21L62 42H2Z" fill={isLight ? '#8B5CF6' : '#C4B5FD'} fillOpacity="0.85" />
+                    <path d="M24 42L42 18L62 42H24Z" fill={isLight ? '#7C3AED' : '#A78BFA'} />
                   </svg>
                 </div>
               </div>
 
-              {/* Floating Slide Count Badge */}
               <div
                 className={`absolute right-2.5 bottom-2 z-20 px-2.5 py-1 rounded-full border shadow-sm flex items-center gap-1.5 ${
-                  isLight
-                    ? 'bg-white border-[#EDE9FE]'
-                    : 'bg-[#130E29]/95 border-[#8B5CF6]/45'
+                  isLight ? 'bg-white border-[#EDE9FE]' : 'bg-[#130E29]/95 border-[#8B5CF6]/45'
                 }`}
               >
-                <LayersIcon
-                  className={`w-3.5 h-3.5 ${isLight ? 'text-[#374151]' : 'text-[#C4B5FD]'}`}
-                />
-                <span
-                  className={`text-[11px] font-bold ${isLight ? 'text-[#111827]' : 'text-[#F5F3FF]'}`}
-                >
+                <LayersIcon className={`w-3.5 h-3.5 ${isLight ? 'text-[#374151]' : 'text-[#C4B5FD]'}`} />
+                <span className={`text-[11px] font-bold ${isLight ? 'text-[#111827]' : 'text-[#F5F3FF]'}`}>
                   {slides.length} Slides
                 </span>
               </div>
@@ -218,16 +264,10 @@ export default function ExportTab({
                     <Icon className={opt.iconClass} />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold text-[var(--sf-text)] leading-tight">
-                      {opt.title}
-                    </div>
-                    <div className="text-[12px] text-[var(--sf-text-muted)] mt-0.5 truncate">
-                      {opt.subtitle}
-                    </div>
+                    <div className="text-[14px] font-bold text-[var(--sf-text)] leading-tight">{opt.title}</div>
+                    <div className="text-[12px] text-[var(--sf-text-muted)] mt-0.5 truncate">{opt.subtitle}</div>
                   </div>
                 </div>
-
-                {/* Radio / Check Circle */}
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${
                     isSelected
@@ -243,41 +283,54 @@ export default function ExportTab({
         </div>
       </div>
 
-      {/* Bottom 3-Column Feature Strip */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, var(--sf-feature-from), var(--sf-feature-to))',
-          borderColor: 'var(--sf-feature-border)',
-        }}
-        className="rounded-2xl border px-3 py-3.5 grid grid-cols-3 gap-2 text-center"
-      >
-        <div className="flex flex-col items-center">
-          <BoltIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
-          <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">
-            Editable Slides
+      {/* Bottom section: error + feature strip + CTA */}
+      <div className="space-y-3">
+        {exportState === 'error' && exportError && (
+          <div className="px-3 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-[11.5px] font-medium leading-snug">
+            ⚠ {exportError}
           </div>
-          <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">
-            Fully customizable
+        )}
+
+        <div
+          style={{
+            background: 'linear-gradient(135deg, var(--sf-feature-from), var(--sf-feature-to))',
+            borderColor: 'var(--sf-feature-border)',
+          }}
+          className="rounded-2xl border px-3 py-3.5 grid grid-cols-3 gap-2 text-center"
+        >
+          <div className="flex flex-col items-center">
+            <BoltIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
+            <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">Editable Slides</div>
+            <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">Fully customizable</div>
           </div>
-        </div>
-        <div className="flex flex-col items-center">
-          <LayersIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
-          <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">
-            Design Matched
+          <div className="flex flex-col items-center">
+            <LayersIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
+            <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">Design Matched</div>
+            <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">Uses your Figma styles</div>
           </div>
-          <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">
-            Uses your Figma styles
-          </div>
-        </div>
-        <div className="flex flex-col items-center">
-          <SparklesIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
-          <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">
-            Multi-Format
-          </div>
-          <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">
-            PPT, PDF &amp; PNG
+          <div className="flex flex-col items-center">
+            <SparklesIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
+            <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">Multi-Format</div>
+            <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">PPT, PDF &amp; PNG</div>
           </div>
         </div>
+
+        {/* Primary Export CTA */}
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={exportState === 'loading'}
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 active:scale-[0.99] text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          {exportState === 'loading' && (
+            <span className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
+          )}
+          {exportState === 'done' && <CheckIcon className="w-5 h-5" />}
+          {(exportState === 'idle' || exportState === 'error') && <SparklesIcon className="w-5 h-5" />}
+          <span>
+            {exportState === 'loading' ? 'Exporting...' : exportState === 'done' ? 'Done!' : exportLabel}
+          </span>
+        </button>
       </div>
     </div>
   );

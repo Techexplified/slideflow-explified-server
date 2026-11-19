@@ -271,6 +271,20 @@ export function PdfBadgeIcon({ className = 'w-8 h-8' }) {
   );
 }
 
+export function DocxBadgeIcon({ className = 'w-8 h-8' }) {
+  return (
+    <svg className={className} viewBox="0 0 36 36" fill="none">
+      <path d="M8 4h13l7 7v21a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1.5" />
+      <path d="M21 4v7h7" fill="#DBEAFE" />
+      <path d="M21 4l7 7h-7V4z" fill="#60A5FA" />
+      <rect x="4" y="18" width="24" height="10" rx="2.5" fill="#2563EB" />
+      <text x="16" y="25.5" textAnchor="middle" fill="white" fontSize="7" fontWeight="800" fontFamily="sans-serif">
+        DOCX
+      </text>
+    </svg>
+  );
+}
+
 export function PngBadgeIcon({ className = 'w-8 h-8' }) {
   return (
     <svg className={className} viewBox="0 0 36 36" fill="none">

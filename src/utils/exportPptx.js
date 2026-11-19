@@ -1,0 +1,349 @@
+/**
+ * exportPptx.js
+ *
+ * Client-side PPTX export using pptxgenjs.
+ * Converts a SlideFlow slides array into a downloadable .pptx file.
+ * Integrates strict 3.5s image timeout and auto-layout degradation.
+ */
+
+import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from './imageDegradation.js';
+
+// ─── Theme Colour Map ─────────────────────────────────────────────
+const THEME_COLORS = {
+  dark: {
+    background: '130E2E',
+    title: 'FFFFFF',
+    subtitle: 'DDD6FE',
+    body: 'C4B5FD',
+    accent: '8B5CF6',
+  },
+  light: {
+    background: 'F5F3FF',
+    title: '111827',
+    subtitle: '4B5563',
+    body: '374151',
+    accent: '7C3AED',
+  },
+  minimal: {
+    background: 'FAF8F5',
+    title: '1C1917',
+    subtitle: '44403C',
+    body: '78716C',
+    accent: '6366F1',
+  },
+  auto: {
+    background: '130E2E',
+    title: 'FFFFFF',
+    subtitle: 'DDD6FE',
+    body: 'C4B5FD',
+    accent: '8B5CF6',
+  },
+};
+
+/**
+ * Map a SlideFlow layout tag to a pptx layout descriptor.
+ * @param {string} layout
+ * @returns {'title-only' | 'title-content' | 'two-column' | 'image-right' | 'image-left'}
+ */
+function mapLayout(layout) {
+  if (!layout) return 'title-content';
+  const l = layout.toLowerCase();
+  if (l === 'title-only' || l === 'cover') return 'title-only';
+  if (l === 'two-column' || l === 'metrics-grid' || l === 'comparison') return 'two-column';
+  if (l === 'image-right' || l === 'title-image') return 'image-right';
+  if (l === 'image-left') return 'image-left';
+  return 'title-content'; // list, process, default
+}
+
+/**
+ * Convert content items (bullets / stats / steps / quote) to plain strings.
+ * @param {object} content - { type, items }
+ * @returns {string[]}
+ */
+function extractBullets(content) {
+  if (!content) return [];
+  if (Array.isArray(content.items) && content.items.length) return content.items;
+  return [];
+}
+
+/**
+ * Download a SlideFlow deck as a .pptx file.
+ * If an image fails to load or exceeds 3.5s timeout, degradeSlideLayoutIfImageFails()
+ * automatically switches the layout to two-column/list so export never fails.
+ *
+ * @param {Array}  rawSlides        - Normalised SlideFlow slides array
+ * @param {string} theme            - 'dark' | 'light' | 'minimal' | 'auto'
+ * @param {string} presentationType - e.g. 'pitch', 'case', 'client'
+ * @returns {Promise<void>}
+ */
+export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType = 'pitch') {
+  // ── 1. Load pptxgenjs ──────────────────────────────────────────
+  let PptxGenJS;
+  try {
+    const mod = await import('pptxgenjs');
+    PptxGenJS = mod.default || mod;
+  } catch {
+    if (typeof window !== 'undefined' && window.PptxGenJS) {
+      PptxGenJS = window.PptxGenJS;
+    } else {
+      throw new Error('pptxgenjs is not installed. Run: npm install pptxgenjs');
+    }
+  }
+
+  const pptx = new PptxGenJS();
+  const colors = THEME_COLORS[theme] || THEME_COLORS.dark;
+
+  // ── 2. Presentation metadata ───────────────────────────────────
+  pptx.author = 'SlideFlow v2.0';
+  pptx.company = 'SlideFlow';
+  pptx.subject = presentationType;
+  pptx.title = rawSlides[0]?.title?.replace(/\n/g, ' ') || 'SlideFlow Presentation';
+
+  // ── 3. Slide dimensions: 16:9 widescreen ──────────────────────
+  pptx.layout = 'LAYOUT_WIDE'; // 13.33 × 7.5 inches
+
+  // ── 4. Build each slide ────────────────────────────────────────
+  for (let slide of rawSlides) {
+    const hasVisualIntent = Boolean(slide.imageUrl || slide.customImageUrl);
+    let imageBase64Data = null;
+
+    // Fetch image if present; with strict 3.5s timeout
+    if (hasVisualIntent) {
+      const activeUrl = slide.customImageUrl || slide.imageUrl;
+      try {
+        const bytes = await fetchProxyImageBytes(activeUrl, 3500);
+        if (bytes) {
+          imageBase64Data = `data:image/png;base64,${uint8ToBase64(bytes)}`;
+        }
+      } catch (err) {
+        console.warn(`[PPTX] Image fetch failed for slide "${slide.title}":`, err.message);
+      }
+
+      // If image failed or timed out: degrade layout automatically!
+      if (!imageBase64Data) {
+        slide = degradeSlideLayoutIfImageFails(slide);
+      }
+    }
+
+    const pSlide = pptx.addSlide();
+    pSlide.background = { color: colors.background };
+
+    const layout = mapLayout(slide.layout);
+    const title = (slide.title || '').replace(/\n/g, ' ');
+    const subtitle = slide.subtitle || '';
+    const bullets = extractBullets(slide.content) || slide.points || [];
+
+    // ── Layout: title-only (Cover Slide) ─────────────────────────
+    if (layout === 'title-only') {
+      pSlide.addText(title, {
+        x: 0.5,
+        y: 1.8,
+        w: 12.33,
+        h: 1.6,
+        fontSize: 42,
+        bold: true,
+        color: colors.title,
+        align: 'center',
+        fontFace: 'Calibri',
+      });
+      if (subtitle) {
+        pSlide.addText(subtitle, {
+          x: 1.5,
+          y: 3.6,
+          w: 10.33,
+          h: 0.9,
+          fontSize: 18,
+          color: colors.subtitle,
+          align: 'center',
+          fontFace: 'Calibri',
+        });
+      }
+      if (slide.tag) {
+        pSlide.addText(slide.tag.toUpperCase(), {
+          x: 5.0,
+          y: 5.4,
+          w: 3.33,
+          h: 0.4,
+          fontSize: 11,
+          bold: true,
+          color: colors.accent,
+          align: 'center',
+          fontFace: 'Calibri',
+        });
+      }
+    }
+    // ── Layout: image-right (with verified imageBase64Data) ──────
+    else if (layout === 'image-right' && imageBase64Data) {
+      pSlide.addText(title, {
+        x: 0.6,
+        y: 0.6,
+        w: 6.8,
+        h: 1.2,
+        fontSize: 26,
+        bold: true,
+        color: colors.title,
+        fontFace: 'Calibri',
+      });
+      if (subtitle) {
+        pSlide.addText(subtitle, {
+          x: 0.6,
+          y: 1.8,
+          w: 6.8,
+          h: 0.7,
+          fontSize: 14,
+          color: colors.subtitle,
+          fontFace: 'Calibri',
+        });
+      }
+      if (bullets.length) {
+        const bulletObjects = bullets.map((b) => ({
+          text: b,
+          options: { bullet: true, fontSize: 13, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 5 },
+        }));
+        pSlide.addText(bulletObjects, {
+          x: 0.6,
+          y: 2.6,
+          w: 6.8,
+          h: 4.2,
+          valign: 'top',
+        });
+      }
+      pSlide.addImage({ data: imageBase64Data, x: 7.8, y: 0.6, w: 5.0, h: 6.1 });
+    }
+    // ── Layout: image-left (with verified imageBase64Data) ───────
+    else if (layout === 'image-left' && imageBase64Data) {
+      pSlide.addImage({ data: imageBase64Data, x: 0.6, y: 0.6, w: 5.0, h: 6.1 });
+      pSlide.addText(title, {
+        x: 6.0,
+        y: 0.6,
+        w: 6.8,
+        h: 1.2,
+        fontSize: 26,
+        bold: true,
+        color: colors.title,
+        fontFace: 'Calibri',
+      });
+      if (subtitle) {
+        pSlide.addText(subtitle, {
+          x: 6.0,
+          y: 1.8,
+          w: 6.8,
+          h: 0.7,
+          fontSize: 14,
+          color: colors.subtitle,
+          fontFace: 'Calibri',
+        });
+      }
+      if (bullets.length) {
+        const bulletObjects = bullets.map((b) => ({
+          text: b,
+          options: { bullet: true, fontSize: 13, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 5 },
+        }));
+        pSlide.addText(bulletObjects, {
+          x: 6.0,
+          y: 2.6,
+          w: 6.8,
+          h: 4.2,
+          valign: 'top',
+        });
+      }
+    }
+    // ── Layout: two-column (clean text split) ───────────────────
+    else if (layout === 'two-column') {
+      pSlide.addText(title, {
+        x: 0.6,
+        y: 0.6,
+        w: 5.5,
+        h: 1.2,
+        fontSize: 26,
+        bold: true,
+        color: colors.title,
+        fontFace: 'Calibri',
+      });
+      if (subtitle) {
+        pSlide.addText(subtitle, {
+          x: 0.6,
+          y: 1.9,
+          w: 5.5,
+          h: 0.9,
+          fontSize: 14,
+          color: colors.subtitle,
+          fontFace: 'Calibri',
+        });
+      }
+      if (bullets.length) {
+        const bulletObjects = bullets.map((b) => ({
+          text: b,
+          options: { bullet: true, fontSize: 13.5, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 8 },
+        }));
+        pSlide.addText(bulletObjects, {
+          x: 6.8,
+          y: 0.6,
+          w: 6.0,
+          h: 6.0,
+          valign: 'top',
+        });
+      }
+    }
+    // ── Default Layout: title-content (full width list) ─────────
+    else {
+      pSlide.addText(title, {
+        x: 0.6,
+        y: 0.6,
+        w: 12.13,
+        h: 1.1,
+        fontSize: 28,
+        bold: true,
+        color: colors.title,
+        fontFace: 'Calibri',
+      });
+      if (subtitle) {
+        pSlide.addText(subtitle, {
+          x: 0.6,
+          y: 1.8,
+          w: 12.13,
+          h: 0.6,
+          fontSize: 15,
+          color: colors.subtitle,
+          fontFace: 'Calibri',
+        });
+      }
+      if (bullets.length) {
+        const bulletObjects = bullets.map((b) => ({
+          text: b,
+          options: { bullet: true, fontSize: 14, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 7 },
+        }));
+        pSlide.addText(bulletObjects, {
+          x: 0.6,
+          y: 2.6,
+          w: 12.13,
+          h: 4.4,
+          valign: 'top',
+        });
+      }
+    }
+
+    // Bottom accent indicator line
+    pSlide.addShape(pptx.ShapeType.rect, {
+      x: 0,
+      y: 7.35,
+      w: 13.33,
+      h: 0.15,
+      fill: { color: colors.accent },
+      line: { color: colors.accent },
+    });
+  }
+
+  // ── 5. Trigger download ────────────────────────────────────────
+  await pptx.writeFile({ fileName: 'SlideFlow-Deck.pptx' });
+}
+
+// ─── Binary Helper ────────────────────────────────────────────────
+function uint8ToBase64(uint8) {
+  let binary = '';
+  const len = uint8.byteLength;
+  for (let i = 0; i < len; i++) {
+    binary += String.fromCharCode(uint8[i]);
+  }
+  return globalThis.btoa(binary);
+}
