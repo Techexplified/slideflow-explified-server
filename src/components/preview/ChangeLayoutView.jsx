@@ -24,7 +24,7 @@ const LAYOUT_OPTIONS = [
 
 function MiniMountainBox() {
   return (
-    <div className="w-[46%] h-11 rounded-md bg-gradient-to-br from-[#F3E8FF] to-[#DDD6FE] flex items-end justify-center overflow-hidden p-1">
+    <div className="w-[46%] h-11 rounded-md bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] flex items-end justify-center overflow-hidden p-1">
       <svg width="40" height="28" viewBox="0 0 46 32" fill="none">
         <circle cx="14" cy="9" r="3" fill="#C4B5FD" />
         <path d="M2 30L16 14L27 24L35 16L44 30H2Z" fill="#A78BFA" />
@@ -39,17 +39,17 @@ function LayoutWireframe({ id }) {
     case 'title-only':
       return (
         <div className="w-full h-14 flex flex-col items-center justify-center gap-2 px-4">
-          <div className="h-2.5 w-4/5 rounded-full bg-[#CBD5E1]" />
-          <div className="h-1.5 w-3/5 rounded-full bg-[#E5E7EB]" />
+          <div className="h-2.5 w-4/5 rounded-full bg-[var(--sf-wire-1)]" />
+          <div className="h-1.5 w-3/5 rounded-full bg-[var(--sf-wire-2)]" />
         </div>
       );
     case 'title-image':
       return (
         <div className="w-full h-14 flex items-center justify-between gap-2 px-2.5">
           <div className="w-[48%] space-y-1.5">
-            <div className="h-2 w-full rounded-full bg-[#94A3B8]" />
-            <div className="h-1.5 w-4/5 rounded-full bg-[#CBD5E1]" />
-            <div className="h-1.5 w-3/5 rounded-full bg-[#E2E8F0]" />
+            <div className="h-2 w-full rounded-full bg-[var(--sf-wire-1)]" />
+            <div className="h-1.5 w-4/5 rounded-full bg-[var(--sf-wire-2)]" />
+            <div className="h-1.5 w-3/5 rounded-full bg-[var(--sf-wire-3)]" />
           </div>
           <MiniMountainBox />
         </div>
@@ -59,9 +59,9 @@ function LayoutWireframe({ id }) {
         <div className="w-full h-14 grid grid-cols-2 gap-2.5 px-2.5 items-center">
           {[0, 1].map((col) => (
             <div key={col} className="space-y-1.5">
-              <div className="h-2 w-4/5 rounded-full bg-[#94A3B8]" />
-              <div className="h-1.5 w-full rounded-full bg-[#E2E8F0]" />
-              <div className="h-1.5 w-3/4 rounded-full bg-[#E2E8F0]" />
+              <div className="h-2 w-4/5 rounded-full bg-[var(--sf-wire-1)]" />
+              <div className="h-1.5 w-full rounded-full bg-[var(--sf-wire-2)]" />
+              <div className="h-1.5 w-3/4 rounded-full bg-[var(--sf-wire-3)]" />
             </div>
           ))}
         </div>
@@ -71,9 +71,9 @@ function LayoutWireframe({ id }) {
         <div className="w-full h-14 flex items-center justify-between gap-2 px-2.5">
           <MiniMountainBox />
           <div className="w-[48%] space-y-1.5">
-            <div className="h-2 w-full rounded-full bg-[#CBD5E1]" />
-            <div className="h-1.5 w-4/5 rounded-full bg-[#E2E8F0]" />
-            <div className="h-1.5 w-3/5 rounded-full bg-[#E2E8F0]" />
+            <div className="h-2 w-full rounded-full bg-[var(--sf-wire-1)]" />
+            <div className="h-1.5 w-4/5 rounded-full bg-[var(--sf-wire-2)]" />
+            <div className="h-1.5 w-3/5 rounded-full bg-[var(--sf-wire-3)]" />
           </div>
         </div>
       );
@@ -81,9 +81,9 @@ function LayoutWireframe({ id }) {
       return (
         <div className="w-full h-14 flex items-center justify-between gap-2 px-2.5">
           <div className="w-[48%] space-y-1.5">
-            <div className="h-2 w-full rounded-full bg-[#CBD5E1]" />
-            <div className="h-1.5 w-4/5 rounded-full bg-[#E2E8F0]" />
-            <div className="h-1.5 w-3/5 rounded-full bg-[#E2E8F0]" />
+            <div className="h-2 w-full rounded-full bg-[var(--sf-wire-1)]" />
+            <div className="h-1.5 w-4/5 rounded-full bg-[var(--sf-wire-2)]" />
+            <div className="h-1.5 w-3/5 rounded-full bg-[var(--sf-wire-3)]" />
           </div>
           <MiniMountainBox />
         </div>
@@ -93,9 +93,9 @@ function LayoutWireframe({ id }) {
         <div className="w-full h-14 grid grid-cols-3 gap-1.5 px-2 items-center">
           {[0, 1, 2].map((col) => (
             <div key={col} className="space-y-1.5">
-              <div className="h-2 w-4/5 rounded-full bg-[#94A3B8]" />
-              <div className="h-1.5 w-full rounded-full bg-[#E2E8F0]" />
-              <div className="h-1.5 w-3/4 rounded-full bg-[#E2E8F0]" />
+              <div className="h-2 w-4/5 rounded-full bg-[var(--sf-wire-1)]" />
+              <div className="h-1.5 w-full rounded-full bg-[var(--sf-wire-2)]" />
+              <div className="h-1.5 w-3/4 rounded-full bg-[var(--sf-wire-3)]" />
             </div>
           ))}
         </div>
@@ -106,7 +106,7 @@ function LayoutWireframe({ id }) {
           {[0, 1, 2].map((row) => (
             <div key={row} className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6] shrink-0" />
-              <div className="h-1.5 flex-1 rounded-full bg-[#CBD5E1]" />
+              <div className="h-1.5 flex-1 rounded-full bg-[var(--sf-wire-2)]" />
             </div>
           ))}
         </div>
@@ -115,24 +115,24 @@ function LayoutWireframe({ id }) {
       return (
         <div className="w-full h-14 flex flex-col items-center justify-center px-3">
           <div className="flex items-center gap-1.5 w-full justify-center">
-            <span className="text-[22px] leading-none font-black text-[#7C3AED]">“</span>
+            <span className="text-[22px] leading-none font-black text-[var(--sf-accent)]">“</span>
             <div className="flex-1 space-y-1.5">
-              <div className="h-1.5 w-full rounded-full bg-[#CBD5E1]" />
-              <div className="h-1.5 w-4/5 rounded-full bg-[#E2E8F0]" />
+              <div className="h-1.5 w-full rounded-full bg-[var(--sf-wire-2)]" />
+              <div className="h-1.5 w-4/5 rounded-full bg-[var(--sf-wire-3)]" />
             </div>
           </div>
-          <div className="h-1.5 w-2/5 rounded-full bg-[#E2E8F0] mt-1.5" />
+          <div className="h-1.5 w-2/5 rounded-full bg-[var(--sf-wire-3)] mt-1.5" />
         </div>
       );
     case 'process':
       return (
         <div className="w-full h-14 flex items-center justify-center px-3">
           <div className="flex items-center w-full justify-between">
-            <span className="w-4.5 h-4.5 rounded-full bg-[#C4B5FD]" />
-            <span className="h-0.5 flex-1 bg-[#DDD6FE]" />
+            <span className="w-4.5 h-4.5 rounded-full bg-[#8B5CF6]" />
+            <span className="h-0.5 flex-1 bg-[#A78BFA]/45" />
             <span className="w-4.5 h-4.5 rounded-full bg-[#A78BFA]" />
-            <span className="h-0.5 flex-1 bg-[#DDD6FE]" />
-            <span className="w-4.5 h-4.5 rounded-full bg-[#DDD6FE]" />
+            <span className="h-0.5 flex-1 bg-[#A78BFA]/45" />
+            <span className="w-4.5 h-4.5 rounded-full bg-[#C4B5FD]" />
           </div>
         </div>
       );
@@ -142,11 +142,11 @@ function LayoutWireframe({ id }) {
           {[0, 1].map((card) => (
             <div
               key={card}
-              className="rounded-lg bg-[#F5F3FF] border border-[#EDE9FE] p-1.5 flex flex-col items-center gap-1"
+              className="rounded-lg bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] p-1.5 flex flex-col items-center gap-1"
             >
-              <span className="text-[9px] font-bold text-[#7C3AED]">✓</span>
-              <div className="h-1 w-4/5 rounded-full bg-[#C4B5FD]" />
-              <div className="h-1 w-3/5 rounded-full bg-[#DDD6FE]" />
+              <span className="text-[9px] font-bold text-[var(--sf-accent-text)]">✓</span>
+              <div className="h-1 w-4/5 rounded-full bg-[#A78BFA]/70" />
+              <div className="h-1 w-3/5 rounded-full bg-[var(--sf-wire-2)]" />
             </div>
           ))}
         </div>
@@ -186,8 +186,8 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
                 onClick={() => setCategory(cat.id)}
                 className={`flex-1 py-1.5 rounded-full text-[12.5px] font-semibold transition-all cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#6366F1] text-white shadow-[0_3px_10px_rgba(124,58,237,0.3)]'
-                    : 'bg-[#F5F6FA] text-[#374151] hover:bg-[#EDE9FE] hover:text-[#6D28D9]'
+                    ? 'bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white shadow-[0_4px_14px_rgba(124,58,237,0.38)]'
+                    : 'bg-[var(--sf-surface-2)] border border-[var(--sf-border)] text-[var(--sf-text-muted)] hover:border-[var(--sf-border-hover)] hover:text-[var(--sf-text)]'
                 }`}
               >
                 {cat.label}
@@ -208,14 +208,15 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
                 className="flex flex-col items-center gap-1.5 group cursor-pointer"
               >
                 <div
+                  style={isSelected ? { boxShadow: 'var(--sf-shadow-active)' } : undefined}
                   className={`relative w-full py-2.5 rounded-2xl border transition-all ${
                     isSelected
-                      ? 'bg-[#FAF7FF] border-[#7C3AED] border-[1.5px] shadow-[0_4px_14px_rgba(124,58,237,0.14)]'
-                      : 'bg-white border-[#E5E7EB] group-hover:border-[#C4B5FD]'
+                      ? 'bg-[var(--sf-surface-active)] border-[var(--sf-accent)] border-[1.5px]'
+                      : 'bg-[var(--sf-surface)] border-[var(--sf-border)] group-hover:border-[var(--sf-border-hover)] group-hover:bg-[var(--sf-surface-hover)]'
                   }`}
                 >
                   {isSelected && (
-                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#6D28D9] text-white flex items-center justify-center shadow-sm">
+                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--sf-accent)] text-white flex items-center justify-center shadow-sm ring-2 ring-[var(--sf-bg)]">
                       <CheckIcon className="w-3 h-3" />
                     </span>
                   )}
@@ -223,7 +224,7 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
                 </div>
                 <span
                   className={`text-[12px] ${
-                    isSelected ? 'font-bold text-[#111827]' : 'font-semibold text-[#374151]'
+                    isSelected ? 'font-bold text-[var(--sf-text)]' : 'font-semibold text-[var(--sf-text-muted)]'
                   }`}
                 >
                   {item.label}
@@ -235,11 +236,11 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
       </div>
 
       {/* Sticky Bottom Primary CTA */}
-      <div className="shrink-0 px-4 pt-2 pb-4 bg-white border-t border-[#F3F4F6]">
+      <div className="shrink-0 px-4 pt-2.5 pb-4 bg-[var(--sf-bg)] border-t border-[var(--sf-border-subtle)] transition-colors">
         <button
           type="button"
           onClick={handleApply}
-          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#7341F0] to-[#6366F1] hover:brightness-105 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(109,40,217,0.35)] transition-all cursor-pointer"
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer"
         >
           <CheckIcon className="w-4 h-4" />
           <span>Apply Layout</span>
@@ -248,4 +249,3 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
     </div>
   );
 }
-

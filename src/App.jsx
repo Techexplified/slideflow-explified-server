@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TopBar from './components/TopBar';
 import CreateTab from './components/CreateTab';
 import PreviewTab from './components/PreviewTab';
@@ -10,6 +10,7 @@ import DesignMatchView from './components/preview/DesignMatchView';
 import { EXAMPLE_PROMPTS, INITIAL_SLIDES } from './data/mockSlides';
 
 export default function App() {
+  const [uiMode, setUiMode] = useState('dark');
   const [activeTab, setActiveTab] = useState('create');
   const [previewSubView, setPreviewSubView] = useState(null);
   const [isPinned, setIsPinned] = useState(false);
@@ -32,6 +33,10 @@ export default function App() {
   const [slides, setSlides] = useState(INITIAL_SLIDES);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [selectedExport, setSelectedExport] = useState('figma');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('light-theme', uiMode === 'light');
+  }, [uiMode]);
 
   const currentSlide = slides[activeSlideIndex] || slides[0];
   const isInPreviewSubView = activeTab === 'preview' && Boolean(previewSubView);
@@ -77,11 +82,16 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F3F4F8] flex items-center justify-center">
-      <div className="w-full max-w-[430px] h-screen bg-white flex flex-col overflow-hidden shadow-sm">
+    <div className="min-h-screen w-full bg-[var(--sf-backdrop)] flex items-center justify-center transition-colors">
+      <div
+        style={{ boxShadow: 'var(--sf-shadow-shell)' }}
+        className="w-full max-w-[430px] h-screen bg-[var(--sf-bg)] text-[var(--sf-text)] flex flex-col overflow-hidden border-x border-[var(--sf-border-subtle)] transition-colors"
+      >
         <TopBar
           activeTab={activeTab}
           onTabChange={handleTabChange}
+          uiMode={uiMode}
+          onToggleUiMode={() => setUiMode((m) => (m === 'dark' ? 'light' : 'dark'))}
           isPinned={isPinned}
           onTogglePin={() => setIsPinned((p) => !p)}
           onClose={handleClose}
@@ -90,6 +100,7 @@ export default function App() {
 
         {activeTab === 'create' && (
           <CreateTab
+            uiMode={uiMode}
             inputSource={inputSource}
             onInputSourceChange={setInputSource}
             prompt={prompt}
@@ -115,6 +126,7 @@ export default function App() {
 
         {activeTab === 'preview' && !previewSubView && (
           <PreviewTab
+            uiMode={uiMode}
             slides={slides}
             activeSlideIndex={activeSlideIndex}
             onSelectSlide={setActiveSlideIndex}
@@ -137,6 +149,7 @@ export default function App() {
 
         {activeTab === 'preview' && previewSubView === 'edit-content' && (
           <EditContentView
+            uiMode={uiMode}
             slides={slides}
             activeSlideIndex={activeSlideIndex}
             onSelectSlide={setActiveSlideIndex}
@@ -170,6 +183,7 @@ export default function App() {
 
         {activeTab === 'preview' && previewSubView === 'design-match' && (
           <DesignMatchView
+            uiMode={uiMode}
             slide={currentSlide}
             theme={theme}
             designMatchEnabled={v2Features.designMatch}
@@ -182,6 +196,7 @@ export default function App() {
 
         {activeTab === 'export' && (
           <ExportTab
+            uiMode={uiMode}
             slides={slides}
             selectedExport={selectedExport}
             onSelectExport={setSelectedExport}

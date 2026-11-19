@@ -34,6 +34,7 @@ const APPLY_TO_OPTIONS = [
 ];
 
 export default function DesignMatchView({
+  uiMode,
   slide,
   theme,
   designMatchEnabled,
@@ -58,23 +59,31 @@ export default function DesignMatchView({
       <SubScreenHeader title="Design Match" onBack={onBack} />
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2.5 pb-4 space-y-4">
-        <p className="text-[12.5px] text-[#4B5563] leading-snug">
+        <p className="text-[12.5px] text-[var(--sf-text-muted)] leading-snug">
           Apply your Figma styles to slides for a consistent look.
         </p>
 
         {/* Live Slide Preview */}
-        <SlideCanvas slide={slide} theme={theme} compact designMatch={useFigmaStyles} />
+        <SlideCanvas
+          slide={slide}
+          theme={theme}
+          uiMode={uiMode}
+          compact
+          designMatch={useFigmaStyles}
+        />
 
         {/* Use Figma Styles Toggle */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[14px] font-bold text-[#111827]">Use Figma Styles</span>
+          <span className="text-[14px] font-bold text-[var(--sf-text)]">Use Figma Styles</span>
           <button
             type="button"
             role="switch"
             aria-checked={useFigmaStyles}
             onClick={() => setUseFigmaStyles((v) => !v)}
-            className={`relative w-12 h-7 rounded-full transition-colors cursor-pointer ${
-              useFigmaStyles ? 'bg-[#7C3AED]' : 'bg-[#D1D5DB]'
+            className={`relative w-12 h-7 rounded-full transition-all cursor-pointer ${
+              useFigmaStyles
+                ? 'bg-[var(--sf-accent)] shadow-[0_0_12px_rgba(139,92,246,0.4)]'
+                : 'bg-[var(--sf-switch-off)]'
             }`}
           >
             <span
@@ -89,10 +98,10 @@ export default function DesignMatchView({
         <div className="space-y-2.5">
           {/* Colors */}
           <div
-            className={`rounded-2xl border bg-white overflow-hidden transition-all duration-150 ${
+            className={`rounded-2xl border bg-[var(--sf-surface)] overflow-hidden transition-all duration-150 ${
               expandedRow === 'colors'
-                ? 'border-[#C4B5FD] ring-2 ring-[#7C3AED]/10 shadow-[0_6px_18px_rgba(124,58,237,0.08)]'
-                : 'border-[#E5E7EB] hover:border-[#C4B5FD]'
+                ? 'border-[var(--sf-accent)] ring-2 ring-[#8B5CF6]/15'
+                : 'border-[var(--sf-border)] hover:border-[var(--sf-border-hover)]'
             }`}
           >
             <button
@@ -100,40 +109,40 @@ export default function DesignMatchView({
               aria-expanded={expandedRow === 'colors'}
               onClick={() => toggleRow('colors')}
               className={`w-full px-3.5 py-3 flex items-center justify-between transition-colors cursor-pointer ${
-                expandedRow === 'colors' ? 'bg-[#FAF7FF]' : 'hover:bg-[#FCFBFF]'
+                expandedRow === 'colors' ? 'bg-[var(--sf-surface-active)]' : 'hover:bg-[var(--sf-surface-hover)]'
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-[#F5F0FF] flex items-center justify-center">
-                  <span className="w-4 h-4 rounded-[5px] bg-[#7C3AED] shadow-2xs" />
+                <div className="w-7 h-7 rounded-lg bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] flex items-center justify-center">
+                  <span className="w-4 h-4 rounded-[5px] bg-[#8B5CF6] shadow-2xs" />
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[13.5px] font-bold text-[#111827]">Colors</span>
-                  <span className="text-[12px] text-[#6B7280]">(3 styles)</span>
+                  <span className="text-[13.5px] font-bold text-[var(--sf-text)]">Colors</span>
+                  <span className="text-[12px] text-[var(--sf-text-muted)]">(3 styles)</span>
                 </div>
               </div>
               <ChevronRightIcon
                 className={`w-4 h-4 transition-transform duration-200 ${
-                  expandedRow === 'colors' ? 'rotate-90 text-[#7C3AED]' : 'text-[#6B7280]'
+                  expandedRow === 'colors' ? 'rotate-90 text-[var(--sf-accent-text)]' : 'text-[var(--sf-text-faint)]'
                 }`}
               />
             </button>
             {expandedRow === 'colors' && (
-              <div className="px-3.5 pb-3 pt-2.5 border-t border-[#EFEAFD] flex items-center gap-2 dropdown-pop-down">
+              <div className="px-3.5 pb-3 pt-2.5 border-t border-[var(--sf-border-subtle)] flex items-center gap-2 dropdown-pop-down">
                 {[
-                  { name: 'Primary', hex: '#7C3AED' },
-                  { name: 'Surface', hex: '#F5F3FF' },
-                  { name: 'Ink', hex: '#111827' },
+                  { name: 'Primary', hex: '#8B5CF6' },
+                  { name: 'Surface', hex: '#1E1642' },
+                  { name: 'Lavender', hex: '#DDD6FE' },
                 ].map((c) => (
                   <div
                     key={c.name}
-                    className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[#FAFAFC] border border-[#E5E7EB]"
+                    className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[var(--sf-surface-2)] border border-[var(--sf-border)]"
                   >
                     <span
-                      className="w-3.5 h-3.5 rounded-full border border-black/10 shrink-0"
+                      className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
                       style={{ backgroundColor: c.hex }}
                     />
-                    <span className="text-[11px] font-semibold text-[#374151] truncate">
+                    <span className="text-[11px] font-semibold text-[var(--sf-text-2)] truncate">
                       {c.name}
                     </span>
                   </div>
@@ -144,10 +153,10 @@ export default function DesignMatchView({
 
           {/* Typography */}
           <div
-            className={`rounded-2xl border bg-white overflow-hidden transition-all duration-150 ${
+            className={`rounded-2xl border bg-[var(--sf-surface)] overflow-hidden transition-all duration-150 ${
               expandedRow === 'typography'
-                ? 'border-[#C4B5FD] ring-2 ring-[#7C3AED]/10 shadow-[0_6px_18px_rgba(124,58,237,0.08)]'
-                : 'border-[#E5E7EB] hover:border-[#C4B5FD]'
+                ? 'border-[var(--sf-accent)] ring-2 ring-[#8B5CF6]/15'
+                : 'border-[var(--sf-border)] hover:border-[var(--sf-border-hover)]'
             }`}
           >
             <button
@@ -155,33 +164,33 @@ export default function DesignMatchView({
               aria-expanded={expandedRow === 'typography'}
               onClick={() => toggleRow('typography')}
               className={`w-full px-3.5 py-3 flex items-center justify-between transition-colors cursor-pointer ${
-                expandedRow === 'typography' ? 'bg-[#FAF7FF]' : 'hover:bg-[#FCFBFF]'
+                expandedRow === 'typography' ? 'bg-[var(--sf-surface-active)]' : 'hover:bg-[var(--sf-surface-hover)]'
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-[#F5F6FA] flex items-center justify-center text-[13px] font-bold text-[#374151]">
+                <div className="w-7 h-7 rounded-lg bg-[var(--sf-surface-2)] border border-[var(--sf-border)] flex items-center justify-center text-[13px] font-bold text-[var(--sf-accent-text)]">
                   Aa
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[13.5px] font-bold text-[#111827]">Typography</span>
-                  <span className="text-[12px] text-[#6B7280]">(2 styles)</span>
+                  <span className="text-[13.5px] font-bold text-[var(--sf-text)]">Typography</span>
+                  <span className="text-[12px] text-[var(--sf-text-muted)]">(2 styles)</span>
                 </div>
               </div>
               <ChevronRightIcon
                 className={`w-4 h-4 transition-transform duration-200 ${
-                  expandedRow === 'typography' ? 'rotate-90 text-[#7C3AED]' : 'text-[#6B7280]'
+                  expandedRow === 'typography' ? 'rotate-90 text-[var(--sf-accent-text)]' : 'text-[var(--sf-text-faint)]'
                 }`}
               />
             </button>
             {expandedRow === 'typography' && (
-              <div className="px-3.5 pb-3 pt-2.5 border-t border-[#EFEAFD] space-y-1.5 text-[11.5px] dropdown-pop-down">
-                <div className="flex justify-between text-[#374151]">
+              <div className="px-3.5 pb-3 pt-2.5 border-t border-[var(--sf-border-subtle)] space-y-1.5 text-[11.5px] dropdown-pop-down">
+                <div className="flex justify-between text-[var(--sf-text)]">
                   <span className="font-bold">Display Heading</span>
-                  <span className="text-[#6B7280]">Plus Jakarta Sans / Bold</span>
+                  <span className="text-[var(--sf-text-muted)]">Plus Jakarta Sans / Bold</span>
                 </div>
-                <div className="flex justify-between text-[#374151]">
+                <div className="flex justify-between text-[var(--sf-text)]">
                   <span className="font-medium">Body Copy</span>
-                  <span className="text-[#6B7280]">Plus Jakarta Sans / Regular</span>
+                  <span className="text-[var(--sf-text-muted)]">Plus Jakarta Sans / Regular</span>
                 </div>
               </div>
             )}
@@ -189,10 +198,10 @@ export default function DesignMatchView({
 
           {/* Components */}
           <div
-            className={`rounded-2xl border bg-white overflow-hidden transition-all duration-150 ${
+            className={`rounded-2xl border bg-[var(--sf-surface)] overflow-hidden transition-all duration-150 ${
               expandedRow === 'components'
-                ? 'border-[#C4B5FD] ring-2 ring-[#7C3AED]/10 shadow-[0_6px_18px_rgba(124,58,237,0.08)]'
-                : 'border-[#E5E7EB] hover:border-[#C4B5FD]'
+                ? 'border-[var(--sf-accent)] ring-2 ring-[#8B5CF6]/15'
+                : 'border-[var(--sf-border)] hover:border-[var(--sf-border-hover)]'
             }`}
           >
             <button
@@ -200,30 +209,30 @@ export default function DesignMatchView({
               aria-expanded={expandedRow === 'components'}
               onClick={() => toggleRow('components')}
               className={`w-full px-3.5 py-3 flex items-center justify-between transition-colors cursor-pointer ${
-                expandedRow === 'components' ? 'bg-[#FAF7FF]' : 'hover:bg-[#FCFBFF]'
+                expandedRow === 'components' ? 'bg-[var(--sf-surface-active)]' : 'hover:bg-[var(--sf-surface-hover)]'
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-[#F5F6FA] flex items-center justify-center text-[#374151]">
+                <div className="w-7 h-7 rounded-lg bg-[var(--sf-surface-2)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-accent-text)]">
                   <GridIcon className="w-4 h-4" />
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-[13.5px] font-bold text-[#111827]">Components</span>
-                  <span className="text-[12px] text-[#6B7280]">(4 found)</span>
+                  <span className="text-[13.5px] font-bold text-[var(--sf-text)]">Components</span>
+                  <span className="text-[12px] text-[var(--sf-text-muted)]">(4 found)</span>
                 </div>
               </div>
               <ChevronRightIcon
                 className={`w-4 h-4 transition-transform duration-200 ${
-                  expandedRow === 'components' ? 'rotate-90 text-[#7C3AED]' : 'text-[#6B7280]'
+                  expandedRow === 'components' ? 'rotate-90 text-[var(--sf-accent-text)]' : 'text-[var(--sf-text-faint)]'
                 }`}
               />
             </button>
             {expandedRow === 'components' && (
-              <div className="px-3.5 pb-3 pt-2.5 border-t border-[#EFEAFD] flex flex-wrap gap-1.5 dropdown-pop-down">
+              <div className="px-3.5 pb-3 pt-2.5 border-t border-[var(--sf-border-subtle)] flex flex-wrap gap-1.5 dropdown-pop-down">
                 {['Section Pill', 'Feature Card', 'Metric Bar', 'Mockup Frame'].map((comp) => (
                   <span
                     key={comp}
-                    className="px-2.5 py-1 rounded-lg bg-[#F5F0FF] text-[#6D28D9] text-[11px] font-semibold"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] text-[var(--sf-accent-text)] text-[11px] font-semibold"
                   >
                     {comp}
                   </span>
@@ -235,7 +244,7 @@ export default function DesignMatchView({
 
         {/* Apply To Dropdown */}
         <div>
-          <label htmlFor="applyDesignTo" className="block text-[13px] font-bold text-[#111827] mb-1.5">
+          <label htmlFor="applyDesignTo" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
             Apply To
           </label>
           <CustomSelect
@@ -250,11 +259,11 @@ export default function DesignMatchView({
       </div>
 
       {/* Sticky Bottom Primary CTA */}
-      <div className="shrink-0 px-4 pt-2 pb-4 bg-white border-t border-[#F3F4F6]">
+      <div className="shrink-0 px-4 pt-2.5 pb-4 bg-[var(--sf-bg)] border-t border-[var(--sf-border-subtle)] transition-colors">
         <button
           type="button"
           onClick={handleApply}
-          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#7341F0] to-[#6366F1] hover:brightness-105 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(109,40,217,0.35)] transition-all cursor-pointer"
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer"
         >
           <CheckIcon className="w-4 h-4" />
           <span>Apply Design Match</span>

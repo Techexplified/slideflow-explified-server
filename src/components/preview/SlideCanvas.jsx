@@ -156,28 +156,33 @@ export function VisualArtwork({ visual = 'ui-card', customImageUrl, compact = fa
 export default function SlideCanvas({
   slide,
   theme = 'auto',
+  uiMode = 'dark',
   compact = false,
   designMatch = true,
 }) {
-  const isDark = theme === 'dark';
+  const isDark = theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
   const isMinimal = theme === 'minimal';
   const layout = slide.layout || 'title-image';
 
   const stageBgClass = isDark
-    ? 'bg-gradient-to-br from-[#16133B] via-[#1E1B4B] to-[#3B1F7A] text-white border-[#312E81]'
+    ? designMatch
+      ? 'bg-gradient-to-br from-[#19123E] via-[#251A5C] to-[#4C1D95] text-white border-[#7C3AED]/50'
+      : 'bg-gradient-to-br from-[#141126] to-[#231D3B] text-white border-[#342B59]'
     : isMinimal
       ? 'bg-[#FCFBF9] text-[#111827] border-[#EAE6DF]'
       : designMatch
-        ? 'bg-gradient-to-br from-[#FAF9FF] via-[#F7F4FF] to-[#EDE9FE] text-[#111827] border-[#EDE9FE]'
-        : 'bg-gradient-to-br from-[#F8FAFC] to-[#E2E8F0] text-[#0F172A] border-[#E2E8F0]';
+        ? 'bg-gradient-to-br from-[#FAF9FF] via-[#F7F4FF] to-[#EDE9FE] text-[#111827] border-[#DDD6FE]'
+        : 'bg-gradient-to-br from-[#F8FAFC] to-[#E2E8F0] text-[#0F172A] border-[#CBD5E1]';
 
   const tagClass = isDark
-    ? 'bg-white/15 text-[#DDD6FE]'
+    ? designMatch
+      ? 'bg-white/15 border border-white/15 text-[#E9D5FF]'
+      : 'bg-white/10 text-[#CBD5E1]'
     : designMatch
       ? 'bg-[#EDE9FE] text-[#7C3AED]'
       : 'bg-[#E2E8F0] text-[#334155]';
 
-  const subtitleClass = isDark ? 'text-[#CBD5E1]' : 'text-[#4B5563]';
+  const subtitleClass = isDark ? 'text-[#DDD6FE]/80' : 'text-[#4B5563]';
 
   const renderBody = () => {
     if (layout === 'title-only') {

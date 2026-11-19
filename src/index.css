@@ -1,10 +1,89 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: dark;
+  --sf-backdrop: #080612;
+  --sf-bg: #0E0A1F;
+  --sf-surface: #16112E;
+  --sf-surface-2: #120D26;
+  --sf-surface-hover: #1B1538;
+  --sf-surface-active: #251C4F;
+  --sf-popover: #181234;
+  --sf-popover-hover: #211944;
+  --sf-popover-active: #2B1F5E;
+  --sf-border: #2A224B;
+  --sf-border-subtle: #231B42;
+  --sf-border-strong: #362A66;
+  --sf-border-hover: #6D4AFF;
+  --sf-accent: #8B5CF6;
+  --sf-accent-text: #C4B5FD;
+  --sf-accent-soft: #2A1E5C;
+  --sf-accent-soft-border: rgba(124, 58, 237, 0.4);
+  --sf-text: #F5F3FF;
+  --sf-text-2: #D6CFE8;
+  --sf-text-muted: #A89EC9;
+  --sf-text-faint: #8B80B3;
+  --sf-placeholder: #786E9E;
+  --sf-switch-off: #2D254D;
+  --sf-feature-from: #1C1440;
+  --sf-feature-to: #150F32;
+  --sf-feature-border: rgba(59, 43, 114, 0.7);
+  --sf-feature-card: rgba(36, 27, 77, 0.9);
+  --sf-feature-card-border: rgba(124, 58, 237, 0.55);
+  --sf-wire-1: rgba(221, 214, 254, 0.7);
+  --sf-wire-2: rgba(255, 255, 255, 0.22);
+  --sf-wire-3: rgba(255, 255, 255, 0.14);
+  --sf-shadow-popover: 0 20px 48px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(167, 139, 250, 0.12);
+  --sf-shadow-shell: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --sf-shadow-active: 0 4px 16px rgba(124, 58, 237, 0.28);
+}
+
+:root.light-theme {
+  color-scheme: light;
+  --sf-backdrop: #F3F4F8;
+  --sf-bg: #FFFFFF;
+  --sf-surface: #FFFFFF;
+  --sf-surface-2: #F5F6FA;
+  --sf-surface-hover: #FAF7FF;
+  --sf-surface-active: #F5F0FF;
+  --sf-popover: #FFFFFF;
+  --sf-popover-hover: #F8F7FC;
+  --sf-popover-active: #F5F0FF;
+  --sf-border: #E5E7EB;
+  --sf-border-subtle: #F3F4F6;
+  --sf-border-strong: #E9E4F5;
+  --sf-border-hover: #C4B5FD;
+  --sf-accent: #7C3AED;
+  --sf-accent-text: #7C3AED;
+  --sf-accent-soft: #F3E8FF;
+  --sf-accent-soft-border: rgba(124, 58, 237, 0.2);
+  --sf-text: #111827;
+  --sf-text-2: #374151;
+  --sf-text-muted: #6B7280;
+  --sf-text-faint: #6B7280;
+  --sf-placeholder: #9CA3AF;
+  --sf-switch-off: #D1D5DB;
+  --sf-feature-from: #F4EEFF;
+  --sf-feature-to: #F4EEFF;
+  --sf-feature-border: #EAE0FE;
+  --sf-feature-card: #FFFFFF;
+  --sf-feature-card-border: #C4B5FD;
+  --sf-wire-1: #94A3B8;
+  --sf-wire-2: #CBD5E1;
+  --sf-wire-3: #E2E8F0;
+  --sf-shadow-popover: 0 18px 40px rgba(91, 33, 182, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --sf-shadow-shell: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --sf-shadow-active: 0 3px 14px rgba(124, 58, 237, 0.12);
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--sf-backdrop);
+    color: var(--sf-text);
     margin: 0;
     padding: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 

@@ -22,9 +22,9 @@ const THEME_OPTIONS = [
   {
     value: 'auto',
     label: 'Auto',
-    description: 'Matches slide content',
+    description: 'Matches active mode',
     badge: 'Smart',
-    icon: <SparklesIcon className="w-3.5 h-3.5 text-[#7C3AED]" />,
+    icon: <SparklesIcon className="w-3.5 h-3.5 text-[var(--sf-accent-text)]" />,
   },
   {
     value: 'light',
@@ -39,7 +39,7 @@ const THEME_OPTIONS = [
     label: 'Dark',
     description: 'Deep indigo studio',
     icon: (
-      <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#1E1B4B] to-[#6D28D9] border border-[#4C1D95]" />
+      <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#1E1B4B] to-[#7C3AED] border border-[#A78BFA]/60" />
     ),
   },
   {
@@ -83,22 +83,26 @@ const QUICK_EXPORT_ITEMS = [
   },
 ];
 
-function SlideMiniThumb({ slide }) {
+function SlideMiniThumb({ slide, isLight }) {
+  const thumbBg = isLight ? 'bg-white' : 'bg-[#1C163A]';
+  const barPrimary = isLight ? 'bg-[#CBD5E1]' : 'bg-[#DDD6FE]/70';
+  const barMuted = isLight ? 'bg-[#E2E8F0]' : 'bg-white/25';
+
   if (slide.layout === 'list') {
     return (
-      <div className="w-full h-full bg-white p-1.5 flex flex-col justify-center gap-1.5">
+      <div className={`w-full h-full ${thumbBg} p-1.5 flex flex-col justify-center gap-1.5`}>
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-[#DDD6FE] shrink-0" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6] shrink-0" />
           <div className="flex-1 space-y-0.5">
-            <div className="h-1 w-4/5 rounded-full bg-[#CBD5E1]" />
-            <div className="h-1 w-3/5 rounded-full bg-[#E2E8F0]" />
+            <div className={`h-1 w-4/5 rounded-full ${barPrimary}`} />
+            <div className={`h-1 w-3/5 rounded-full ${barMuted}`} />
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-[#C4B5FD] shrink-0" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#A78BFA] shrink-0" />
           <div className="flex-1 space-y-0.5">
-            <div className="h-1 w-4/5 rounded-full bg-[#CBD5E1]" />
-            <div className="h-1 w-2/3 rounded-full bg-[#E2E8F0]" />
+            <div className={`h-1 w-4/5 rounded-full ${barPrimary}`} />
+            <div className={`h-1 w-2/3 rounded-full ${barMuted}`} />
           </div>
         </div>
       </div>
@@ -107,16 +111,22 @@ function SlideMiniThumb({ slide }) {
 
   if (slide.layout === 'image-right' || slide.layout === 'image-left') {
     return (
-      <div className="w-full h-full bg-white p-1.5 flex items-center gap-1.5">
+      <div className={`w-full h-full ${thumbBg} p-1.5 flex items-center gap-1.5`}>
         <div className="w-1/2 space-y-1">
-          <div className="h-1.5 w-4/5 rounded-full bg-[#CBD5E1]" />
-          <div className="h-1 w-full rounded-full bg-[#E2E8F0]" />
-          <div className="h-1 w-3/4 rounded-full bg-[#E2E8F0]" />
+          <div className={`h-1.5 w-4/5 rounded-full ${barPrimary}`} />
+          <div className={`h-1 w-full rounded-full ${barMuted}`} />
+          <div className={`h-1 w-3/4 rounded-full ${barMuted}`} />
         </div>
-        <div className="w-1/2 h-9 rounded-md bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] flex items-end justify-center overflow-hidden p-0.5">
+        <div
+          className={`w-1/2 h-9 rounded-md flex items-end justify-center overflow-hidden p-0.5 ${
+            isLight
+              ? 'bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE]'
+              : 'bg-gradient-to-br from-[#352673] to-[#6D28D9]'
+          }`}
+        >
           <svg width="26" height="20" viewBox="0 0 36 26" fill="none">
-            <circle cx="11" cy="8" r="2.2" fill="#A78BFA" />
-            <path d="M2 24L13 11L21 19L26 14L34 24H2Z" fill="#7C3AED" />
+            <circle cx="11" cy="8" r="2.2" fill={isLight ? '#A78BFA' : '#E9D5FF'} />
+            <path d="M2 24L13 11L21 19L26 14L34 24H2Z" fill={isLight ? '#7C3AED' : '#C4B5FD'} />
           </svg>
         </div>
       </div>
@@ -125,17 +135,17 @@ function SlideMiniThumb({ slide }) {
 
   if (slide.layout === 'process' || slide.bars) {
     return (
-      <div className="w-full h-full bg-white p-1.5 flex items-end justify-between gap-1">
+      <div className={`w-full h-full ${thumbBg} p-1.5 flex items-end justify-between gap-1`}>
         <div className="w-1/3 self-center space-y-1">
-          <div className="h-1 w-full rounded-full bg-[#CBD5E1]" />
-          <div className="h-1 w-3/4 rounded-full bg-[#E2E8F0]" />
-          <div className="h-1 w-4/5 rounded-full bg-[#E2E8F0]" />
+          <div className={`h-1 w-full rounded-full ${barPrimary}`} />
+          <div className={`h-1 w-3/4 rounded-full ${barMuted}`} />
+          <div className={`h-1 w-4/5 rounded-full ${barMuted}`} />
         </div>
         <div className="flex-1 h-9 flex items-end gap-1">
           {[30, 45, 60, 75, 92].map((h, i) => (
             <div
               key={i}
-              className="flex-1 rounded-t-sm bg-gradient-to-t from-[#6D28D9] to-[#A78BFA]"
+              className="flex-1 rounded-t-sm bg-gradient-to-t from-[#7C3AED] to-[#C4B5FD]"
               style={{ height: `${h}%` }}
             />
           ))}
@@ -145,23 +155,36 @@ function SlideMiniThumb({ slide }) {
   }
 
   return (
-    <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#F9F7FF] via-white to-[#DDD6FE] p-1.5 flex items-center justify-between">
+    <div
+      className={`w-full h-full relative overflow-hidden p-1.5 flex items-center justify-between ${
+        isLight
+          ? 'bg-gradient-to-br from-[#F9F7FF] via-white to-[#DDD6FE]'
+          : 'bg-gradient-to-br from-[#231854] via-[#1B1342] to-[#4C1D95]'
+      }`}
+    >
       <div className="w-[58%] space-y-1 z-10">
-        <div className="w-7 h-1.5 rounded-full bg-[#DDD6FE]" />
-        <div className="text-[7px] font-extrabold text-[#111827] leading-[1.1] line-clamp-2">
+        <div
+          className={`w-7 h-1.5 rounded-full ${isLight ? 'bg-[#DDD6FE]' : 'bg-[#8B5CF6]/70'}`}
+        />
+        <div
+          className={`text-[7px] font-extrabold leading-[1.1] line-clamp-2 ${
+            isLight ? 'text-[#111827]' : 'text-white'
+          }`}
+        >
           {slide.title.replace('\n', ' ')}
         </div>
-        <div className="h-1 w-4/5 rounded-full bg-[#CBD5E1]" />
+        <div className={`h-1 w-4/5 rounded-full ${barMuted}`} />
       </div>
-      <div className="w-[36%] h-8 rounded bg-white shadow-sm border border-[#EDE9FE] p-0.5 flex flex-col justify-between z-10">
+      <div className="w-[36%] h-8 rounded bg-white/95 shadow-sm p-0.5 flex flex-col justify-between z-10">
         <div className="h-1 w-2/3 rounded-full bg-[#312E81]" />
-        <div className="h-4 rounded-sm bg-[#EDE9FE]" />
+        <div className="h-4 rounded-sm bg-[#DDD6FE]" />
       </div>
     </div>
   );
 }
 
 export default function PreviewTab({
+  uiMode,
   slides,
   activeSlideIndex,
   onSelectSlide,
@@ -176,6 +199,7 @@ export default function PreviewTab({
 }) {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef(null);
+  const isLight = uiMode === 'light';
 
   useEffect(() => {
     if (!exportMenuOpen) return;
@@ -203,7 +227,7 @@ export default function PreviewTab({
       title: 'Edit Content',
       subtitle: 'Modify text, titles, and key points',
       icon: PencilIcon,
-      iconColor: 'text-[#374151]',
+      iconColor: 'text-[var(--sf-accent-text)]',
       featured: true,
     },
     {
@@ -211,21 +235,21 @@ export default function PreviewTab({
       title: 'Change Layout',
       subtitle: 'Try different slide layouts',
       icon: LayoutIcon,
-      iconColor: 'text-[#374151]',
+      iconColor: 'text-[var(--sf-text-muted)]',
     },
     {
       id: 'replace-visuals',
       title: 'Replace Visuals',
       subtitle: 'Update images, icons, or illustrations',
       icon: ImageIcon,
-      iconColor: 'text-[#374151]',
+      iconColor: 'text-[var(--sf-text-muted)]',
     },
     {
       id: 'design-match',
       title: 'Design Match',
       subtitle: 'Apply your Figma styles (colors, fonts, components)',
       icon: SparklesIcon,
-      iconColor: 'text-[#7C3AED]',
+      iconColor: 'text-[var(--sf-accent-text)]',
       badge: 'New',
     },
   ];
@@ -236,15 +260,14 @@ export default function PreviewTab({
         {/* Header Row */}
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-[19px] font-extrabold tracking-tight text-[#111827] leading-tight">
+            <h1 className="text-[19px] font-extrabold tracking-tight text-[var(--sf-text)] leading-tight">
               Preview &amp; Edit
             </h1>
-            <p className="text-[12px] text-[#6B7280] mt-0.5">
+            <p className="text-[12px] text-[var(--sf-text-muted)] mt-0.5">
               Review, edit, and customize your slides.
             </p>
           </div>
 
-          {/* Upgraded Custom Theme Dropdown */}
           <CustomSelect
             id="previewThemeSelect"
             value={theme}
@@ -260,7 +283,12 @@ export default function PreviewTab({
         </div>
 
         {/* Main Slide Canvas */}
-        <SlideCanvas slide={currentSlide} theme={theme} designMatch={designMatchEnabled} />
+        <SlideCanvas
+          slide={currentSlide}
+          theme={theme}
+          uiMode={uiMode}
+          designMatch={designMatchEnabled}
+        />
 
         {/* Slide Stepper & Quick Actions */}
         <div className="flex items-center justify-between">
@@ -269,19 +297,19 @@ export default function PreviewTab({
               type="button"
               onClick={() => onSelectSlide(Math.max(0, activeSlideIndex - 1))}
               disabled={activeSlideIndex === 0}
-              className="w-8 h-8 rounded-full bg-white border border-[#E5E7EB] flex items-center justify-center text-[#374151] hover:border-[#C4B5FD] disabled:opacity-40 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] hover:text-[var(--sf-text)] disabled:opacity-35 transition-colors cursor-pointer"
               title="Previous slide"
             >
               <ChevronLeftIcon className="w-4 h-4" />
             </button>
-            <span className="text-[13px] font-bold text-[#111827] min-w-[44px] text-center">
+            <span className="text-[13px] font-bold text-[var(--sf-text)] min-w-[44px] text-center">
               {activeSlideIndex + 1} / {slides.length}
             </span>
             <button
               type="button"
               onClick={() => onSelectSlide(Math.min(slides.length - 1, activeSlideIndex + 1))}
               disabled={activeSlideIndex === slides.length - 1}
-              className="w-8 h-8 rounded-full bg-white border border-[#E5E7EB] flex items-center justify-center text-[#374151] hover:border-[#C4B5FD] disabled:opacity-40 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] hover:text-[var(--sf-text)] disabled:opacity-35 transition-colors cursor-pointer"
               title="Next slide"
             >
               <ChevronRightIcon className="w-4 h-4" />
@@ -292,7 +320,7 @@ export default function PreviewTab({
             <button
               type="button"
               onClick={onDuplicateSlide}
-              className="w-8 h-8 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center text-[#374151] hover:border-[#C4B5FD] hover:text-[#7C3AED] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-xl bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] hover:text-[var(--sf-accent-text)] transition-colors cursor-pointer"
               title="Duplicate slide"
             >
               <CopyIcon className="w-4 h-4" />
@@ -301,7 +329,7 @@ export default function PreviewTab({
               type="button"
               onClick={onDeleteSlide}
               disabled={slides.length <= 1}
-              className="w-8 h-8 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center text-[#374151] hover:border-[#FCA5A5] hover:text-[#EF4444] disabled:opacity-40 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-xl bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[#F87171]/60 hover:text-[#F87171] disabled:opacity-35 transition-colors cursor-pointer"
               title="Delete slide"
             >
               <TrashIcon className="w-4 h-4" />
@@ -323,15 +351,15 @@ export default function PreviewTab({
                 <div
                   className={`w-full h-[54px] rounded-xl overflow-hidden transition-all ${
                     isSelected
-                      ? 'border-2 border-[#7C3AED] shadow-[0_4px_12px_rgba(124,58,237,0.2)]'
-                      : 'border border-[#E5E7EB] group-hover:border-[#C4B5FD]'
+                      ? 'border-2 border-[var(--sf-accent)] shadow-[0_4px_14px_rgba(124,58,237,0.3)]'
+                      : 'border border-[var(--sf-border)] group-hover:border-[var(--sf-border-hover)]'
                   }`}
                 >
-                  <SlideMiniThumb slide={slide} />
+                  <SlideMiniThumb slide={slide} isLight={isLight} />
                 </div>
                 <span
                   className={`text-[11px] mt-1 ${
-                    isSelected ? 'font-bold text-[#111827]' : 'font-semibold text-[#6B7280]'
+                    isSelected ? 'font-bold text-[var(--sf-text)]' : 'font-semibold text-[var(--sf-text-faint)]'
                   }`}
                 >
                   {idx + 1}
@@ -352,29 +380,29 @@ export default function PreviewTab({
                 onClick={() => onOpenSubView(row.id)}
                 className={`w-full px-3.5 py-3 rounded-2xl border flex items-center justify-between text-left transition-all cursor-pointer ${
                   row.featured
-                    ? 'bg-[#FAF7FF] border-[#C4B5FD] hover:border-[#7C3AED]'
-                    : 'bg-white border-[#E5E7EB] hover:border-[#C4B5FD] hover:bg-[#FAF7FF]/50'
+                    ? 'bg-[var(--sf-surface-active)] border-[var(--sf-border-hover)] hover:border-[var(--sf-accent)]'
+                    : 'bg-[var(--sf-surface)] border-[var(--sf-border)] hover:border-[var(--sf-border-hover)] hover:bg-[var(--sf-surface-hover)]'
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <Icon className={`w-[18px] h-[18px] shrink-0 ${row.iconColor}`} />
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[13px] font-bold text-[#111827] leading-tight">
+                      <span className="text-[13px] font-bold text-[var(--sf-text)] leading-tight">
                         {row.title}
                       </span>
                       {row.badge && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#EDE9FE] text-[#7C3AED] text-[10px] font-bold leading-none">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] text-[var(--sf-accent-text)] text-[10px] font-bold leading-none">
                           {row.badge}
                         </span>
                       )}
                     </div>
-                    <div className="text-[11.5px] text-[#6B7280] mt-0.5">
+                    <div className="text-[11.5px] text-[var(--sf-text-muted)] mt-0.5">
                       {row.subtitle}
                     </div>
                   </div>
                 </div>
-                <ChevronRightIcon className="w-4 h-4 text-[#6B7280] shrink-0" />
+                <ChevronRightIcon className="w-4 h-4 text-[var(--sf-text-faint)] shrink-0" />
               </button>
             );
           })}
@@ -382,10 +410,13 @@ export default function PreviewTab({
       </div>
 
       {/* Bottom Split Primary CTA with Quick Export Popover */}
-      <div ref={exportMenuRef} className="relative shrink-0 px-4 pt-2 pb-4 bg-white border-t border-[#F3F4F6]">
+      <div ref={exportMenuRef} className="relative shrink-0 px-4 pt-2.5 pb-4 bg-[var(--sf-bg)] border-t border-[var(--sf-border-subtle)] transition-colors">
         {exportMenuOpen && (
-          <div className="absolute right-4 bottom-full mb-2 w-[240px] z-50 rounded-2xl bg-white border border-[#E9E4F5] shadow-[0_18px_40px_rgba(91,33,182,0.18),0_2px_8px_rgba(15,23,42,0.06)] p-1.5 dropdown-pop-up">
-            <div className="px-2.5 pt-1 pb-1.5 mb-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#9CA3AF] border-b border-[#F3F4F6]">
+          <div
+            style={{ boxShadow: 'var(--sf-shadow-popover)' }}
+            className="absolute right-4 bottom-full mb-2 w-[240px] z-50 rounded-2xl bg-[var(--sf-popover)] border border-[var(--sf-border-strong)] p-1.5 dropdown-pop-up"
+          >
+            <div className="px-2.5 pt-1 pb-1.5 mb-0.5 text-[10px] font-bold uppercase tracking-[0.07em] text-[var(--sf-text-faint)] border-b border-[var(--sf-border-subtle)]">
               Quick Export
             </div>
             <div className="space-y-0.5">
@@ -399,16 +430,16 @@ export default function PreviewTab({
                       setExportMenuOpen(false);
                       onQuickExport(item.id);
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[#F5F0FF] transition-colors cursor-pointer group"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-[var(--sf-popover-active)] transition-colors cursor-pointer group"
                   >
-                    <span className="w-7 h-7 rounded-lg bg-[#F8F9FC] border border-[#ECEEF4] group-hover:bg-white group-hover:border-[#DDD6FE] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[var(--sf-surface-2)] border border-[var(--sf-border)] group-hover:border-[var(--sf-accent-soft-border)] flex items-center justify-center shrink-0">
                       <Icon className={item.iconClass} />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[12.5px] font-semibold text-[#111827] group-hover:text-[#5B21B6] leading-tight">
+                      <div className="text-[12.5px] font-semibold text-[var(--sf-text)] leading-tight">
                         {item.label}
                       </div>
-                      <div className="text-[10.5px] text-[#6B7280] leading-tight mt-0.5">
+                      <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">
                         {item.description}
                       </div>
                     </div>
@@ -419,11 +450,11 @@ export default function PreviewTab({
           </div>
         )}
 
-        <div className="w-full rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#7341F0] to-[#6366F1] shadow-[0_6px_20px_rgba(109,40,217,0.35)] flex items-stretch overflow-hidden">
+        <div className="w-full rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 flex items-stretch overflow-hidden">
           <button
             type="button"
             onClick={onInsertFigma}
-            className="flex-1 py-3.5 pl-6 pr-3 text-white font-bold text-[15px] flex items-center justify-center gap-2.5 hover:bg-white/5 transition-colors cursor-pointer"
+            className="flex-1 py-3.5 pl-6 pr-3 text-white font-bold text-[15px] flex items-center justify-center gap-2.5 hover:bg-white/10 transition-colors cursor-pointer"
           >
             <FigmaColorIcon className="w-5 h-5" />
             <span>Insert into Figma</span>
@@ -436,7 +467,7 @@ export default function PreviewTab({
             onClick={() => setExportMenuOpen((prev) => !prev)}
             title="More export options"
             className={`px-4 text-white flex items-center justify-center transition-colors cursor-pointer ${
-              exportMenuOpen ? 'bg-white/15' : 'hover:bg-white/10'
+              exportMenuOpen ? 'bg-white/20' : 'hover:bg-white/10'
             }`}
           >
             <ChevronDownIcon
