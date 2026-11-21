@@ -35,6 +35,11 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState(null);
 
+  // Figma Frames selection state
+  const [selectedFrames, setSelectedFrames] = useState([]);
+  const [useFrameNames, setUseFrameNames] = useState(true);
+  const [useFrameText, setUseFrameText] = useState(true);
+
   // Preview & Export state
   const [slides, setSlides] = useState(INITIAL_SLIDES);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
@@ -43,6 +48,46 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('light-theme', uiMode === 'light');
   }, [uiMode]);
+
+  useEffect(() => {
+    const handlePluginMessage = (event) => {
+      const msg = event.data?.pluginMessage;
+      if (!msg) return;
+
+      if (msg.type === 'selection-change') {
+        const frames = msg.frames || [];
+        setSelectedFrames(frames);
+
+        // When frames are selected, suggest slide count to fit them
+        if (frames.length > 0) {
+          const suggestedCount = Math.min(12, Math.max(4, frames.length + 2));
+          setSlideCount((prev) => (prev < suggestedCount ? suggestedCount : prev));
+        }
+      }
+    };
+
+    window.addEventListener('message', handlePluginMessage);
+    // Request initial selection from Figma canvas
+    parent.postMessage({ pluginMessage: { type: 'request-selection' } }, '*');
+
+    return () => window.removeEventListener('message', handlePluginMessage);
+  }, []);
+
+  const handleSyncSelection = () => {
+    parent.postMessage({ pluginMessage: { type: 'request-selection' } }, '*');
+  };
+
+  const handleSelectAllPageFrames = () => {
+    parent.postMessage({ pluginMessage: { type: 'select-page-frames' } }, '*');
+  };
+
+  const handleRemoveFrame = (frameId) => {
+    setSelectedFrames((prev) => prev.filter((f) => f.id !== frameId));
+  };
+
+  const handleFocusFrame = (frameId) => {
+    parent.postMessage({ pluginMessage: { type: 'focus-frame', frameId } }, '*');
+  };
 
   const currentSlide = slides[activeSlideIndex] || slides[0];
   const isInPreviewSubView = activeTab === 'preview' && Boolean(previewSubView);
@@ -94,16 +139,45 @@ export default function App() {
     setGenerateError(null);
 
     try {
+      if (inputSource === 'frames' && selectedFrames.length === 0) {
+        throw new Error('Please select at least one frame on your Figma canvas (or click "Select All on Page").');
+      }
+
+      // Auto-synthesize topic if user didn't enter one and frames are provided
+      let resolvedTopic = prompt ? prompt.trim() : '';
+      if (!resolvedTopic && inputSource === 'frames' && selectedFrames.length > 0) {
+        const validNames = selectedFrames
+          .map((f) => f.displayName || f.name)
+          .filter(
+            (name) =>
+              Boolean(name) &&
+              !/^image(\s*\d+)?$/i.test(name) &&
+              !/^rectangle(\s*\d+)?$/i.test(name)
+          );
+
+        if (validNames.length > 0) {
+          resolvedTopic = `${validNames.join(', ')}: Product Showcase & Design Walkthrough`;
+        } else {
+          resolvedTopic = 'Product Design Showcase & Feature Walkthrough';
+        }
+      }
+      if (!resolvedTopic) {
+        resolvedTopic = 'Modern Digital Product';
+      }
+
       const payload = {
-        topic: prompt || 'Modern Digital Product',
-        description: prompt || '',
-        prompt: prompt || '',
+        topic: resolvedTopic,
+        description: resolvedTopic,
+        prompt: prompt || resolvedTopic,
         slideCount: Number(slideCount) || 6,
         theme: theme || 'auto',
         layout: slideLayout || 'auto',
         presentationType: presentationType === 'custom' ? customType || 'custom' : presentationType,
         v2Features,
         inputSource,
+        frames: selectedFrames,
+        useFrameNames,
+        useFrameText,
       };
 
       console.log('[SlideFlow] Sending generate request to backend:', payload);
@@ -191,6 +265,15 @@ export default function App() {
             isGenerating={isGenerating}
             generateError={generateError}
             onGenerate={handleGenerate}
+            selectedFrames={selectedFrames}
+            onSyncSelection={handleSyncSelection}
+            onSelectAllPageFrames={handleSelectAllPageFrames}
+            onRemoveFrame={handleRemoveFrame}
+            onFocusFrame={handleFocusFrame}
+            useFrameNames={useFrameNames}
+            onToggleUseFrameNames={setUseFrameNames}
+            useFrameText={useFrameText}
+            onToggleUseFrameText={setUseFrameText}
           />
         )}
 

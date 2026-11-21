@@ -27,7 +27,7 @@ const VALID_VISUALS = [
   'architecture',
 ];
 
-export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} } = {}) {
+export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {}, frames = [] } = {}) {
   if (!Array.isArray(rawSlides)) {
     return [];
   }
@@ -36,7 +36,7 @@ export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} 
 
   return rawSlides.map((slide, index) => {
     const slideId = index + 1;
-    const tag = (slide.tag || (index === 0 ? 'COVER' : 'SLIDE')).toUpperCase();
+    let tag = (slide.tag || (index === 0 ? 'COVER' : 'SLIDE')).toUpperCase();
     const title = (slide.title || `Slide ${slideId}`).trim();
 
     // 1. Dynamic Content Structure (Bullets, Stats, Steps, Quote)
@@ -84,10 +84,41 @@ export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} 
       description = `${subtitle}\n\nThis slide provides actionable insights and execution frameworks to ensure project success.`;
     }
 
-    // 4. Layout Validation
-    let layout = slide.layout || (index === 0 ? 'title-image' : 'two-column');
-    if (!VALID_LAYOUTS.includes(layout)) {
-      layout = index === 0 ? 'title-image' : 'two-column';
+    // 4. Layout Validation & Closing Slide Enforcement
+    const isFirstSlide = index === 0;
+    const isLastSlide = index === rawSlides.length - 1;
+    const isThankYou = tag === 'THANK YOU' || /thank\s*you/i.test(title);
+
+    let layout = slide.layout;
+    if (isLastSlide || isThankYou) {
+      // In Thank You page, layout is strictly title-only
+      layout = 'title-only';
+      tag = 'THANK YOU';
+
+      // Check if points contain roadmap/startup boilerplate leak
+      const hasBoilerplateLeak = (points || []).some(p => /beta|series\s*[a-z]|pilot|funding|roadmap|milestone|partner|investor|market\s*gap/i.test(p));
+      if (!points || points.length === 0 || hasBoilerplateLeak) {
+        points = ['Q&A & Discussion', 'Contact Information', 'Next Steps'];
+      } else {
+        // Keep badges concise
+        points = points.slice(0, 3).map(p => {
+          const clean = p.split(':')[0].trim();
+          return clean.length > 25 ? clean.slice(0, 25) + '...' : clean;
+        });
+      }
+
+      // Sanitize description if it leaks roadmap/problem/solution boilerplate
+      if (!description || /outlined the market gaps|integrated solution|execution roadmap|series\s*[a-z]|seed\s*round|pitch\s*to\s*launch/i.test(description)) {
+        description = 'Open for Questions & Collaborative Discussion.\n\nThank you for your time, interest, and participation.';
+      }
+    } else if (isFirstSlide) {
+      tag = 'COVER';
+      // Starting title slide: respect layout chosen by user or LLM, default to title-image
+      if (!layout || !VALID_LAYOUTS.includes(layout)) {
+        layout = 'title-image';
+      }
+    } else if (!layout || !VALID_LAYOUTS.includes(layout)) {
+      layout = 'two-column';
     }
 
     // 5. Visual Asset Validation
@@ -97,12 +128,16 @@ export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} 
     }
 
     // 6. Image prompt normalization
-    // imageUrl is NOT set here — the controller's generateImagesForSlides()
-    // fills it after all slides are normalized (backend eager generation).
-    // If autoVisuals is off, imageUrl stays empty and the frontend uses SVG placeholders.
+    // In Thank You page image is not needed; multi-column text layouts and pure title-only also don't use images
     let imagePrompt = (slide.imagePrompt || '').trim();
-    if (autoVisuals && !imagePrompt) {
-      // Auto-synthesize a prompt if the LLM left it blank
+    const isTextColumn = layout === 'two-column' || layout === 'three-column';
+    const isTitleOnly = layout === 'title-only';
+    const isThankYouSlide = isLastSlide || isThankYou;
+
+    if (isThankYouSlide || isTextColumn || isTitleOnly) {
+      imagePrompt = ''; // No image for thank you page, title-only, or pure text layouts
+    } else if (autoVisuals && !imagePrompt) {
+      // Auto-synthesize a prompt if the slide layout uses an image (including Slide 1 if title-image, image-left, etc.)
       imagePrompt = `${tag} concept visual for "${title}", futuristic 3D glass render, glowing violet accents, clean minimal corporate presentation style`;
     }
 
@@ -110,6 +145,11 @@ export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} 
     const fallbackImageUrl = autoVisuals && imagePrompt
       ? buildPollinationsUrl({ prompt: imagePrompt, theme, seed: index })
       : '';
+
+    // If this content slide corresponds to a selected Figma frame with a thumbnail, use it
+    const frameIndex = index - 1;
+    const matchingFrame = !isFirstSlide && !isThankYouSlide && Array.isArray(frames) && frames[frameIndex];
+    const frameThumbnail = matchingFrame && matchingFrame.thumbnail ? matchingFrame.thumbnail : '';
 
     return {
       id: slideId,
@@ -125,7 +165,8 @@ export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} 
       layout,
       visual,
       imagePrompt,
-      imageUrl: '',          // filled by generateImagesForSlides() in controller
+      imageUrl: frameThumbnail || '',          // filled with frame thumbnail or later by generateImagesForSlides()
+      customImageUrl: frameThumbnail || '',
       fallbackImageUrl,      // browser fallback if data URI somehow fails
     };
   });

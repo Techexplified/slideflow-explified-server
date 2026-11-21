@@ -21,6 +21,7 @@ interface PluginMessage {
   type: string;
   slides?: SlideData[];
   message?: string;
+  frameId?: string;
   layout?: string;
   theme?: string;
   presentationType?: string;
@@ -106,9 +107,10 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           title: rawTitle,
           desc: rawDesc,
           subtitle: s.subtitle || '',
-          description: rawDesc,
+          description: s.description || rawDesc,
           tag: s.tag || (idx === 0 ? 'COVER' : 'SLIDE'),
-          layout: s.layout || (idx === 0 ? 'title-only' : 'title-image'),
+          layout: s.layout || (idx === 0 ? 'title-image' : 'two-column'),
+          points: s.points || [],
           imageBytes: s.imageBytes,
           mockupClass,
         };
@@ -214,22 +216,25 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         }
       }
 
-      // Helper to draw a centered Cover slide
+      // Helper to draw a centered Cover or Thank You slide
       function drawCoverCard(
         parentFrame: FrameNode,
         title: string,
         subtitle: string,
         tag: string,
-        themeColors: ThemeColors
+        themeColors: ThemeColors,
+        description?: string,
+        points?: string[]
       ) {
+        const isThankYou = tag === 'THANK YOU' || title.toLowerCase().includes('thank');
         const coverFrame = figma.createFrame();
-        coverFrame.name = "Cover Content";
+        coverFrame.name = isThankYou ? "Thank You Content" : "Cover Content";
         coverFrame.resize(1920, 1080);
         coverFrame.fills = [];
         coverFrame.layoutMode = "VERTICAL";
         coverFrame.primaryAxisAlignItems = "CENTER";
         coverFrame.counterAxisAlignItems = "CENTER";
-        coverFrame.itemSpacing = 28;
+        coverFrame.itemSpacing = 24;
         coverFrame.paddingLeft = 180;
         coverFrame.paddingRight = 180;
         parentFrame.appendChild(coverFrame);
@@ -261,10 +266,10 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         const titleText = figma.createText();
         titleText.fontName = { family: "Inter", style: "Bold" };
         titleText.characters = title || "Presentation Title";
-        titleText.fontSize = 68;
+        titleText.fontSize = 64;
         titleText.textAlignHorizontal = "CENTER";
         titleText.fills = [{ type: 'SOLID', color: themeColors.titleColor }];
-        titleText.resize(1500, 140);
+        titleText.resize(1500, 120);
         titleText.textAutoResize = "HEIGHT";
         coverFrame.appendChild(titleText);
 
@@ -273,12 +278,67 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           const subText = figma.createText();
           subText.fontName = { family: "Inter", style: "Medium" };
           subText.characters = subtitle;
-          subText.fontSize = 26;
+          subText.fontSize = 24;
           subText.textAlignHorizontal = "CENTER";
           subText.fills = [{ type: 'SOLID', color: themeColors.descColor }];
-          subText.resize(1200, 80);
+          subText.resize(1200, 60);
           subText.textAutoResize = "HEIGHT";
           coverFrame.appendChild(subText);
+        }
+
+        // Description (Overview about the PPT or Closing Vision)
+        if (description) {
+          const descText = figma.createText();
+          descText.fontName = { family: "Inter", style: "Regular" };
+          descText.characters = description;
+          descText.fontSize = 18;
+          descText.lineHeight = { value: 28, unit: "PIXELS" };
+          descText.textAlignHorizontal = "CENTER";
+          descText.fills = [{ type: 'SOLID', color: themeColors.descColor }];
+          descText.resize(1100, 100);
+          descText.textAutoResize = "HEIGHT";
+          coverFrame.appendChild(descText);
+        }
+
+        // Action / Next steps cards for Thank You slide
+        if (isThankYou && points && points.length > 0) {
+          const cardsRow = figma.createFrame();
+          cardsRow.name = "Next Steps Cards";
+          cardsRow.layoutMode = "HORIZONTAL";
+          cardsRow.itemSpacing = 24;
+          cardsRow.primaryAxisAlignItems = "CENTER";
+          cardsRow.counterAxisAlignItems = "CENTER";
+          cardsRow.fills = [];
+          cardsRow.resize(1400, 110);
+
+          points.slice(0, 3).forEach((pt, pIdx) => {
+            const card = figma.createFrame();
+            card.name = `Next Step ${pIdx + 1}`;
+            card.layoutMode = "VERTICAL";
+            card.paddingLeft = 24;
+            card.paddingRight = 24;
+            card.paddingTop = 18;
+            card.paddingBottom = 18;
+            card.cornerRadius = 14;
+            card.fills = [{ type: 'SOLID', color: themeColors.cardBgColor }];
+            card.strokes = [{ type: 'SOLID', color: themeColors.cardBorderColor }];
+            card.strokeWeight = 1.5;
+            card.resize(400, 100);
+
+            const ptText = figma.createText();
+            ptText.fontName = { family: "Inter", style: "Medium" };
+            ptText.characters = pt;
+            ptText.fontSize = 15;
+            ptText.lineHeight = { value: 22, unit: "PIXELS" };
+            ptText.fills = [{ type: 'SOLID', color: themeColors.descColor }];
+            ptText.resize(352, 64);
+            ptText.textAutoResize = "HEIGHT";
+            card.appendChild(ptText);
+
+            cardsRow.appendChild(card);
+          });
+
+          coverFrame.appendChild(cardsRow);
         }
       }
 
@@ -537,24 +597,25 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         } else {
           // Single Screen Layout: full 1920x1080 frame
           const screen = group[0];
-          const isCover =
-            screen.layout === 'title-only' ||
-            (slideIdx === 0 && (screen.layout === 'title-only' || screen.tag === 'COVER'));
+          const isThankYou = screen.tag === 'THANK YOU' || (slideIdx === groupedContent.length - 1 && screen.layout === 'title-only');
+          const isTitleOnly = screen.layout === 'title-only';
 
-          if (isCover) {
+          if (isThankYou || isTitleOnly) {
             drawCoverCard(
               frame,
-              screen.type || screen.title || "Presentation Title",
-              screen.subtitle || screen.desc || "",
-              screen.tag || "COVER",
-              themeColors
+              screen.type || screen.title || (isThankYou ? "Thank You for Your Time" : "Presentation Title"),
+              screen.subtitle || "",
+              screen.tag || (slideIdx === 0 ? "COVER" : "THANK YOU"),
+              themeColors,
+              screen.description || screen.desc || "",
+              screen.points || []
             );
           } else {
             drawScreenCard(
               frame,
-              screen.type,
+              screen.type || screen.title,
               screen.desc,
-              screen.tag || "Screen",
+              screen.tag || (slideIdx === 0 ? "COVER" : "Screen"),
               screen.imageBytes,
               0, 0, 1920, 1080,
               themeColors,
@@ -583,29 +644,228 @@ figma.ui.onmessage = (msg: PluginMessage) => {
     figma.closePlugin();
   } else if (msg.type === 'notify') {
     figma.notify(msg.message || "");
-  } else if (msg.type === 'request-selection-for-generate') {
-    const selectedNodes = figma.currentPage.selection;
-    const selectedFrames = selectedNodes.filter(node => node.type === "FRAME");
-    figma.ui.postMessage({
-      type: 'selection-for-generate',
-      frames: selectedFrames.map(f => ({ id: f.id, name: f.name })),
-      payload: msg
-    });
+  } else if (msg.type === 'request-selection' || msg.type === 'request-selection-for-generate') {
+    sendSelectionToUI();
+  } else if (msg.type === 'select-page-frames') {
+    const pageFrames = figma.currentPage.children.filter(isEligibleScreenNode);
+    if (pageFrames.length > 0) {
+      figma.currentPage.selection = pageFrames;
+      figma.viewport.scrollAndZoomIntoView(pageFrames);
+      figma.notify(`Selected ${pageFrames.length} frame(s) from current page`);
+    } else {
+      figma.notify("No top-level frames found on this page.");
+    }
+    sendSelectionToUI();
+  } else if (msg.type === 'focus-frame') {
+    if (msg.frameId) {
+      const node = figma.getNodeById(msg.frameId);
+      if (node && "x" in node) {
+        figma.viewport.scrollAndZoomIntoView([node as SceneNode]);
+        figma.currentPage.selection = [node as SceneNode];
+      }
+    }
   }
 };
 
-// Listen for selection changes to update the UI with current selected frames
-function sendSelectionToUI() {
+// Helper: Check if a node has an Image fill
+function hasImageFill(node: SceneNode): boolean {
+  if ("fills" in node && Array.isArray(node.fills)) {
+    return (node.fills as ReadonlyArray<Paint>).some(p => p.type === "IMAGE");
+  }
+  return false;
+}
+
+// Helper: Check if a node contains an image fill either directly or in child layers
+function containsImageNode(node: SceneNode): boolean {
+  if (hasImageFill(node)) return true;
+  if ("children" in node) {
+    for (const child of (node as ChildrenMixin).children) {
+      if (hasImageFill(child) || (child.type === "RECTANGLE" && hasImageFill(child))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Helper: Check if a node is eligible as a presentation slide screen/frame
+function isEligibleScreenNode(node: SceneNode): boolean {
+  if (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "INSTANCE") {
+    return true;
+  }
+  if (node.type === "RECTANGLE" && (hasImageFill(node) || (node.width > 200 && node.height > 200))) {
+    return true;
+  }
+  if (node.type === "GROUP") {
+    return true;
+  }
+  return false;
+}
+
+// Helper: Collect all screen and image nodes from selection (resolving deep clicks to parent frames)
+function getFramesFromSelection(): SceneNode[] {
   const selectedNodes = figma.currentPage.selection;
-  const selectedFrames = selectedNodes.filter(node => node.type === "FRAME");
+  const result: SceneNode[] = [];
+  const visitedIds = new Set<string>();
+
+  for (const node of selectedNodes) {
+    // 1. Frame, Component, or Component Instance
+    if (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "INSTANCE") {
+      if (!visitedIds.has(node.id)) {
+        visitedIds.add(node.id);
+        result.push(node);
+      }
+      continue;
+    }
+
+    // 2. Section node: collect its top-level frames/images
+    if (node.type === "SECTION") {
+      for (const child of node.children) {
+        if (isEligibleScreenNode(child) && !visitedIds.has(child.id)) {
+          visitedIds.add(child.id);
+          result.push(child);
+        }
+      }
+      continue;
+    }
+
+    // 3. Group node
+    if (node.type === "GROUP") {
+      if (!visitedIds.has(node.id)) {
+        visitedIds.add(node.id);
+        result.push(node);
+      }
+      continue;
+    }
+
+    // 4. Rectangle (e.g. pasted image, image fill, or mockup)
+    if (node.type === "RECTANGLE") {
+      // Check if it's nested inside a parent Frame/Component
+      let topFrame: SceneNode | null = null;
+      let curr = node.parent;
+      while (curr && curr.type !== "PAGE") {
+        if (curr.type === "FRAME" || curr.type === "COMPONENT" || curr.type === "INSTANCE" || curr.type === "SECTION") {
+          topFrame = curr as SceneNode;
+        }
+        curr = curr.parent;
+      }
+
+      const target = topFrame || node;
+      if (!visitedIds.has(target.id)) {
+        visitedIds.add(target.id);
+        result.push(target);
+      }
+      continue;
+    }
+
+    // 5. Deep-clicked inner layer (e.g. text or vector inside a frame): walk up to top frame
+    let topParent: SceneNode | null = null;
+    let p = node.parent;
+    while (p && p.type !== "PAGE") {
+      if (p.type === "FRAME" || p.type === "COMPONENT" || p.type === "INSTANCE") {
+        topParent = p as SceneNode;
+      }
+      p = p.parent;
+    }
+
+    if (topParent && !visitedIds.has(topParent.id)) {
+      visitedIds.add(topParent.id);
+      result.push(topParent);
+    }
+  }
+
+  return result;
+}
+
+// Helper: Extract text snippets from up to 25 words of child text layers
+function extractTextSnippet(node: SceneNode, maxWords = 25): string {
+  const words: string[] = [];
+  function walk(n: SceneNode) {
+    if (words.length >= maxWords) return;
+    if (n.type === "TEXT") {
+      const chars = (n as TextNode).characters ? (n as TextNode).characters.trim() : "";
+      if (chars && chars.length > 1) {
+        const parts = chars.split(/\s+/).filter(Boolean);
+        for (const p of parts) {
+          if (words.length < maxWords && !words.includes(p)) words.push(p);
+        }
+      }
+    }
+    if ("children" in n) {
+      for (const child of (n as ChildrenMixin).children) {
+        walk(child);
+      }
+    }
+  }
+  walk(node);
+  return words.join(' ');
+}
+
+// Listen for selection changes to update the UI with current selected frames
+async function sendSelectionToUI() {
+  const frames = getFramesFromSelection();
+
+  // 1. Immediately send basic metadata for instantaneous UI response (<1ms)
+  const basicFrames = frames.map(f => {
+    const isImage = hasImageFill(f) || containsImageNode(f);
+    const textSnippet = extractTextSnippet(f, 25);
+    const displayName = f.name && !f.name.startsWith('Rectangle') && !f.name.startsWith('image')
+      ? f.name
+      : (isImage ? (f.name || 'Image Screen') : (f.name || 'Untitled Screen'));
+
+    return {
+      id: f.id,
+      name: f.name || "Untitled Screen",
+      displayName,
+      width: Math.round(f.width),
+      height: Math.round(f.height),
+      isImage,
+      textSnippet,
+      thumbnail: "",
+    };
+  });
+
   figma.ui.postMessage({
     type: 'selection-change',
-    count: selectedFrames.length,
-    frames: selectedFrames.map(f => ({ id: f.id, name: f.name }))
+    count: frames.length,
+    frames: basicFrames
   });
+
+  // 2. Export preview thumbnails in parallel for visual cards in the UI
+  if (frames.length > 0) {
+    try {
+      const enriched = await Promise.all(
+        frames.slice(0, 10).map(async (f, idx) => {
+          let thumbnail = "";
+          try {
+            const bytes = await (f as ExportMixin).exportAsync({
+              format: 'PNG',
+              constraint: { type: 'WIDTH', value: 320 }
+            });
+            thumbnail = `data:image/png;base64,${figma.base64Encode(bytes)}`;
+          } catch (e) {
+            console.warn(`[code.ts] Thumbnail export failed for ${f.name}:`, e);
+          }
+          return {
+            ...basicFrames[idx],
+            thumbnail
+          };
+        })
+      );
+
+      figma.ui.postMessage({
+        type: 'selection-change',
+        count: frames.length,
+        frames: enriched
+      });
+    } catch (err) {
+      // ignore thumbnail error
+    }
+  }
 }
 
 figma.on("selectionchange", sendSelectionToUI);
 
 // Trigger initial selection send a bit after UI is ready
+setTimeout(sendSelectionToUI, 300);
 setTimeout(sendSelectionToUI, 1000);

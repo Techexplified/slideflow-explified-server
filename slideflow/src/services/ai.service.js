@@ -52,51 +52,169 @@ export const PresentationBlueprintSchema = z.object({
   slides: z.array(SlideSchema),
 });
 
+const EXPLICIT_PITCH_REGEX =
+  /pitch\s*deck|investor|seed\s*round|series\s*[a-z]|fundrais|saas\s*product|our\s*startup|business\s*model|b2b\s*sales/i;
+
+const INFORMATIONAL_TOPIC_REGEX =
+  /explain|showcase|famous|top\s*\d|history|guide|overview|introduction|intro|about|best|explore|types\s*of|comparison|deep\s*dive|learn|curate|collection|anime|movie|science|art|culture/i;
+
+const PRODUCT_TOPIC_REGEX =
+  /tool|app|platform|product|startup|software|b2b/i;
+
 /**
- * Builds dynamic narrative arcs scaled to any presentation type and slide count
+ * Single source of truth for resolving presentation mode & display label.
+ * Explicit non-pitch types (review, case, tech) are never overridden by topic heuristics.
  */
-function buildStoryArcGuide(presentationType, count) {
-  const normType = (presentationType || 'pitch').toLowerCase();
+function resolvePresentationMode(presentationType = 'pitch', topic = '') {
+  const normType = (presentationType || 'pitch').toLowerCase().trim();
+  const cleanTopic = (topic || '').trim();
 
   if (normType.includes('review') || normType.includes('client') || normType.includes('qbr')) {
-    return `
-Narrative Arc (Review / QBR - ${count} slides):
-- Slide 1: Cover (Executive Overview & Quarter Review)
-- Slide 2: Completed Milestones & Highlights
-- Intermediate Slides: Deep dive on deliverables, performance indicators, and user feedback
-- Slide ${count - 1}: Blockers, Risks & Mitigations
-- Slide ${count}: Next Cycle Roadmap & Alignment CTA`;
+    return { mode: 'review', label: 'Review / QBR' };
   }
-
   if (normType.includes('case') || normType.includes('study')) {
-    return `
-Narrative Arc (UX Case Study - ${count} slides):
-- Slide 1: Cover (Project Scope & Problem Statement)
-- Slide 2: User Research & Empathy Mapping
-- Intermediate Slides: Persona Definition, Wireframes, Iterative Design, Usability Testing
-- Slide ${count - 1}: Quantitative Impact & Adoption Metrics
-- Slide ${count}: Key Learnings & Next Steps`;
+    return { mode: 'case', label: 'UX Case Study' };
   }
-
   if (normType.includes('tech') || normType.includes('demo')) {
-    return `
-Narrative Arc (Technical Demo / Architecture - ${count} slides):
-- Slide 1: Cover (System Overview & Technical Mission)
-- Slide 2: High-Level Architecture & Tech Stack
-- Intermediate Slides: Component Breakdown, API & Data Flow, Security/Scalability
-- Slide ${count - 1}: Benchmarks & Performance Metrics
-- Slide ${count}: Developer Onboarding & Next Steps`;
+    return { mode: 'tech', label: 'Technical Demo & Architecture' };
+  }
+  if (
+    normType.includes('overview') ||
+    normType.includes('edu') ||
+    normType.includes('general') ||
+    normType.includes('info')
+  ) {
+    return { mode: 'informational', label: 'Overview & Deep Dive' };
   }
 
-  // Default: Product Pitch Deck
-  return `
-Narrative Arc (Product Pitch - ${count} slides):
-- Slide 1: Cover (Punchy Headline & Subtitle Hook)
-- Slide 2: The Core Problem & Market Inefficiencies
-- Slide 3: The Integrated Solution & Value Proposition
-- Intermediate Slides (if count > 4): Product Features, Traction Metrics, Business Model
-- Slide ${count - 1}: Execution Roadmap & Milestones
-- Slide ${count}: Closing Thank You & Investor/Partner CTA`;
+  // Only apply topic-based intent detection when type is default ("pitch") or "auto"
+  const isExplicitPitch = EXPLICIT_PITCH_REGEX.test(cleanTopic);
+  const isInformational =
+    !isExplicitPitch &&
+    (INFORMATIONAL_TOPIC_REGEX.test(cleanTopic) || !PRODUCT_TOPIC_REGEX.test(cleanTopic));
+
+  if (isInformational) {
+    return { mode: 'informational', label: 'Overview & Deep Dive' };
+  }
+
+  return { mode: 'pitch', label: presentationType || 'Product Pitch' };
+}
+
+function formatSlideRange(start, end) {
+  return start === end ? `Slide ${start}` : `Slides ${start} to ${end}`;
+}
+
+/**
+ * Builds dynamic narrative arcs safely scaled to any slide count >= 3
+ */
+function buildStoryArcGuide(mode, count, topic = '') {
+  const cleanTopic = (topic || '').trim();
+  const lastContentSlide = count - 1;
+
+  const startingSlide = `- Slide 1: Starting Title Slide (Presentation Title & Executive Description/Overview about the entire PPT, tag: "COVER")`;
+  const closingSlide = `- Slide ${count}: Thank You Page (Dedicated closing page: genuine appreciation, Q&A invitation, and contact info. Do NOT repeat previous slide content, market problems, solutions, or roadmap milestones; no image needed, tag: "THANK YOU", layout: "title-only")`;
+
+  if (mode === 'review') {
+    const body =
+      count === 3
+        ? `- Slide 2: Completed Milestones, Quantitative Metrics & Key Risks`
+        : count === 4
+          ? `- Slide 2: Completed Milestones & Performance Highlights\n- Slide 3: Strategic Blockers, Risks & Mitigations`
+          : `- Slide 2: Completed Milestones & Performance Highlights\n- ${formatSlideRange(3, count - 2)}: Deliverables Breakdown, Quantitative Metrics & Stakeholder Feedback\n- Slide ${lastContentSlide}: Strategic Blockers, Risks & Mitigations`;
+
+    return `\nNarrative Arc (Review / QBR - ${count} slides):\n${startingSlide}\n${body}\n${closingSlide}`;
+  }
+
+  if (mode === 'case') {
+    const body =
+      count === 3
+        ? `- Slide 2: User Research, Design Solution & Measurable Impact`
+        : count === 4
+          ? `- Slide 2: User Research, Problem Discovery & Design Approach\n- Slide 3: Quantitative Impact, Adoption Metrics & Key Learnings`
+          : `- Slide 2: User Research, Empathy Mapping & Problem Discovery\n- ${formatSlideRange(3, count - 2)}: Persona Definition, Wireframes, Iterative Design & Usability Benchmarks\n- Slide ${lastContentSlide}: Quantitative Impact, Adoption Metrics & Key Learnings`;
+
+    return `\nNarrative Arc (UX Case Study - ${count} slides):\n${startingSlide}\n${body}\n${closingSlide}`;
+  }
+
+  if (mode === 'tech') {
+    const body =
+      count === 3
+        ? `- Slide 2: System Architecture, Tech Stack & Key Benchmarks`
+        : count === 4
+          ? `- Slide 2: High-Level System Architecture & Technology Stack\n- Slide 3: Performance Benchmarks, Scalability & Engineering Milestones`
+          : `- Slide 2: High-Level System Architecture & Technology Stack\n- ${formatSlideRange(3, count - 2)}: Component Breakdown, API & Data Flow, Reliability & Scalability\n- Slide ${lastContentSlide}: Performance Benchmarks & Engineering Milestones`;
+
+    return `\nNarrative Arc (Technical Demo / Architecture - ${count} slides):\n${startingSlide}\n${body}\n${closingSlide}`;
+  }
+
+  if (mode === 'informational') {
+    const body =
+      count === 3
+        ? `- Slide 2: Core Explanation, Origins & Standout Real-World Examples for "${cleanTopic}"`
+        : `- Slide 2: Foundational Background, Origins & Context of "${cleanTopic}"\n- ${formatSlideRange(3, lastContentSlide)}: The Core Subjects, Famous Works, Key Entities & Deep-Dive Categories explicitly requested in "${cleanTopic}". Dedicate focused explanations to 3-4 standout real-world examples per slide rather than shallow name-dropping.`;
+
+    return `\nNarrative Arc (Topic Deep Dive & Showcase - ${count} slides):\n${startingSlide}\n${body}\n${closingSlide}`;
+  }
+
+  // Default: Product Pitch Deck (strictly when topic is genuinely about a product/startup)
+  const body =
+    count === 3
+      ? `- Slide 2: The Problem, Integrated Solution & Strategic Value`
+      : count === 4
+        ? `- Slide 2: The Core Problem & Market Inefficiencies\n- Slide 3: The Integrated Solution, Value Proposition & Roadmap`
+        : count === 5
+          ? `- Slide 2: The Core Problem & Market Inefficiencies\n- Slide 3: The Integrated Solution & Value Proposition\n- Slide 4: Traction, Business Model & Strategic Execution Roadmap`
+          : `- Slide 2: The Core Problem & Market Inefficiencies\n- Slide 3: The Integrated Solution & Value Proposition\n- ${formatSlideRange(4, count - 2)}: Product Capabilities, Market Traction & Business Model\n- Slide ${lastContentSlide}: Strategic Execution Roadmap & Milestones`;
+
+  return `\nNarrative Arc (Product Pitch - ${count} slides):\n${startingSlide}\n${body}\n${closingSlide}`;
+}
+
+function getTagSuggestions(mode) {
+  switch (mode) {
+    case 'informational':
+      return '(e.g., COVER, BACKGROUND, SPOTLIGHT, MASTERPIECES, IMPACT, LEGACY, THANK YOU)';
+    case 'tech':
+      return '(e.g., COVER, ARCHITECTURE, DATA FLOW, SCALABILITY, BENCHMARKS, THANK YOU)';
+    case 'case':
+      return '(e.g., COVER, RESEARCH, DISCOVERY, DESIGN, IMPACT, LEARNINGS, THANK YOU)';
+    case 'review':
+      return '(e.g., COVER, MILESTONES, DELIVERABLES, METRICS, RISKS, THANK YOU)';
+    default:
+      return '(e.g., COVER, PROBLEM, SOLUTION, ARCHITECTURE, METRICS, TRACTION, ROADMAP, THANK YOU)';
+  }
+}
+
+/**
+ * Ensures exact slide count while keeping Slide 1 as COVER and Slide N as THANK YOU.
+ */
+function enforceExactSlideCount(slides, fallbackSlides, totalSlides) {
+  const isThankYou = (s) => (s?.tag || '').toUpperCase().includes('THANK');
+
+  let finalSlides = [...slides];
+
+  if (finalSlides.length > totalSlides) {
+    const lastSlide = finalSlides[finalSlides.length - 1];
+    const closing = isThankYou(lastSlide)
+      ? lastSlide
+      : fallbackSlides[fallbackSlides.length - 1];
+    finalSlides = [...finalSlides.slice(0, totalSlides - 1), closing];
+  } else if (finalSlides.length < totalSlides) {
+    const missingCount = totalSlides - finalSlides.length;
+    const hasClosingAtEnd = isThankYou(finalSlides[finalSlides.length - 1]);
+
+    if (hasClosingAtEnd) {
+      // Insert fallback content slides BEFORE the Thank You slide
+      const closing = finalSlides.pop();
+      const fillerStart = Math.max(1, finalSlides.length);
+      const fillers = fallbackSlides.slice(fillerStart, fillerStart + missingCount);
+      finalSlides = [...finalSlides, ...fillers, closing].slice(0, totalSlides);
+    } else {
+      const fillers = fallbackSlides.slice(finalSlides.length, totalSlides);
+      finalSlides = [...finalSlides, ...fillers];
+    }
+  }
+
+  return finalSlides.map((slide, idx) => ({ ...slide, id: idx + 1 }));
 }
 
 export async function generateDeckWithLangChain({
@@ -108,69 +226,97 @@ export async function generateDeckWithLangChain({
   frames = [],
   useFrameNames = false,
 }) {
-  const cleanTopic = topic || 'Modern Digital Product';
+  const cleanTopic = (topic || 'Modern Digital Product').trim();
   const totalSlides = Math.max(3, Math.min(parseInt(slideCount, 10) || 6, 20));
+  const lastContentSlide = totalSlides - 1;
+  const contentRangeLabel = formatSlideRange(2, lastContentSlide);
 
   let frameNamesPrompt = '';
-  if (useFrameNames && Array.isArray(frames) && frames.length > 0) {
-    const selectedNames = frames
-      .slice(0, totalSlides - 2)
-      .map((f, idx) => `Slide ${idx + 2}: "${f.name}"`)
-      .join(', ');
-    frameNamesPrompt = `\n- REQUIREMENT: Use these Figma frame names as titles for the content slides: ${selectedNames}.`;
+  if (Array.isArray(frames) && frames.length > 0) {
+    const maxContentFrames = Math.min(frames.length, totalSlides - 2);
+    const frameDetails = frames.slice(0, maxContentFrames).map((f, idx) => {
+      const screenTitle = f.displayName || f.name || `Screen ${idx + 1}`;
+      const textContext = f.textSnippet
+        ? ` [UI Text & Copy: "${f.textSnippet}"]`
+        : ' [Visual Design Mockup Screen: Focus on visual hierarchy, UX layout, and user interactions]';
+      return `- Slide ${idx + 2}: Title must strictly be "${screenTitle}". Present and analyze this specific screen design${textContext}.`;
+    }).join('\n');
+
+    frameNamesPrompt = `
+- FIGMA CANVAS INPUT FRAMES:
+The user selected the following Figma screens directly from their canvas for this presentation:
+${frameDetails}
+You MUST dedicate Slide 2 through Slide ${maxContentFrames + 1} to these specific Figma screens in order. Use each screen's name as the slide title, analyze the UI elements and value proposition of that screen, and write an imagePrompt depicting a clean UI mockup of that screen.`;
   }
 
-  const storyGuide = buildStoryArcGuide(presentationType, totalSlides);
+  const { mode, label: resolvedTypeLabel } = resolvePresentationMode(presentationType, cleanTopic);
+  const storyGuide = buildStoryArcGuide(mode, totalSlides, cleanTopic);
 
   const isAutoLayout = !layout || layout === 'auto' || layout === 'modern';
   const isTextColumnLayout = layout === 'two-column' || layout === 'three-column';
 
   const layoutGuidance = isAutoLayout
-    ? '- Preferred Layout: "auto". Intelligently decide and vary the best wireframe layout for each individual slide to maximize narrative impact and visual rhythm (e.g., Cover -> "title-only", Problem -> "two-column", Solution/Hero -> "title-image" or "image-right", Features -> "three-column", Roadmap -> "process", Conclusion -> "title-only").'
-    : `- Preferred Layout: "${layout}". MANDATORY: The user explicitly selected "${layout}". You MUST assign "layout": "${layout}" to ALL content slides (Slide 1 Cover remains "title-only"). Do NOT assign "image-left", "image-right", or any other layout to content slides.`;
+    ? `- Preferred Layout: "auto". Intelligently vary the wireframe layout across slides—NEVER use the exact same layout on two consecutive content slides. For Slide 1 (Cover), choose "title-image", "image-right", "image-left", or "title-only". For content slides (${contentRangeLabel}), mix image-enabled layouts ("image-left", "image-right") with structured layouts ("two-column", "three-column", "process", "comparison") so at least half of content slides include an image. Slide ${totalSlides} (Thank You) MUST strictly be "title-only" with no image.`
+    : `- Preferred Layout: "${layout}". Assign "layout": "${layout}" to content slides and Slide 1 (unless Slide 1 is better served as "title-image" or "title-only"). Slide ${totalSlides} (Thank You) MUST strictly be "title-only" with no image.`;
 
   const systemPrompt = `You are an elite presentation designer, brand strategist, and executive consultant.
 Your job is to generate a structured, highly dynamic presentation slide deck.
 
 Deck Specifications:
 - Exact Slide Count: Exactly ${totalSlides} slides. You MUST strictly generate an array of EXACTLY ${totalSlides} slide objects in the "slides" property. Do NOT stop early or truncate the array.
+- Slide 1 (Starting Title Slide): Starting Title Page. MUST have "tag": "COVER", "title": clear punchy headline, "subtitle": compelling tagline, "description": rich executive overview (80-120 words) explaining the scope, context, and goals of the entire presentation. Set "points" to [] (or 2-3 short topic preview keywords—NEVER put "Q&A Session" or "Get in Touch" on Slide 1).
+- ${contentRangeLabel} (Core Narrative): In-depth content slides directly addressing the user's requested topic: "${cleanTopic}".
+  CRITICAL TOPIC FIDELITY & FACTUALITY RULE:
+  You MUST faithfully fulfill the user's specific request. Name real-world examples, works, historical milestones, and concrete explanations, and double-check dates/decades for factual accuracy. NEVER invent a fictional tech startup, SaaS platform, B2B software, or fake investor metrics unless the user explicitly requested a business pitch deck!
+- Slide ${totalSlides} (Closing Slide): Dedicated Thank You Page. MUST have "tag": "THANK YOU", "layout": "title-only", "title": "Thank You" or "Thank You for Your Time", "subtitle": warm appreciation & collaborative parting thought (e.g. "We appreciate your time and look forward to continuing the conversation."), "description": "Open for Questions & Discussion\\n\\ncontact@example.com • www.example.com", "points": ["Q&A & Discussion", "Contact Team", "Next Steps"], "needsImage": false, "imagePrompt": "".
+CRITICAL RULE FOR THANK YOU SLIDE: Do NOT copy, repeat, or summarize previous slide content on the Thank You slide. It is strictly for closing appreciation, contact details, and Q&A.
 - Topic: "${cleanTopic}"
-- Presentation Type: "${presentationType}"
+- Presentation Type: "${resolvedTypeLabel}"
 - Theme: "${theme}"
 ${layoutGuidance}
-${storyGuide}
-${frameNamesPrompt}
-                                                                                                                                                                                         
+${storyGuide}${frameNamesPrompt}
+
 Slide Design Heuristics:
-- "tag": Section category tag (e.g., COVER, PROBLEM, SOLUTION, ARCHITECTURE, METRICS, TRACTION, ROADMAP, THANK YOU).
+- "tag": Section category tag ${getTagSuggestions(mode)}.
 - "title": Action-oriented headline, maximum 6 words. Avoid generic numbers like "Slide 3".
-- "subtitle": 1 punchy summary sentence (12-18 words).
-- "description": 2 short distinct paragraphs separated by "\\n\\n" (80-120 words total).
-- "points": Exactly 3 rich takeaway bullet points. Format each item as "Bold Title: Concrete explanation and impact" (e.g., "Integration Bottlenecks: Legacy middleware delays deployment cycles by 3x."). Never use 1 or 2 word fragments.
-- "layout": Recommend the wireframe layout for each slide:
-  ${isAutoLayout ? '["title-only", "title-image", "two-column", "image-left", "image-right", "three-column", "list", "quote", "process", "comparison"].' : `Strictly "${layout}" for all content slides, and "title-only" for Slide 1 Cover.`}
+- "subtitle": 1 punchy summary sentence (8-14 words).
+- "description": 2 distinct paragraphs separated by "\\n\\n" (80-120 words total) packed with concrete specifics rather than vague filler. On Slide 1, summarize the deck's scope and goals.
+- "content": { "type": "bullets" | "stats" | "steps" | "quote", "items": ["Short Highlight 1", "Short Highlight 2", "Short Highlight 3"] }. Keep "content.items" to concise scannable phrases (3-7 words each) for visual cards/callouts—do NOT copy-paste the full sentences from "points".
+- "points": For content slides (${contentRangeLabel}), provide exactly 3 detailed takeaway bullets formatted as "Bold Title: Concrete explanation and impact". For Slide 1 (Cover), use [] or 2-3 short topic tags. For Slide ${totalSlides} (Thank You), use ["Q&A & Discussion", "Contact Team", "Next Steps"].
+- "layout": Wireframe layout for each slide:
+  ${isAutoLayout ? `["title-only", "title-image", "two-column", "image-left", "image-right", "three-column", "list", "quote", "process", "comparison"]. Slide 1 should use "title-image" or "title-only"; Slide ${totalSlides} MUST strictly be "title-only".` : `Strictly "${layout}" for content slides and Slide 1 (unless Slide 1 uses a title layout), and "title-only" for Slide ${totalSlides}.`}
 - "visual": Recommended visual archetype keyword:
   ["ui-card", "mountain", "cubes", "waves", "workspace", "architecture"].
-- "content": { "type": "bullets" | "stats" | "steps" | "quote", "items": ["Item 1", "Item 2", "Item 3"] }.
-- "needsImage": ${isTextColumnLayout ? 'false (multi-column text/comparison layouts do not use images).' : 'true if a visual/image meaningfully strengthens this slide (Cover, Hero, Solution, Features, Roadmap). false for text-heavy quote or pure-statistics slides that don\'t benefit from an image.'}
-- "imagePrompt": ${isTextColumnLayout ? '"" (leave empty string because multi-column text layouts do not use images).' : `A vivid visual prompt tailored for AI image generation, enriched with "${theme}" theme styling (e.g., "dark mode glowing violet 3D glass render of an AI neural network"). Generate a high-quality visual prompt for slides that need images.`}`;
+- "needsImage": ${isTextColumnLayout ? 'false (multi-column text/comparison layouts do not use images).' : `true if the layout uses an image ("title-image", "image-left", "image-right"); strictly false for Slide ${totalSlides} (Thank You) and text-column layouts ("two-column", "three-column", "title-only").`}
+- "imagePrompt": ${isTextColumnLayout ? '"" (leave empty string because multi-column text layouts do not use images).' : 'Leave "" when needsImage is false. When needsImage is true, write a vivid visual art direction prompt describing original, copyright-safe atmospheric scenes, art styles, lighting, and composition (avoid naming trademarked characters or cluttered multi-character collages).'}`;
 
-  const userPrompt = `Create a complete ${totalSlides}-slide ${presentationType} presentation about:
-"${cleanTopic}"
-Theme: ${theme}`;
+  const userPrompt =
+    mode === 'informational'
+      ? `Create a complete ${totalSlides}-slide presentation thoroughly covering, explaining, and showcasing:\n"${cleanTopic}"\nTheme: ${theme}`
+      : `Create a complete ${totalSlides}-slide ${resolvedTypeLabel} presentation about:\n"${cleanTopic}"\nTheme: ${theme}`;
 
   const messages = [
     { role: 'system', content: systemPrompt },
     { role: 'user', content: userPrompt },
   ];
 
+  console.log(`\n======================================================`);
+  console.log(`[SlideDeckGenerator] >>> PROMPT SENT TO AI <<<`);
+  console.log(`[Topic]: "${cleanTopic}"`);
+  console.log(
+    `[Presentation Type]: "${resolvedTypeLabel}" (raw: "${presentationType}") | [Slide Count]: ${totalSlides} | [Layout]: "${layout}" | [Theme]: "${theme}"`
+  );
+  console.log(`--- [SYSTEM PROMPT] ---\n${systemPrompt}\n`);
+  console.log(`--- [USER PROMPT] ---\n${userPrompt}`);
+  console.log(`======================================================\n`);
+
   const fallbackDeck = {
-    presentationType,
+    presentationType: resolvedTypeLabel,
     theme,
     slideCount: totalSlides,
     slides: generateFallbackSlides({
       topic: cleanTopic,
-      presentationType,
+      presentationType: resolvedTypeLabel,
       totalSlides,
       theme,
       layout,
@@ -180,7 +326,9 @@ Theme: ${theme}`;
   };
 
   try {
-    console.log(`[AIService] Generating ${totalSlides} slides via Multi-Tier AI Cascade (OpenRouter -> Groq -> NVIDIA -> Gemini)...`);
+    console.log(
+      `[AIService] Generating ${totalSlides} slides via Multi-Tier AI Cascade (OpenRouter -> Groq -> NVIDIA -> Gemini)...`
+    );
 
     const result = await invokeMultiProviderAi(
       PresentationBlueprintSchema,
@@ -189,20 +337,19 @@ Theme: ${theme}`;
       fallbackDeck
     );
 
-    if (result && Array.isArray(result.slides) && result.slides.length > 0) {
-      let finalSlides = result.slides;
+    console.log(`\n======================================================`);
+    console.log(`[SlideDeckGenerator] <<< RESPONSE GENERATED BY AI >>>`);
+    console.log(JSON.stringify(result, null, 2));
+    console.log(`======================================================\n`);
 
-      // Ensure exact requested slide count is honored
-      if (finalSlides.length < totalSlides) {
+    if (result && Array.isArray(result.slides) && result.slides.length > 0) {
+      if (result.slides.length !== totalSlides) {
         console.warn(
-          `[AIService] LLM produced ${finalSlides.length} slides, but ${totalSlides} were requested. Supplementing with narrative slides...`
+          `[AIService] LLM produced ${result.slides.length} slides, but ${totalSlides} were requested. Adjusting while preserving Cover & Thank You...`
         );
-        const fillers = fallbackDeck.slides.slice(finalSlides.length, totalSlides);
-        finalSlides = [...finalSlides, ...fillers];
-      } else if (finalSlides.length > totalSlides) {
-        finalSlides = finalSlides.slice(0, totalSlides);
       }
 
+      const finalSlides = enforceExactSlideCount(result.slides, fallbackDeck.slides, totalSlides);
       console.log(`[AIService] Successfully produced ${finalSlides.length} slides.`);
       return finalSlides;
     }
@@ -214,69 +361,79 @@ Theme: ${theme}`;
 }
 
 /**
- * Eagerly generates images for all slides with a non-empty imagePrompt.
- * Runs all Recraft API calls in parallel (Promise.allSettled) so the total
- * wait is bounded by the slowest single image, not sum of all images.
- *
- * @param {Array}  normalizedSlides - slides from normalizeSlideDeck()
- * @param {string} theme            - 'dark' | 'light' | 'minimal' | 'auto'
- * @returns {Promise<Array>} - same slides array with imageUrl pre-resolved
+ * Eagerly generates images for all slides that need an image and have a prompt.
+ * Runs all Recraft API calls in parallel (Promise.allSettled) so total wait
+ * is bounded by the slowest single image.
  */
 export async function generateImagesForSlides(normalizedSlides, theme = 'auto') {
   if (!Array.isArray(normalizedSlides) || normalizedSlides.length === 0) {
     return normalizedSlides;
   }
 
-  // Build a parallel task only for slides that need images
+  const TEXT_ONLY_LAYOUTS = new Set(['title-only', 'two-column', 'three-column']);
+
   const imageTasks = normalizedSlides.map(async (slide, idx) => {
     const prompt = (slide.imagePrompt || '').trim();
+    const isThankYou = (slide.tag || '').toUpperCase().includes('THANK');
+    const shouldSkip =
+      !prompt ||
+      slide.needsImage === false ||
+      isThankYou ||
+      TEXT_ONLY_LAYOUTS.has(slide.layout);
 
-    // Skip slides with no prompt
-    if (!prompt) {
+    if (shouldSkip) {
       return { idx, imageUrl: '', fallbackImageUrl: '' };
     }
 
-    // Build Tier 2 Pollinations fallback URL (always available, no API key needed)
+    // If the slide already has a canvas frame thumbnail or custom image, preserve it
+    if (slide.imageUrl && slide.imageUrl.startsWith('data:')) {
+      return { idx, imageUrl: slide.imageUrl, fallbackImageUrl: slide.fallbackImageUrl || '' };
+    }
+
     const fallbackImageUrl = buildPollinationsUrl({ prompt, theme, seed: idx });
 
     try {
-      console.log(`[AIService] [Image ${idx + 1}/${normalizedSlides.length}] Generating image for: "${prompt.substring(0, 50)}..."`);
+      console.log(
+        `[AIService] [Image ${idx + 1}/${normalizedSlides.length}] Generating image for: "${prompt.substring(0, 50)}..."`
+      );
       const result = await generateImageWithRecraft({ prompt, theme, timeoutMs: 10000 });
 
       if (result && result.buffer && result.buffer.length > 0) {
-        // Convert buffer to base64 data URI so the frontend can render it
-        // without needing a second round-trip to the proxy endpoint
         const base64 = result.buffer.toString('base64');
         const imageUrl = `data:${result.contentType};base64,${base64}`;
-        console.log(`[AIService] [Image ${idx + 1}] ✅ Recraft generated (${result.buffer.length} bytes)`);
+        console.log(
+          `[AIService] [Image ${idx + 1}] ✅ Recraft generated (${result.buffer.length} bytes)`
+        );
         return { idx, imageUrl, fallbackImageUrl };
       }
     } catch (err) {
-      console.warn(`[AIService] [Image ${idx + 1}] Recraft failed: ${err.message}. Using Pollinations fallback.`);
+      console.warn(
+        `[AIService] [Image ${idx + 1}] Recraft failed: ${err.message}. Using Pollinations fallback.`
+      );
     }
 
-    // Recraft unavailable → use Pollinations CDN URL as the imageUrl
     return { idx, imageUrl: fallbackImageUrl, fallbackImageUrl };
   });
 
-  // Run all image tasks in parallel; never let one failure block others
   const results = await Promise.allSettled(imageTasks);
 
-  // Merge resolved image URLs back into slides
   const enrichedSlides = [...normalizedSlides];
+  let generatedCount = 0;
+
   for (const settled of results) {
-    if (settled.status === 'fulfilled' && settled.value) {
+    if (settled.status === 'fulfilled' && settled.value?.imageUrl) {
       const { idx, imageUrl, fallbackImageUrl } = settled.value;
-      if (imageUrl) {
-        enrichedSlides[idx] = {
-          ...enrichedSlides[idx],
-          imageUrl,
-          fallbackImageUrl,
-        };
-      }
+      generatedCount++;
+      enrichedSlides[idx] = {
+        ...enrichedSlides[idx],
+        imageUrl,
+        fallbackImageUrl,
+      };
     }
   }
 
-  console.log(`[AIService] Image generation complete. ${results.filter(r => r.status === 'fulfilled' && r.value?.imageUrl).length}/${normalizedSlides.length} slides have images.`);
+  console.log(
+    `[AIService] Image generation complete. ${generatedCount}/${normalizedSlides.length} slides have images.`
+  );
   return enrichedSlides;
 }

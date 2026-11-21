@@ -66,7 +66,7 @@ export const LLM_CONFIG = {
   GROQ: {
     PRIMARY: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
     FALLBACKS: [
-      "llama-3.3-70b-versatile",
+      "openai/gpt-oss-20b",
       "openai/gpt-oss-120b",
       "llama-3.1-8b-instant",
     ],
@@ -178,7 +178,10 @@ export async function invokeModelWithSchema(model, schema, messages) {
     if (typeof model.withStructuredOutput === "function") {
       const structuredModel = model.withStructuredOutput(schema);
       const res = await structuredModel.invoke(messages);
-      if (res) return res;
+      if (res) {
+        console.log(`[LLM: ${model?.model || 'model'}] Native structured response received successfully.`);
+        return res;
+      }
     }
   } catch (_structuredErr) {
     // Proceed to raw JSON prompt fallback
@@ -206,6 +209,8 @@ export async function invokeModelWithSchema(model, schema, messages) {
 
   // Strip markdown code fences (```json ... ```)
   textContent = textContent.replace(/```(?:json)?/gi, "").replace(/```/g, "").trim();
+
+  console.log(`[LLM: ${model?.model || 'model'}] Raw JSON text response received (${textContent.length} chars).`);
 
   const jsonMatch = textContent.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {

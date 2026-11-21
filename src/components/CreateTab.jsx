@@ -238,6 +238,15 @@ export default function CreateTab({
   isGenerating = false,
   generateError = null,
   onGenerate,
+  selectedFrames = [],
+  onSyncSelection,
+  onSelectAllPageFrames,
+  onRemoveFrame,
+  onFocusFrame,
+  useFrameNames = true,
+  onToggleUseFrameNames,
+  useFrameText = true,
+  onToggleUseFrameText,
 }) {
   const [exampleIdx, setExampleIdx] = useState(0);
   const [docFile, setDocFile] = useState(null);
@@ -505,24 +514,185 @@ export default function CreateTab({
         )}
 
         {inputSource === 'frames' && (
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[13px] font-bold text-[var(--sf-text)]">Selected Figma Frames</span>
-              <span className="text-[11px] font-semibold text-[var(--sf-accent-text)] bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] px-2 py-0.5 rounded-full">
-                Ready to sync
-              </span>
-            </div>
-            <div className="rounded-xl border border-dashed border-[var(--sf-border-hover)] bg-[var(--sf-surface-active)]/60 px-3.5 py-4 text-center">
-              <div className="w-8 h-8 mx-auto rounded-lg bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-accent-text)] mb-2">
-                <FigmaMonoIcon className="w-4 h-4" />
+          <div className="space-y-3">
+            {selectedFrames && selectedFrames.length > 0 ? (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[13px] font-bold text-[var(--sf-text)]">
+                      Selected Frames ({selectedFrames.length})
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Live Synced
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={onSyncSelection}
+                    className="text-[11px] font-semibold text-[var(--sf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
+                    title="Refresh selection from canvas"
+                  >
+                    <span>↻</span>
+                    <span>Sync</span>
+                  </button>
+                </div>
+
+                {/* Scrollable list of frame cards */}
+                <div className="max-h-[220px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                  {selectedFrames.map((frame, idx) => (
+                    <div
+                      key={frame.id || idx}
+                      onClick={() => onFocusFrame?.(frame.id)}
+                      className="group relative flex items-center gap-2.5 p-2 rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] hover:border-[var(--sf-accent)] hover:bg-[var(--sf-surface-active)] transition-all cursor-pointer shadow-xs"
+                      title="Click to focus on canvas"
+                    >
+                      {/* Thumbnail or Icon */}
+                      <div className="w-12 h-12 rounded-lg shrink-0 overflow-hidden bg-[var(--sf-surface-active)] border border-[var(--sf-border)] flex items-center justify-center">
+                        {frame.thumbnail ? (
+                          <img
+                            src={frame.thumbnail}
+                            alt={frame.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <FigmaMonoIcon className="w-5 h-5 text-[var(--sf-accent-text)] opacity-70" />
+                        )}
+                      </div>
+
+                      {/* Screen details */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[12px] font-bold text-[var(--sf-text)] truncate">
+                            {frame.displayName || frame.name || `Screen ${idx + 1}`}
+                          </span>
+                          {frame.isImage && (
+                            <span className="text-[8.5px] font-bold text-violet-400 bg-violet-500/10 border border-violet-500/20 px-1.5 py-0.2 rounded shrink-0">
+                              Image Frame
+                            </span>
+                          )}
+                          {frame.width && frame.height && (
+                            <span className="text-[9px] font-medium text-[var(--sf-text-faint)] bg-[var(--sf-surface-active)] px-1.5 py-0.2 rounded border border-[var(--sf-border)] shrink-0">
+                              {frame.width}×{frame.height}
+                            </span>
+                          )}
+                        </div>
+                        {frame.textSnippet ? (
+                          <p className="text-[10px] text-[var(--sf-text-muted)] truncate mt-0.5" title={frame.textSnippet}>
+                            {frame.textSnippet}
+                          </p>
+                        ) : (
+                          <p className="text-[10px] text-[var(--sf-accent-text)]/80 italic mt-0.5">
+                            {frame.isImage ? '🖼️ Visual design screenshot' : 'Canvas screen ready'}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Remove Button */}
+                      {onRemoveFrame && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRemoveFrame(frame.id);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-[var(--sf-text-faint)] hover:text-red-400 hover:bg-red-500/10 transition-all shrink-0 cursor-pointer"
+                          title="Exclude this screen"
+                        >
+                          <CloseIcon className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Option Toggles */}
+                <div className="pt-2 space-y-1.5 border-t border-[var(--sf-border-subtle)] mt-2.5">
+                  <label className="flex items-center gap-2 text-[11.5px] font-medium text-[var(--sf-text)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useFrameNames}
+                      onChange={(e) => onToggleUseFrameNames?.(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded border-[var(--sf-border)] accent-[var(--sf-accent)] cursor-pointer"
+                    />
+                    <span>Use frame names as slide titles</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 text-[11.5px] font-medium text-[var(--sf-text)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useFrameText}
+                      onChange={(e) => onToggleUseFrameText?.(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded border-[var(--sf-border)] accent-[var(--sf-accent)] cursor-pointer"
+                    />
+                    <span>Extract UI text for slide narratives</span>
+                  </label>
+                </div>
+
+                {/* Optional Guidance Prompt */}
+                <div className="mt-2.5">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11.5px] font-semibold text-[var(--sf-text)]">
+                      {selectedFrames.some((f) => f.isImage || !f.textSnippet)
+                        ? 'Screen Topic / Context (Recommended)'
+                        : 'Additional Context (Optional)'}
+                    </span>
+                    <span className="text-[10px] text-[var(--sf-text-faint)]">
+                      {prompt.length} / 500
+                    </span>
+                  </div>
+                  <textarea
+                    value={prompt}
+                    onChange={(e) => onPromptChange(e.target.value)}
+                    placeholder={
+                      selectedFrames.some((f) => f.isImage || !f.textSnippet)
+                        ? 'Describe what this image screen is (e.g. Nike product landing page with hero red shoe and buy CTA)...'
+                        : 'e.g. Design critique highlighting value proposition, CTA, and UX flow...'
+                    }
+                    rows={2}
+                    className="w-full text-[12px] rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-2.5 text-[var(--sf-text)] placeholder:text-[var(--sf-text-faint)] focus:outline-none focus:border-[var(--sf-accent)] resize-none transition-all"
+                  />
+                </div>
               </div>
-              <p className="text-[12.5px] font-semibold text-[var(--sf-text)]">
-                Select frames on your Figma canvas
-              </p>
-              <p className="text-[11px] text-[var(--sf-text-muted)] mt-0.5">
-                SlideFlow will capture your frames and generate matching slide narratives.
-              </p>
-            </div>
+            ) : (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[13px] font-bold text-[var(--sf-text)]">Selected Figma Frames</span>
+                  <span className="text-[11px] font-semibold text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
+                    0 Selected
+                  </span>
+                </div>
+                <div className="rounded-xl border border-dashed border-[var(--sf-border-hover)] bg-[var(--sf-surface-active)]/50 px-4 py-5 text-center flex flex-col items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-accent-text)] mb-2 shadow-xs">
+                    <FigmaMonoIcon className="w-5 h-5" />
+                  </div>
+                  <p className="text-[13px] font-bold text-[var(--sf-text)]">
+                    Select frames on your Figma canvas
+                  </p>
+                  <p className="text-[11px] text-[var(--sf-text-muted)] mt-1 max-w-[280px]">
+                    Click or drag-select frames on your canvas, and SlideFlow will capture them automatically.
+                  </p>
+
+                  <div className="flex items-center gap-2 mt-3.5">
+                    <button
+                      type="button"
+                      onClick={onSyncSelection}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[var(--sf-surface)] border border-[var(--sf-border)] hover:border-[var(--sf-border-hover)] text-[var(--sf-text)] hover:bg-[var(--sf-surface-active)] transition-all shadow-xs cursor-pointer"
+                    >
+                      ↻ Sync Selection
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onSelectAllPageFrames}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] text-[var(--sf-accent-text)] hover:bg-[var(--sf-accent-soft)]/80 transition-all shadow-xs cursor-pointer"
+                    >
+                      ⚡ Select All on Page
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

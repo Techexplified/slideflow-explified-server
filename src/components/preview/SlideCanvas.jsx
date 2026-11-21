@@ -240,17 +240,45 @@ export default function SlideCanvas({
 
   const renderBody = () => {
     if (layout === 'title-only') {
+      const isThankYou = slide.tag === 'THANK YOU' || /thank\s*you/i.test(slide.title);
       return (
-        <div className="relative z-10 w-full flex flex-col items-center text-center px-4">
+        <div className="relative z-10 w-full flex flex-col items-center text-center px-4 max-w-[94%]">
           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-2 ${tagClass}`}>
             {slide.tag}
           </span>
           <h2 className={`${compact ? 'text-[18px]' : 'text-[22px]'} font-extrabold leading-[1.15] tracking-tight whitespace-pre-line`}>
             {slide.title}
           </h2>
-          <p className={`text-[10.5px] leading-[1.4] mt-1.5 max-w-[85%] ${subtitleClass}`}>
-            {slide.subtitle || slide.description}
-          </p>
+          {slide.subtitle && (
+            <p className={`text-[11px] font-medium leading-[1.4] mt-1.5 max-w-[85%] ${subtitleClass}`}>
+              {slide.subtitle}
+            </p>
+          )}
+          {slide.description && (
+            <p className={`text-[10px] leading-[1.45] mt-2 max-w-[82%] line-clamp-3 opacity-85 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              {slide.description}
+            </p>
+          )}
+          {isThankYou && slide.points && slide.points.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-3.5 max-w-[90%]">
+              {slide.points.slice(0, 3).map((pt, i) => {
+                const data = parsePoint(pt);
+                return (
+                  <span
+                    key={i}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-semibold border shadow-2xs ${
+                      isDark
+                        ? 'bg-white/10 border-white/15 text-slate-200'
+                        : 'bg-white/90 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
+                    <span className="truncate max-w-[140px]">{data.title || String(pt)}</span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
       );
     }

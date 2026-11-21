@@ -149,14 +149,16 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
     const subtitle = slide.subtitle || '';
     const bullets = extractBullets(slide.content) || slide.points || [];
 
-    // ── Layout: title-only (Cover Slide) ─────────────────────────
+    // ── Layout: title-only (Cover Slide or Thank You Slide) ──────
     if (layout === 'title-only') {
+      const isThankYou = slide.tag?.toUpperCase() === 'THANK YOU' || /thank\s*you/i.test(title);
+
       pSlide.addText(title, {
-        x: 0.5,
-        y: 1.8,
-        w: 12.33,
-        h: 1.6,
-        fontSize: 42,
+        x: 0.8,
+        y: isThankYou ? 1.3 : 1.2,
+        w: 11.73,
+        h: 1.4,
+        fontSize: 38,
         bold: true,
         color: colors.title,
         align: 'center',
@@ -165,16 +167,56 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
       if (subtitle) {
         pSlide.addText(subtitle, {
           x: 1.5,
-          y: 3.6,
+          y: isThankYou ? 2.6 : 2.6,
           w: 10.33,
-          h: 0.9,
+          h: 0.7,
           fontSize: 18,
           color: colors.subtitle,
           align: 'center',
           fontFace: 'Calibri',
         });
       }
-      if (slide.tag) {
+      if (slide.description) {
+        pSlide.addText(slide.description, {
+          x: 1.8,
+          y: isThankYou ? 3.4 : 3.4,
+          w: 9.73,
+          h: 1.5,
+          fontSize: 14,
+          color: colors.body,
+          align: 'center',
+          fontFace: 'Calibri',
+        });
+      }
+      if (isThankYou && bullets.length) {
+        const cardW = 3.6;
+        const cardH = 1.5;
+        const startX = 0.8;
+        const gap = 0.46;
+        bullets.slice(0, 3).forEach((bText, idx) => {
+          const cardX = startX + idx * (cardW + gap);
+          pSlide.addShape(pptx.ShapeType.roundRect, {
+            x: cardX,
+            y: 5.1,
+            w: cardW,
+            h: cardH,
+            fill: { color: colors.card },
+            line: { color: colors.cardBorder, width: 1 },
+            rectRadius: 0.1,
+          });
+          pSlide.addText(bText, {
+            x: cardX + 0.2,
+            y: 5.2,
+            w: cardW - 0.4,
+            h: cardH - 0.2,
+            fontSize: 11,
+            color: colors.body,
+            fontFace: 'Calibri',
+            valign: 'middle',
+            align: 'center',
+          });
+        });
+      } else if (slide.tag) {
         pSlide.addText(slide.tag.toUpperCase(), {
           x: 5.0,
           y: 5.4,

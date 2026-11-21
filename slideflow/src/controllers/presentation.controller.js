@@ -68,12 +68,25 @@ export async function generatePresentation(req, res, next) {
     }
 
     // Resolve unified topic/prompt
-    const resolvedTopic =
-      topic ||
-      description ||
+    let resolvedTopic =
+      (topic && topic !== 'Modern Digital Product' ? topic : '') ||
+      (description && description !== 'Modern Digital Product' ? description : '') ||
       prompt ||
-      documentText.substring(0, 1500) ||
-      'Digital Product Innovation';
+      documentText.substring(0, 1500);
+
+    if (!resolvedTopic && Array.isArray(frames) && frames.length > 0) {
+      const frameNames = frames.map((f) => f.name).filter(Boolean);
+      resolvedTopic = `${frameNames.join(', ')}: Product Showcase & Design Walkthrough`;
+    }
+
+    if (!resolvedTopic) {
+      resolvedTopic = topic || 'Digital Product Innovation';
+    }
+
+    const shouldUseFrameNames =
+      useFrameNames !== undefined
+        ? Boolean(useFrameNames)
+        : Array.isArray(frames) && frames.length > 0;
 
     const rawCount = slideCount || frameCount || 6;
     const resolvedCount = Math.max(3, Math.min(parseInt(rawCount, 10) || 6, 20));
@@ -88,13 +101,14 @@ export async function generatePresentation(req, res, next) {
       layout,
       theme,
       frames,
-      useFrameNames,
+      useFrameNames: shouldUseFrameNames,
     });
 
     // 2. Normalize and validate slides
     const normalizedSlides = normalizeSlideDeck(rawSlides, {
       theme,
       v2Features,
+      frames,
     });
 
     // 3. Eagerly generate images on the backend in parallel.
