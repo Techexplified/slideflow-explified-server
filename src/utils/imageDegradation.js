@@ -42,6 +42,24 @@ export function degradeSlideLayoutIfImageFails(slide) {
 export async function fetchProxyImageBytes(imageUrl, timeoutMs = 3500) {
   if (!imageUrl || typeof imageUrl !== 'string') return null;
 
+  // If already a base64 data URI (e.g. from eager AI image generation), decode directly in memory
+  if (imageUrl.startsWith('data:')) {
+    try {
+      const commaIdx = imageUrl.indexOf(',');
+      const base64Str = commaIdx !== -1 ? imageUrl.slice(commaIdx + 1) : imageUrl;
+      const binary = globalThis.atob(base64Str);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    } catch (err) {
+      console.warn('[SlideFlow] Direct base64 decode failed:', err.message);
+      return null;
+    }
+  }
+
   try {
     const proxyUrl = `http://localhost:3000/api/proxy/image?url=${encodeURIComponent(imageUrl)}`;
     const controller = new globalThis.AbortController();
@@ -57,7 +75,7 @@ export async function fetchProxyImageBytes(imageUrl, timeoutMs = 3500) {
 
     return new Uint8Array(arrayBuffer);
   } catch (err) {
-    console.warn(`[SlideFlow] Image proxy fetch timed out or failed for ${imageUrl}:`, err.message);
+    console.warn(`[SlideFlow] Image proxy fetch timed out or failed for ${imageUrl.slice(0, 60)}:`, err.message);
     return null;
   }
 }

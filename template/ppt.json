@@ -1,0 +1,1349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "templateId": "clinical-case-study",
+  "templateName": "Clinical Case Study",
+  "sourceFile": "Case study.pptx",
+  "description": "Structured medical and clinical case report template designed for presenting patient histories, diagnostic workups, clinical findings, outcomes, and evidence-backed statistics.",
+  "category": "healthcare-case-study",
+  "supportedThemes": ["light-clinical-blue"],
+  "excludedMetaSlides": [
+    { "sourceSlideIndex": 2, "reason": "Template usage instructions ('CONTENTS OF THIS TEMPLATE')" },
+    { "sourceSlideIndex": 21, "reason": "Alternative graphic resources catalog" },
+    { "sourceSlideIndex": 22, "reason": "Image and vector attribution credits" }
+  ],
+  "supportedSlideLayouts": [
+    "cover-title",
+    "table-of-contents",
+    "two-column-overview",
+    "section-divider",
+    "abstract-summary-split",
+    "three-column-case-overview",
+    "four-quadrant-discussion",
+    "six-card-conclusion-grid",
+    "three-metrics-portrait",
+    "single-percentage-highlight",
+    "feature-image-statement",
+    "bar-chart-statistics",
+    "cohort-data-table",
+    "milestones-timeline",
+    "patient-profile-findings",
+    "structured-discussion-narrative",
+    "outcomes-recommendations-tree",
+    "dual-photo-showcase",
+    "closing-thanks"
+  ],
+  "contentGuidelines": {
+    "titleLength": "2 to 6 words (max 45 characters); rendered in uppercase display typography.",
+    "descriptionLength": "Keep card paragraphs to 100–220 characters and single-column narrative blocks under 300 characters to prevent vertical overflow.",
+    "maxBulletPoints": 3,
+    "cardLimits": {
+      "twoColumnCardMaxChars": 240,
+      "threeColumnCardMaxChars": 220,
+      "fourQuadrantCardMaxChars": 175,
+      "sixCardGridMaxChars": 115
+    },
+    "imageRequirements": "Clinical, medical, or subject-relevant photography matching each slot's fixed orientation (portrait 3:4 or landscape 3:2/16:9). Never place landscape images in portrait slots without cropping metadata.",
+    "chartAndDiagramRequirements": "Only single-series vertical bar charts (4 categories), 6-column tables (max 6 rows), 8-step milestone sequences, and 1-to-3-to-4 branching recommendation trees are supported.",
+    "contentDensity": "Medium-high analytical density with clean whitespace around uppercase headings; balance text-heavy clinical slides with data, table, or photo layouts.",
+    "writingStyle": "Objective, clinical, evidence-based, concise third-person phrasing. Avoid speculative filler.",
+    "overflowPrevention": "Strictly adhere to maxLength per placeholder; shorten multi-clause medical descriptions into scannable phrases rather than multi-paragraph blocks.",
+    "visualBalance": "Alternate dense text grids (3, 4, or 6 cards) with single-focus slides (percentage highlight, bar chart, photo statement, or section divider)."
+  },
+  "layouts": [
+    {
+      "layoutId": "cover-title",
+      "layoutName": "Cover Title Slide",
+      "sourceSlideIndex": 1,
+      "purpose": "Introduce the clinical case study topic and framing subtitle.",
+      "description": "Minimalist opening slide with prominent uppercase title and concise subtitle.",
+      "recommendedUseCases": [
+        "Opening slide of any clinical or technical case study",
+        "Case presentation title screen"
+      ],
+      "requiredFields": ["title"],
+      "optionalFields": ["subtitle"],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["clean clinical theme backdrop"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Primary case study title displayed in uppercase.",
+          "required": true,
+          "maxLength": 45,
+          "contentGuidelines": "Use 3–6 words naming the condition, subject, or case focus."
+        },
+        "subtitle": {
+          "fieldName": "subtitle",
+          "fieldType": "text",
+          "description": "Short framing subtitle or presenter/context line.",
+          "required": false,
+          "maxLength": 70,
+          "contentGuidelines": "Single concise phrase providing setting, date, or scope."
+        }
+      }
+    },
+    {
+      "layoutId": "table-of-contents",
+      "layoutName": "Table of Contents (6 Sections)",
+      "sourceSlideIndex": 3,
+      "purpose": "Present the structured agenda or report sections.",
+      "description": "Numbered 01–06 two-row grid listing major case study sections.",
+      "recommendedUseCases": [
+        "Case report agenda",
+        "Presentation roadmap overview"
+      ],
+      "requiredFields": ["title", "sections"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["two-digit section numerals 01–06"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading.",
+          "required": true,
+          "maxLength": 25,
+          "contentGuidelines": "Typically 'TABLE OF CONTENTS' or 'AGENDA'."
+        },
+        "sections": {
+          "fieldName": "sections",
+          "fieldType": "array",
+          "description": "Ordered list of numbered section labels.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 6,
+          "contentGuidelines": "Use 1–3 uppercase words per section label matching subsequent slide headings.",
+          "itemSchema": {
+            "number": {
+              "fieldName": "number",
+              "fieldType": "text",
+              "description": "Zero-padded two-digit index (01–06).",
+              "required": true,
+              "maxLength": 2
+            },
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Short section title.",
+              "required": true,
+              "maxLength": 24
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "two-column-overview",
+      "layoutName": "Two-Column Overview (Background & Importance)",
+      "sourceSlideIndex": 4,
+      "purpose": "Introduce foundational context alongside clinical or strategic significance.",
+      "description": "Header paired with two equal-width text columns, each containing an uppercase subheading and body paragraph.",
+      "recommendedUseCases": [
+        "Introduction (Background vs. Importance)",
+        "Problem context vs. Educational value",
+        "Two-part executive framing"
+      ],
+      "requiredFields": ["title", "columns"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["balanced two-column alignment"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 30,
+          "contentGuidelines": "Concise section title such as 'INTRODUCTION'."
+        },
+        "columns": {
+          "fieldName": "columns",
+          "fieldType": "array",
+          "description": "Exactly two complementary narrative columns.",
+          "required": true,
+          "minItems": 2,
+          "maxItems": 2,
+          "contentGuidelines": "Keep both columns similar in word count for symmetrical visual balance.",
+          "itemSchema": {
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Column heading.",
+              "required": true,
+              "maxLength": 25
+            },
+            "body": {
+              "fieldName": "body",
+              "fieldType": "text",
+              "description": "Column narrative text.",
+              "required": true,
+              "maxLength": 240
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "section-divider",
+      "layoutName": "Numbered Section Divider with Portrait Photo",
+      "sourceSlideIndex": 5,
+      "purpose": "Mark the transition into a new major section of the case report.",
+      "description": "Split divider showing a large two-digit section number, section title, and a full-height portrait image.",
+      "recommendedUseCases": [
+        "Transition between major sections (Abstract, Case Presentation, Discussion, Conclusion)"
+      ],
+      "requiredFields": ["sectionNumber", "sectionTitle", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "side-panel-full-height",
+        "imageAspectRatio": "3:4",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["large section numeral"]
+      },
+      "contentStructure": {
+        "sectionNumber": {
+          "fieldName": "sectionNumber",
+          "fieldType": "text",
+          "description": "Two-digit section identifier (e.g., '01').",
+          "required": true,
+          "maxLength": 2,
+          "contentGuidelines": "Must align with the numbering used in the Table of Contents."
+        },
+        "sectionTitle": {
+          "fieldName": "sectionTitle",
+          "fieldType": "text",
+          "description": "Section title in uppercase.",
+          "required": true,
+          "maxLength": 28,
+          "contentGuidelines": "1–3 words maximum."
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Vertical portrait photograph representing the section theme.",
+          "required": true,
+          "supportedVisualTypes": ["image"],
+          "contentGuidelines": "Select a clean portrait photo (3:4) with minimal visual clutter."
+        }
+      }
+    },
+    {
+      "layoutId": "abstract-summary-split",
+      "layoutName": "Split Summary with Bullets & Landscape Photo",
+      "sourceSlideIndex": 6,
+      "purpose": "Provide a concise summary with lead-in context, key bullets, and supporting photo.",
+      "description": "Two-panel slide combining title, brief intro line, 3 bullet points, and a large landscape photograph.",
+      "recommendedUseCases": [
+        "Case abstract",
+        "Intervention summary",
+        "Executive takeaways with visual context"
+      ],
+      "requiredFields": ["title", "leadText", "bullets", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "side-panel",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 28,
+          "contentGuidelines": "1–3 uppercase words."
+        },
+        "leadText": {
+          "fieldName": "leadText",
+          "fieldType": "text",
+          "description": "Short introductory sentence framing the bullet list.",
+          "required": true,
+          "maxLength": 130,
+          "contentGuidelines": "One sentence ending in a colon or period."
+        },
+        "bullets": {
+          "fieldName": "bullets",
+          "fieldType": "array",
+          "description": "Concise summary bullet points.",
+          "required": true,
+          "minItems": 2,
+          "maxItems": 3,
+          "contentGuidelines": "Each bullet should be 50–95 characters covering patient condition, unique feature, and treatment/outcome.",
+          "itemSchema": {
+            "text": {
+              "fieldName": "text",
+              "fieldType": "text",
+              "description": "Bullet point text.",
+              "required": true,
+              "maxLength": 95
+            }
+          }
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Landscape clinical photograph.",
+          "required": true,
+          "supportedVisualTypes": ["image"],
+          "contentGuidelines": "Use a 3:2 landscape photograph illustrating clinicians, diagnostics, or procedures."
+        }
+      }
+    },
+    {
+      "layoutId": "three-column-case-overview",
+      "layoutName": "Three-Block Case Presentation with Feature Photo",
+      "sourceSlideIndex": 7,
+      "purpose": "Break a clinical case into three sequential or categorical pillars alongside a visual.",
+      "description": "Title, landscape photo, and three structured content blocks (e.g., Patient Profile, Clinical Findings, Diagnostic Workup).",
+      "recommendedUseCases": [
+        "Core case presentation breakdown",
+        "Three-phase clinical workflow",
+        "Assessment, findings, and diagnosis summary"
+      ],
+      "requiredFields": ["title", "sections", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "top-or-side-feature",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 30,
+          "contentGuidelines": "Typically 'CASE PRESENTATION' or equivalent 2–3 word title."
+        },
+        "sections": {
+          "fieldName": "sections",
+          "fieldType": "array",
+          "description": "Three equal-weight text blocks.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "contentGuidelines": "Keep each block between 140 and 220 characters for balanced column height.",
+          "itemSchema": {
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Block heading.",
+              "required": true,
+              "maxLength": 24
+            },
+            "body": {
+              "fieldName": "body",
+              "fieldType": "text",
+              "description": "Block description.",
+              "required": true,
+              "maxLength": 220
+            }
+          }
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Supporting landscape photo.",
+          "required": true,
+          "supportedVisualTypes": ["image"],
+          "contentGuidelines": "3:2 landscape clinical examination or patient interaction photo."
+        }
+      }
+    },
+    {
+      "layoutId": "four-quadrant-discussion",
+      "layoutName": "Four-Block Discussion Grid",
+      "sourceSlideIndex": 8,
+      "purpose": "Present four distinct analytical dimensions of a case.",
+      "description": "2x2 grid of four labeled blocks (Differential Diagnosis, Treatment, Clinical Course, Lesson Learned).",
+      "recommendedUseCases": [
+        "Clinical discussion analysis",
+        "Four-part comparative evaluation",
+        "Treatment rationale and course review"
+      ],
+      "requiredFields": ["title", "items"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["2x2 structured grid"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 28,
+          "contentGuidelines": "1–3 uppercase words."
+        },
+        "items": {
+          "fieldName": "items",
+          "fieldType": "array",
+          "description": "Four structured discussion cards.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 4,
+          "contentGuidelines": "Target 110–175 characters per card; avoid bullet sublists inside cards.",
+          "itemSchema": {
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Quadrant heading.",
+              "required": true,
+              "maxLength": 26
+            },
+            "body": {
+              "fieldName": "body",
+              "fieldType": "text",
+              "description": "Quadrant body text.",
+              "required": true,
+              "maxLength": 175
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "six-card-conclusion-grid",
+      "layoutName": "Six-Card Conclusion Grid",
+      "sourceSlideIndex": 9,
+      "purpose": "Synthesize six concise takeaways or concluding dimensions.",
+      "description": "3x2 grid of six compact labeled cards (Challenge, Success, Lessons, Research, Summary, Significance).",
+      "recommendedUseCases": [
+        "Final clinical conclusions",
+        "Multi-dimensional case impact summary"
+      ],
+      "requiredFields": ["title", "cards"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["3x2 card grid"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 28,
+          "contentGuidelines": "Single uppercase word or short title such as 'CONCLUSION'."
+        },
+        "cards": {
+          "fieldName": "cards",
+          "fieldType": "array",
+          "description": "Six concise takeaway cards.",
+          "required": true,
+          "minItems": 6,
+          "maxItems": 6,
+          "contentGuidelines": "Keep each card to a single sentence (75–115 characters) to preserve grid alignment.",
+          "itemSchema": {
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "One- or two-word card label.",
+              "required": true,
+              "maxLength": 18
+            },
+            "body": {
+              "fieldName": "body",
+              "fieldType": "text",
+              "description": "Concise takeaway statement.",
+              "required": true,
+              "maxLength": 115
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "three-metrics-portrait",
+      "layoutName": "Three Key Metrics with Portrait Photo",
+      "sourceSlideIndex": 10,
+      "purpose": "Highlight three headline study or cohort numbers alongside a team/clinical photo.",
+      "description": "Split layout pairing three stacked large numerical figures and short captions with a vertical portrait photo.",
+      "recommendedUseCases": [
+        "Study sample size and cohort splits",
+        "Clinical trial KPI summary",
+        "Three-stat impact snapshot"
+      ],
+      "requiredFields": ["metrics", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "side-panel-full-height",
+        "imageAspectRatio": "2:3",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["oversized numeric typography"]
+      },
+      "contentStructure": {
+        "metrics": {
+          "fieldName": "metrics",
+          "fieldType": "array",
+          "description": "Three prominent numerical callouts.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "contentGuidelines": "Use formatted integers, percentages, or currency figures with crisp 3–5 word labels.",
+          "itemSchema": {
+            "value": {
+              "fieldName": "value",
+              "fieldType": "text",
+              "description": "Formatted metric figure (e.g., '50,000').",
+              "required": true,
+              "maxLength": 12
+            },
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Short metric label.",
+              "required": true,
+              "maxLength": 36
+            }
+          }
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Vertical portrait photo.",
+          "required": true,
+          "supportedVisualTypes": ["image"],
+          "contentGuidelines": "2:3 portrait photo (e.g., clinical team or hospital environment)."
+        }
+      }
+    },
+    {
+      "layoutId": "single-percentage-highlight",
+      "layoutName": "Single Percentage Highlight",
+      "sourceSlideIndex": 11,
+      "purpose": "Emphasize one decisive clinical outcome percentage or proportion.",
+      "description": "Minimalist focal slide with a giant percentage figure and a brief explanatory sentence.",
+      "recommendedUseCases": [
+        "Primary treatment efficacy rate",
+        "Recovery or survival rate highlight",
+        "Key statistical turning point"
+      ],
+      "requiredFields": ["percentage", "description"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["hero percentage numeral"]
+      },
+      "contentStructure": {
+        "percentage": {
+          "fieldName": "percentage",
+          "fieldType": "text",
+          "description": "Hero percentage or key ratio (e.g., '95%').",
+          "required": true,
+          "maxLength": 8,
+          "contentGuidelines": "Include the '%' symbol or compact unit; do not write full words."
+        },
+        "description": {
+          "fieldName": "description",
+          "fieldType": "text",
+          "description": "Explanatory caption contextualizing the statistic.",
+          "required": true,
+          "maxLength": 140,
+          "contentGuidelines": "Single clear sentence explaining what the percentage measures."
+        }
+      }
+    },
+    {
+      "layoutId": "feature-image-statement",
+      "layoutName": "Feature Image with Headline & Caption",
+      "sourceSlideIndex": 12,
+      "purpose": "Spotlight a key clinical image, recovery milestone, or visual finding.",
+      "description": "Prominent landscape photograph paired with an uppercase statement title and concise explanatory caption.",
+      "recommendedUseCases": [
+        "Visual clinical finding or rehabilitation milestone",
+        "Patient care highlight",
+        "Visual break between data-heavy slides"
+      ],
+      "requiredFields": ["title", "caption", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "primary-focal-area",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Short impactful statement heading.",
+          "required": true,
+          "maxLength": 42,
+          "contentGuidelines": "4–7 uppercase words summarizing the visual insight."
+        },
+        "caption": {
+          "fieldName": "caption",
+          "fieldType": "text",
+          "description": "Explanatory text describing the image's clinical relevance.",
+          "required": true,
+          "maxLength": 180,
+          "contentGuidelines": "1–2 crisp sentences."
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "High-resolution landscape feature photo.",
+          "required": true,
+          "supportedVisualTypes": ["image"],
+          "contentGuidelines": "3:2 landscape photo directly supporting the caption."
+        }
+      }
+    },
+    {
+      "layoutId": "bar-chart-statistics",
+      "layoutName": "Vertical Bar Chart & Narrative Analysis",
+      "sourceSlideIndex": 13,
+      "purpose": "Present quantitative trend or comparison data across four intervals or groups.",
+      "description": "Slide featuring a title, subheading, analytical paragraph, and a 4-bar single-series vertical bar chart (0–100 scale).",
+      "recommendedUseCases": [
+        "Year-over-year clinical outcomes",
+        "Pain score or biomarker progression across 4 time points",
+        "Cohort comparison statistics"
+      ],
+      "requiredFields": ["title", "subheading", "description", "chart"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["chart"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": ["vertical-bar"],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["horizontal gridlines", "rounded light-blue bars"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 28,
+          "contentGuidelines": "2–3 uppercase words (e.g., 'OUR STATISTICS')."
+        },
+        "subheading": {
+          "fieldName": "subheading",
+          "fieldType": "text",
+          "description": "Narrative subheading above the explanation.",
+          "required": true,
+          "maxLength": 34,
+          "contentGuidelines": "3–5 words framing the chart takeaway."
+        },
+        "description": {
+          "fieldName": "description",
+          "fieldType": "text",
+          "description": "Analytical paragraph interpreting the chart trend.",
+          "required": true,
+          "maxLength": 300,
+          "contentGuidelines": "2–3 sentences explaining the trend, peak, or clinical significance."
+        },
+        "chart": {
+          "fieldName": "chart",
+          "fieldType": "chart",
+          "description": "Single-series vertical bar chart with 4 labeled bars.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 4,
+          "supportedVisualTypes": ["chart"],
+          "contentGuidelines": "Provide exactly 4 categories (e.g., years or time points) with numeric values on a consistent scale (default 0–100).",
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "X-axis category or year label.",
+              "required": true,
+              "maxLength": 12
+            },
+            "value": {
+              "fieldName": "value",
+              "fieldType": "number",
+              "description": "Numeric bar value.",
+              "required": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "cohort-data-table",
+      "layoutName": "Clinical Cohort Data Table",
+      "sourceSlideIndex": 14,
+      "purpose": "Compare structured attributes across up to six patients or cases.",
+      "description": "6-column tabular grid (row identifier + 5 attribute columns) supporting up to 6 data rows.",
+      "recommendedUseCases": [
+        "Patient cohort summary (Age, Gender, History, Symptoms, Diagnosis)",
+        "Case comparison matrix",
+        "Lab result summary across visits"
+      ],
+      "requiredFields": ["title", "columnHeaders", "rows"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["structured header row and row labels"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Table slide title.",
+          "required": true,
+          "maxLength": 32,
+          "contentGuidelines": "Concise title describing the table contents."
+        },
+        "columnHeaders": {
+          "fieldName": "columnHeaders",
+          "fieldType": "array",
+          "description": "Five attribute column headers (excluding the left row-label column).",
+          "required": true,
+          "minItems": 5,
+          "maxItems": 5,
+          "contentGuidelines": "Keep each header to 1–2 uppercase words (max 14 characters).",
+          "itemSchema": {
+            "header": {
+              "fieldName": "header",
+              "fieldType": "text",
+              "description": "Column header label.",
+              "required": true,
+              "maxLength": 14
+            }
+          }
+        },
+        "rows": {
+          "fieldName": "rows",
+          "fieldType": "array",
+          "description": "Structured table rows.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 6,
+          "contentGuidelines": "Keep cell entries crisp (1–3 words, max 22 characters) so rows remain single-line.",
+          "itemSchema": {
+            "rowLabel": {
+              "fieldName": "rowLabel",
+              "fieldType": "text",
+              "description": "Row identifier (e.g., 'PATIENT 1').",
+              "required": true,
+              "maxLength": 14
+            },
+            "cells": {
+              "fieldName": "cells",
+              "fieldType": "array",
+              "description": "Five cell values aligned to columnHeaders.",
+              "required": true,
+              "minItems": 5,
+              "maxItems": 5,
+              "itemSchema": {
+                "value": {
+                  "fieldName": "value",
+                  "fieldType": "text",
+                  "description": "Cell text value.",
+                  "required": true,
+                  "maxLength": 22
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "milestones-timeline",
+      "layoutName": "Clinical Milestones Timeline (8 Steps)",
+      "sourceSlideIndex": 15,
+      "purpose": "Illustrate the chronological progression of care from presentation to follow-up.",
+      "description": "Structured 8-step sequential milestone flow with concise labels at each stage.",
+      "recommendedUseCases": [
+        "Patient clinical journey from admission to resolution",
+        "Diagnostic and treatment chronology",
+        "Postoperative recovery milestones"
+      ],
+      "requiredFields": ["title", "milestones"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["diagram"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": ["sequential-milestones"],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["8-node linear milestone layout"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Timeline title.",
+          "required": true,
+          "maxLength": 30,
+          "contentGuidelines": "2–3 uppercase words (e.g., 'MILESTONES REACHED')."
+        },
+        "milestones": {
+          "fieldName": "milestones",
+          "fieldType": "array",
+          "description": "Eight chronological milestone captions.",
+          "required": true,
+          "minItems": 6,
+          "maxItems": 8,
+          "contentGuidelines": "Use short noun phrases (30–55 characters) in chronological order.",
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Milestone description.",
+              "required": true,
+              "maxLength": 55
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "patient-profile-findings",
+      "layoutName": "Patient Profile Card & Numbered Findings",
+      "sourceSlideIndex": 16,
+      "purpose": "Combine structured patient demographics/history with two numbered analytical takeaways.",
+      "description": "Two-zone layout: a structured 5-field patient profile card ('ABOUT THE PATIENT') paired with two numbered callout sections ('1 KEY FINDINGS' with bullets and '2 CONCLUSIONS').",
+      "recommendedUseCases": [
+        "Detailed medical history breakdown",
+        "Patient profile paired with diagnostic implications"
+      ],
+      "requiredFields": ["title", "profileHeading", "profileFields", "keyFindings", "conclusions"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["numbered badges 1 and 2", "profile key-value card"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 42,
+          "contentGuidelines": "Concise section header (e.g., 'CASE PRESENTATION: MEDICAL HISTORY')."
+        },
+        "profileHeading": {
+          "fieldName": "profileHeading",
+          "fieldType": "text",
+          "description": "Heading for the structured profile box.",
+          "required": true,
+          "maxLength": 24,
+          "contentGuidelines": "Short label such as 'ABOUT THE PATIENT'."
+        },
+        "profileFields": {
+          "fieldName": "profileFields",
+          "fieldType": "array",
+          "description": "Five key-value demographic and intake fields.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 5,
+          "contentGuidelines": "First 4 fields should be concise values (age, gender, conditions, prior treatments); 5th field can hold a 1-sentence intake summary.",
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Field name (e.g., 'Patient's age').",
+              "required": true,
+              "maxLength": 24
+            },
+            "value": {
+              "fieldName": "value",
+              "fieldType": "text",
+              "description": "Field value.",
+              "required": true,
+              "maxLength": 120
+            }
+          }
+        },
+        "keyFindings": {
+          "fieldName": "keyFindings",
+          "fieldType": "object",
+          "description": "Numbered Section 1 block with heading, intro, and bullets.",
+          "required": true,
+          "contentGuidelines": "Provide 1 short intro line and 2–3 crisp bullet points.",
+          "properties": {
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Section 1 heading.",
+              "required": true,
+              "maxLength": 22
+            },
+            "intro": {
+              "fieldName": "intro",
+              "fieldType": "text",
+              "description": "Brief framing line.",
+              "required": true,
+              "maxLength": 90
+            },
+            "bullets": {
+              "fieldName": "bullets",
+              "fieldType": "array",
+              "description": "Key finding bullets.",
+              "required": true,
+              "minItems": 2,
+              "maxItems": 3,
+              "itemSchema": {
+                "text": {
+                  "fieldName": "text",
+                  "fieldType": "text",
+                  "description": "Bullet text.",
+                  "required": true,
+                  "maxLength": 100
+                }
+              }
+            }
+          }
+        },
+        "conclusions": {
+          "fieldName": "conclusions",
+          "fieldType": "object",
+          "description": "Numbered Section 2 conclusion block.",
+          "required": true,
+          "contentGuidelines": "Summarize diagnostic/treatment implications in 1–2 sentences.",
+          "properties": {
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Section 2 heading.",
+              "required": true,
+              "maxLength": 22
+            },
+            "body": {
+              "fieldName": "body",
+              "fieldType": "text",
+              "description": "Conclusion summary text.",
+              "required": true,
+              "maxLength": 140
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "structured-discussion-narrative",
+      "layoutName": "Three-Part Bulleted Discussion",
+      "sourceSlideIndex": 17,
+      "purpose": "Deliver a structured clinical discussion organized into Introduction, Main Discussion, and Conclusions.",
+      "description": "Single-column structured outline with three titled subsections, each containing 2–3 bullet points.",
+      "recommendedUseCases": [
+        "Literature comparison and clinical debate",
+        "Study limitations and clinical recommendations",
+        "Detailed structured discussion slide"
+      ],
+      "requiredFields": ["title", "subsections"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 28,
+          "contentGuidelines": "Typically 'DISCUSSION'."
+        },
+        "subsections": {
+          "fieldName": "subsections",
+          "fieldType": "array",
+          "description": "Three sequential subsections (e.g., Introduction, Main discussion, Conclusions).",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "contentGuidelines": "Keep total bullets across all three subsections at or below 7 to prevent overflow.",
+          "itemSchema": {
+            "subheading": {
+              "fieldName": "subheading",
+              "fieldType": "text",
+              "description": "Subsection title.",
+              "required": true,
+              "maxLength": 24
+            },
+            "bullets": {
+              "fieldName": "bullets",
+              "fieldType": "array",
+              "description": "Subsection bullet points.",
+              "required": true,
+              "minItems": 2,
+              "maxItems": 3,
+              "itemSchema": {
+                "text": {
+                  "fieldName": "text",
+                  "fieldType": "text",
+                  "description": "Concise bullet statement.",
+                  "required": true,
+                  "maxLength": 120
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "outcomes-recommendations-tree",
+      "layoutName": "Outcomes & Recommendations Branching Diagram",
+      "sourceSlideIndex": 18,
+      "purpose": "Map a clinical starting state into three outcomes and their corresponding actionable recommendations.",
+      "description": "Hierarchical decision/outcome tree: one 'START' root node branching into 3 numbered outcomes, each listing up to 4 short recommendation cells.",
+      "recommendedUseCases": [
+        "Postoperative outcome pathways and follow-up protocols",
+        "Decision-tree clinical recommendations",
+        "Three-scenario action plan"
+      ],
+      "requiredFields": ["title", "startLabel", "outcomes"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["diagram"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": ["branching-tree"],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["root start node", "3 numbered outcome branches", "12 recommendation leaf boxes"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title.",
+          "required": true,
+          "maxLength": 36,
+          "contentGuidelines": "Short uppercase header such as 'OUTCOMES AND RECOMMENDATIONS'."
+        },
+        "startLabel": {
+          "fieldName": "startLabel",
+          "fieldType": "text",
+          "description": "Root node label.",
+          "required": true,
+          "maxLength": 14,
+          "contentGuidelines": "1–2 words (e.g., 'START' or 'DISCHARGE')."
+        },
+        "outcomes": {
+          "fieldName": "outcomes",
+          "fieldType": "array",
+          "description": "Three outcome branches.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "contentGuidelines": "Each outcome must have a very short title and 3–4 compact recommendations.",
+          "itemSchema": {
+            "index": {
+              "fieldName": "index",
+              "fieldType": "number",
+              "description": "Outcome number (1, 2, or 3).",
+              "required": true
+            },
+            "outcomeTitle": {
+              "fieldName": "outcomeTitle",
+              "fieldType": "text",
+              "description": "Short outcome name.",
+              "required": true,
+              "maxLength": 22
+            },
+            "recommendations": {
+              "fieldName": "recommendations",
+              "fieldType": "array",
+              "description": "Actionable recommendations for this outcome.",
+              "required": true,
+              "minItems": 2,
+              "maxItems": 4,
+              "itemSchema": {
+                "text": {
+                  "fieldName": "text",
+                  "fieldType": "text",
+                  "description": "Compact recommendation phrase.",
+                  "required": true,
+                  "maxLength": 36
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "dual-photo-showcase",
+      "layoutName": "Dual Photo Showcase",
+      "sourceSlideIndex": 19,
+      "purpose": "Display two complementary clinical or patient photographs side by side.",
+      "description": "Visual gallery slide combining a title with one portrait photo and one landscape photo.",
+      "recommendedUseCases": [
+        "Before-and-after clinical visuals",
+        "Diagnostic imaging and physical therapy comparison",
+        "Patient care photo gallery"
+      ],
+      "requiredFields": ["title", "portraitImage", "landscapeImage"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "asymmetric-dual-gallery",
+        "imageAspectRatio": "2:3 (left) and 3:2 (right)",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Showcase title.",
+          "required": true,
+          "maxLength": 28,
+          "contentGuidelines": "2–3 uppercase words."
+        },
+        "portraitImage": {
+          "fieldName": "portraitImage",
+          "fieldType": "image",
+          "description": "Primary vertical photograph.",
+          "required": true,
+          "supportedVisualTypes": ["image"],
+          "contentGuidelines": "2:3 portrait aspect ratio."
+        },
+        "landscapeImage": {
+          "fieldName": "landscapeImage",
+          "fieldType": "image",
+          "description": "Secondary horizontal photograph.",
+          "required": true,
+          "supportedVisualTypes": ["image"],
+          "contentGuidelines": "3:2 landscape aspect ratio."
+        }
+      }
+    },
+    {
+      "layoutId": "closing-thanks",
+      "layoutName": "Closing Thanks & Contact Slide",
+      "sourceSlideIndex": 20,
+      "purpose": "Close the presentation and provide presenter contact details.",
+      "description": "Clean closing slide with 'THANKS' display header, Q&A prompt, and three contact lines.",
+      "recommendedUseCases": [
+        "Final presentation slide",
+        "Q&A and presenter contact screen"
+      ],
+      "requiredFields": ["title"],
+      "optionalFields": ["questionPrompt", "email", "phone", "website"],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Closing display word.",
+          "required": true,
+          "maxLength": 18,
+          "contentGuidelines": "Typically 'THANKS' or 'THANK YOU'."
+        },
+        "questionPrompt": {
+          "fieldName": "questionPrompt",
+          "fieldType": "text",
+          "description": "Short invitation for questions.",
+          "required": false,
+          "maxLength": 40
+        },
+        "email": {
+          "fieldName": "email",
+          "fieldType": "text",
+          "description": "Presenter email address.",
+          "required": false,
+          "maxLength": 50
+        },
+        "phone": {
+          "fieldName": "phone",
+          "fieldType": "text",
+          "description": "Presenter phone number.",
+          "required": false,
+          "maxLength": 24
+        },
+        "website": {
+          "fieldName": "website",
+          "fieldType": "text",
+          "description": "Clinic, institution, or presenter URL.",
+          "required": false,
+          "maxLength": 50
+        }
+      }
+    }
+  ],
+  "generationInstructions": {
+    "general": [
+      "Maintain a rigorous, evidence-based clinical tone tailored to medical professionals or academic reviewers.",
+      "Follow a logical case-report arc: Cover -> Table of Contents -> Background/Importance -> Abstract -> Case Presentation & History -> Findings/Statistics/Table -> Milestones -> Discussion -> Outcomes/Recommendations -> Conclusion -> Thanks.",
+      "Do not invent unsupported visual components (no pie charts, world maps, icons, or device mockups exist in this template).",
+      "Respect exact item counts on fixed grids (2 columns, 3 columns, 4 quadrants, 6 conclusion cards, 3 outcomes) so no empty placeholders render.",
+      "Never include Slidesgo template helper text (e.g., 'Follow the link in the graph' or 'Right-click to replace image') in generated output."
+    ],
+    "layoutSelectionRules": [
+      "Use 'section-divider' only to open major chapters and synchronize sectionNumber with 'table-of-contents'.",
+      "Choose 'patient-profile-findings' when presenting individual patient demographics and intake details; choose 'cohort-data-table' when comparing 3–6 patients.",
+      "Use 'bar-chart-statistics' only when 4 numerical data points share a single metric and scale.",
+      "Use 'single-percentage-highlight' or 'three-metrics-portrait' to break up dense clinical text slides."
+    ],
+    "avoid": [
+      "Do not exceed 115 characters per card in 'six-card-conclusion-grid' or 36 characters per recommendation box in 'outcomes-recommendations-tree'.",
+      "Do not place multi-paragraph text into table cells in 'cohort-data-table'.",
+      "Do not assign portrait photos to landscape slots or vice versa."
+    ],
+    "layoutSpecific": {
+      "cover-title": [
+        "Write a concise uppercase clinical title naming the condition or procedure.",
+        "Use the subtitle for institution, department, or case context."
+      ],
+      "table-of-contents": [
+        "Provide 4 to 6 numbered sections matching the exact progression of the generated deck."
+      ],
+      "two-column-overview": [
+        "Pair foundational clinical context in column 1 with the unique significance of this case in column 2."
+      ],
+      "section-divider": [
+        "Keep the section title to 1–3 words and supply a 3:4 portrait clinical image prompt."
+      ],
+      "abstract-summary-split": [
+        "Write one lead-in sentence followed by 3 bullets covering: (1) patient presentation, (2) distinguishing clinical feature, and (3) intervention and outcome."
+      ],
+      "three-column-case-overview": [
+        "Structure the three blocks chronologically (e.g., Patient Profile, Clinical Findings, Diagnostic Workup) with matched text lengths."
+      ],
+      "four-quadrant-discussion": [
+        "Dedicate each quadrant to one distinct analytical topic (e.g., Differential Diagnosis, Treatment, Clinical Course, Lesson Learned)."
+      ],
+      "six-card-conclusion-grid": [
+        "Limit each of the 6 cards to a 1–2 word heading and a single crisp takeaway sentence."
+      ],
+      "three-metrics-portrait": [
+        "Select 3 mutually comparable study metrics (e.g., total enrolled, adverse events, control group) with short 3–5 word labels."
+      ],
+      "single-percentage-highlight": [
+        "Feature one headline outcome percentage with a single-sentence clinical explanation."
+      ],
+      "feature-image-statement": [
+        "Write a bold, clear headline summarizing the visual evidence shown in the 3:2 landscape image."
+      ],
+      "bar-chart-statistics": [
+        "Provide 4 ordered category labels and numeric values, then explain the clinical trend in the description."
+      ],
+      "cohort-data-table": [
+        "Keep all 5 attribute headers concise and every cell value short enough to stay on a single line."
+      ],
+      "milestones-timeline": [
+        "Write 6 to 8 brief, chronological care milestones from initial presentation through follow-up."
+      ],
+      "patient-profile-findings": [
+        "Populate the 5 intake fields cleanly on the left; put 2–3 diagnostic findings in Section 1 and a brief clinical implication in Section 2."
+      ],
+      "structured-discussion-narrative": [
+        "Divide analysis into 3 subsections (Introduction, Main Discussion, Conclusions) with 2–3 concise bullets each."
+      ],
+      "outcomes-recommendations-tree": [
+        "Define 3 distinct patient outcomes branching from the start node, with 3–4 brief, action-oriented recommendations under each."
+      ],
+      "dual-photo-showcase": [
+        "Pair one 2:3 portrait image with one 3:2 landscape image that complement each other clinically."
+      ],
+      "closing-thanks": [
+        "Provide 'THANKS' as the title and include only verified presenter contact details."
+      ]
+    }
+  }
+}

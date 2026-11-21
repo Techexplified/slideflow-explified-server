@@ -21,7 +21,7 @@ export default function App() {
   const [inputSource, setInputSource] = useState('prompt');
   const [prompt, setPrompt] = useState(EXAMPLE_PROMPTS[0]);
   const [slideCount, setSlideCount] = useState(12);
-  const [slideLayout, setSlideLayout] = useState('Modern');
+  const [slideLayout, setSlideLayout] = useState('auto');
   const [theme, setTheme] = useState('auto');
   const [presentationType, setPresentationType] = useState('pitch');
   const [customType, setCustomType] = useState('');
@@ -100,7 +100,7 @@ export default function App() {
         prompt: prompt || '',
         slideCount: Number(slideCount) || 6,
         theme: theme || 'auto',
-        layout: slideLayout || 'Modern',
+        layout: slideLayout || 'auto',
         presentationType: presentationType === 'custom' ? customType || 'custom' : presentationType,
         v2Features,
         inputSource,
@@ -269,6 +269,7 @@ export default function App() {
             uiMode={uiMode}
             slides={slides}
             theme={theme}
+            slideLayout={slideLayout}
             presentationType={presentationType}
             selectedExport={selectedExport}
             onSelectExport={setSelectedExport}

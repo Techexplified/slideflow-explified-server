@@ -96,24 +96,20 @@ export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} 
       visual = 'ui-card';
     }
 
-    // 6. Image URL generation (non-blocking)
-    const imagePrompt = slide.imagePrompt || '';
-    let imageUrl = '';
-    let fallbackImageUrl = '';
-
-    if (autoVisuals && imagePrompt && imagePrompt.trim().length > 0) {
-      // Tier 2 Fallback URL
-      fallbackImageUrl = buildPollinationsUrl({
-        prompt: imagePrompt,
-        theme,
-        seed: index,
-      });
-
-      // Tier 1 Primary: Recraft V4.1 Flash via Backend Proxy
-      imageUrl = `http://localhost:3000/api/proxy/image?prompt=${encodeURIComponent(
-        imagePrompt
-      )}&theme=${encodeURIComponent(theme)}&fallbackUrl=${encodeURIComponent(fallbackImageUrl)}`;
+    // 6. Image prompt normalization
+    // imageUrl is NOT set here — the controller's generateImagesForSlides()
+    // fills it after all slides are normalized (backend eager generation).
+    // If autoVisuals is off, imageUrl stays empty and the frontend uses SVG placeholders.
+    let imagePrompt = (slide.imagePrompt || '').trim();
+    if (autoVisuals && !imagePrompt) {
+      // Auto-synthesize a prompt if the LLM left it blank
+      imagePrompt = `${tag} concept visual for "${title}", futuristic 3D glass render, glowing violet accents, clean minimal corporate presentation style`;
     }
+
+    // Keep fallbackImageUrl as a Pollinations CDN URL for client-side resilience
+    const fallbackImageUrl = autoVisuals && imagePrompt
+      ? buildPollinationsUrl({ prompt: imagePrompt, theme, seed: index })
+      : '';
 
     return {
       id: slideId,
@@ -129,8 +125,8 @@ export function normalizeSlideDeck(rawSlides, { theme = 'auto', v2Features = {} 
       layout,
       visual,
       imagePrompt,
-      imageUrl,
-      fallbackImageUrl,
+      imageUrl: '',          // filled by generateImagesForSlides() in controller
+      fallbackImageUrl,      // browser fallback if data URI somehow fails
     };
   });
 }

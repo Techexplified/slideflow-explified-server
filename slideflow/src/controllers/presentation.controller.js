@@ -1,8 +1,17 @@
 /**
  * Presentation Controller: Handles slide deck generation and document parsing (DOCX, PDF, TXT).
+ *
+ * Workflow (single POST request):
+ *   1. Parse document if provided (DOCX / PDF / TXT → extracted & compressed text)
+ *   2. LLM generates full PresentationBlueprint (titles, content, layouts, imagePrompts)
+ *      The LLM decides whether each slide needs an image via needsImage / imagePrompt fields
+ *   3. normalizeSlideDeck() validates and enriches each slide object
+ *   4. generateImagesForSlides() runs Recraft V4.1 in PARALLEL for all slides with imagePrompts
+ *      Images are embedded as base64 data URIs — no second trip from the browser needed
+ *   5. Final enriched slides returned in one JSON response
  */
 
-import { generateDeckWithLangChain } from '../services/ai.service.js';
+import { generateDeckWithLangChain, generateImagesForSlides } from '../services/ai.service.js';
 import { normalizeSlideDeck } from '../services/slide.service.js';
 import { parseDocumentPayload } from '../services/document.service.js';
 
@@ -40,7 +49,7 @@ export async function generatePresentation(req, res, next) {
       presentationType = 'pitch',
       slideCount,
       frameCount,
-      layout = 'modern',
+      layout = 'auto',
       theme = 'auto',
       v2Features = {},
       useFrameNames = false,
@@ -71,7 +80,7 @@ export async function generatePresentation(req, res, next) {
 
     console.log(`[PresentationController] Generating ${resolvedCount} slides for: "${resolvedTopic.substring(0, 60)}..."`);
 
-    // 1. Generate slides via LangChain with Gemini models
+    // 1. Generate slide blueprint via LLM (titles, content, layouts, imagePrompts)
     const rawSlides = await generateDeckWithLangChain({
       topic: resolvedTopic,
       presentationType,
@@ -82,22 +91,31 @@ export async function generatePresentation(req, res, next) {
       useFrameNames,
     });
 
-    // 2. Normalize and enrich slides
+    // 2. Normalize and validate slides
     const normalizedSlides = normalizeSlideDeck(rawSlides, {
       theme,
       v2Features,
     });
 
-    // 3. Return structured payload compatible with v2 UI and Figma plugin canvas
+    // 3. Eagerly generate images on the backend in parallel.
+    //    Each slide with a non-empty imagePrompt gets a Recraft image fetched
+    //    server-side. The result is a base64 data URI embedded directly in
+    //    imageUrl — the browser renders it without any additional API calls.
+    const autoVisuals = v2Features.autoVisuals !== false;
+    const slidesWithImages = autoVisuals
+      ? await generateImagesForSlides(normalizedSlides, theme)
+      : normalizedSlides;
+
+    // 4. Return the complete, enriched deck in one response
     return res.status(200).json({
       success: true,
       presentationType,
       theme,
       layout,
-      totalSlides: normalizedSlides.length,
-      slides: normalizedSlides,
+      totalSlides: slidesWithImages.length,
+      slides: slidesWithImages,
       result: {
-        slides: normalizedSlides,
+        slides: slidesWithImages,
       },
     });
   } catch (error) {

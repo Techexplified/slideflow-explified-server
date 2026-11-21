@@ -2,11 +2,11 @@
  * llm.js
  *
  * Centralized Multi-Provider LLM abstraction for SlideFlow.
- * Provides a resilient multi-tier fallback architecture:
- *   Tier 1: OpenRouter (Primary & Free fallbacks)
- *   Tier 2: Groq (openai/gpt-oss-120B & fast open-weights)
- *   Tier 3: NVIDIA NIM (ChatNVIDIA: Llama-3.3, Nemotron)
- *   Tier 4: Google Gemini (ChatGoogleGenerativeAI: gemini-2.0-flash)
+ * Resilient multi-tier fallback architecture:
+ *   Tier 1: OpenRouter (Active free/low-cost open-weights)
+ *   Tier 2: Groq (Ultra-fast Llama-3.3 & DeepSeek distillations)
+ *   Tier 3: NVIDIA NIM (Active catalog: Llama-3.3-70b, Nemotron-70b)
+ *   Tier 4: Google Gemini (gemini-3.8-flash)
  *   Tier 5: Deterministic rule-based fallback
  */
 
@@ -18,10 +18,6 @@ import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 // ChatNVIDIA implementation (OpenAI-compatible NVIDIA NIM Catalog)
 // ─────────────────────────────────────────────────────────────────
 
-/**
- * ChatNVIDIA
- * Connects to NVIDIA NIM / API Catalog microservices via OpenAI-compatible API.
- */
 export class ChatNVIDIA extends ChatOpenAI {
   constructor(fields = {}) {
     const apiKey =
@@ -45,7 +41,6 @@ export class ChatNVIDIA extends ChatOpenAI {
   }
 }
 
-// Re-export providers for direct access across the application
 export { ChatOpenAI, ChatGroq, ChatGoogleGenerativeAI };
 
 // ─────────────────────────────────────────────────────────────────
@@ -53,39 +48,45 @@ export { ChatOpenAI, ChatGroq, ChatGoogleGenerativeAI };
 // ─────────────────────────────────────────────────────────────────
 
 export const LLM_CONFIG = {
-  TIMEOUT_MS: parseInt(process.env.AI_TIMEOUT_MS || "4500", 10),
+  // Configured to 60 seconds (60,000 ms) to support multi-slide deck generations
+  TIMEOUT_MS: parseInt(process.env.AI_TIMEOUT_MS || "60000", 10),
   MAX_TOKENS: 4000,
   TEMPERATURE: 0.2,
 
   OPENROUTER: {
     PRIMARY:
-      process.env.OPENROUTER_MODEL?.trim() || "nvidia/nemotron-3.5-lightning:free",
+      process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.0-flash-lite-preview:free",
     FALLBACKS: [
-      "openrouter/free",
+      "google/gemini-2.0-flash-lite-preview:free",
+      "meta-llama/llama-3.2-3b-instruct:free",
+      "deepseek/deepseek-r1:free",
     ],
   },
 
   GROQ: {
-    PRIMARY: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
+    PRIMARY: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
     FALLBACKS: [
-      "openai/gpt-oss-20b",
       "llama-3.3-70b-versatile",
+      "openai/gpt-oss-120b",
+      "llama-3.1-8b-instant",
     ],
   },
 
   NVIDIA: {
-    PRIMARY: process.env.NVIDIA_MODEL?.trim() || "nvidia/nemotron-3.5-lightning-30b-a3b",
+    PRIMARY: process.env.NVIDIA_MODEL?.trim() || "meta/llama-3.3-70b-instruct",
     FALLBACKS: [
+      "nvidia/nemotron-3.5-bolt-e4b",
       "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "nvidia/nemotron-4-340b-instruct",
-      "nvidia/nemotron-3.5-super-vl-120b-a12b",
-      "meta/llama-3.1-70b-instruct",
+     "nvidia/nemotron-3-ultra-550b-a55b",
+     "mistralai/mistral-large-4",
+      "minimaxai/minimax-m3.1-flash",
+      "z-ai/glm-5-3-flash"
     ],
   },
 
   GEMINI: {
-    PRIMARY: process.env.GEMINI_MODEL?.trim() || "gemini-2.0-flash",
-    FALLBACKS: ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-1.5-pro"],
+    PRIMARY: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
+    FALLBACKS: ["gemini-3.8-flash"],
   },
 };
 
@@ -149,6 +150,7 @@ export function createGeminiModel(modelName) {
     model: modelName,
     temperature: LLM_CONFIG.TEMPERATURE,
     maxOutputTokens: LLM_CONFIG.MAX_TOKENS,
+    timeout: LLM_CONFIG.TIMEOUT_MS,
     maxRetries: 0,
   });
 }
@@ -157,14 +159,10 @@ export function createGeminiModel(modelName) {
 // Output Normalizer & Parser
 // ─────────────────────────────────────────────────────────────────
 
-/**
- * Normalizes loose or alternate JSON keys returned by various LLM providers
- * into standard expected schema properties.
- */
 function normalizeOutputData(parsed) {
   let data = { ...parsed };
 
-  // Unpack nested results if wrapped in "result" or "data"
+  // Unwrap outer wrappers if present
   if (data.result && typeof data.result === "object" && !Array.isArray(data.result)) {
     data = data.result;
   } else if (data.data && typeof data.data === "object" && !Array.isArray(data.data)) {
@@ -174,10 +172,6 @@ function normalizeOutputData(parsed) {
   return data;
 }
 
-/**
- * Invokes an arbitrary LLM instance with structured output support,
- * falling back to raw JSON prompt parsing if tool-calling is unsupported.
- */
 export async function invokeModelWithSchema(model, schema, messages) {
   // Strategy A: Native Structured Output
   try {
@@ -190,18 +184,18 @@ export async function invokeModelWithSchema(model, schema, messages) {
     // Proceed to raw JSON prompt fallback
   }
 
-  // Strategy B: Raw JSON prompt with regex extraction & key normalization
+  // Strategy B: Raw JSON prompt with regex extraction & markdown sanitization
   const jsonPrompt = [
     ...messages,
     {
       role: "user",
       content:
-        "IMPORTANT: Respond ONLY with a valid JSON object matching the requested schema. Do NOT include markdown formatting or backticks, just the raw JSON object.",
+        "IMPORTANT: Respond ONLY with a valid JSON object matching the requested schema. Do NOT include markdown code blocks, backticks, or preamble.",
     },
   ];
 
   const rawRes = await model.invoke(jsonPrompt);
-  const textContent =
+  let textContent =
     typeof rawRes?.content === "string"
       ? rawRes.content
       : Array.isArray(rawRes?.content)
@@ -210,6 +204,9 @@ export async function invokeModelWithSchema(model, schema, messages) {
           .join(" ")
       : JSON.stringify(rawRes?.content || "");
 
+  // Strip markdown code fences (```json ... ```)
+  textContent = textContent.replace(/```(?:json)?/gi, "").replace(/```/g, "").trim();
+
   const jsonMatch = textContent.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
     throw new Error(`No JSON object found in response: ${textContent.slice(0, 150)}`);
@@ -217,97 +214,95 @@ export async function invokeModelWithSchema(model, schema, messages) {
 
   const parsed = JSON.parse(jsonMatch[0]);
   const normalized = normalizeOutputData(parsed);
-  return schema && typeof schema.parse === "function" ? schema.parse(normalized) : normalized;
+
+  return schema && typeof schema.parse === "function"
+    ? schema.parse(normalized)
+    : normalized;
 }
 
 // ─────────────────────────────────────────────────────────────────
 // Multi-Tier AI Invocation Orchestrator
 // ─────────────────────────────────────────────────────────────────
 
-/**
- * invokeMultiProviderAi
- *
- * Sequentially executes:
- *   1. Tier 1: OpenRouter (Primary & free fallbacks)
- *   2. Tier 2: Groq (openai/gpt-oss-120B & fallbacks)
- *   3. Tier 3: NVIDIA NIM (ChatNVIDIA)
- *   4. Tier 4: Google Gemini (ChatGoogleGenerativeAI)
- *   5. Tier 5: Deterministic rule fallback (never breaks scanner)
- */
 export async function invokeMultiProviderAi(
   schema,
   messages,
   checkLabel,
   fallbackValue
 ) {
-  // ─── TIER 1: OpenRouter ───
-  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (openRouterKey) {
-    const primary = LLM_CONFIG.OPENROUTER.PRIMARY;
-    const candidates = [
-      primary,
-      ...LLM_CONFIG.OPENROUTER.FALLBACKS.filter((m) => m !== primary),
-    ];
+  const startTime = Date.now();
+  const MAX_GLOBAL_BUDGET_MS = 120000; // 2-minute total ceiling before fallback
 
-    for (const modelName of candidates) {
-      try {
-        console.log(`[${checkLabel}] [Tier 1: OpenRouter] Querying model: ${modelName}`);
-        const model = createOpenRouterModel(modelName);
-        const result = await invokeModelWithSchema(model, schema, messages);
-        console.log(`[${checkLabel}] [Tier 1: OpenRouter] Succeeded with model: ${modelName}`);
-        return result;
-      } catch (err) {
-        console.warn(
-          `[${checkLabel}] [Tier 1: OpenRouter] Model ${modelName} failed (${err?.message || err}). Trying next...`
-        );
-      }
-    }
-    console.warn(`[${checkLabel}] Tier 1 (OpenRouter) exhausted. Escalating to Tier 2 (Groq)...`);
-  } else {
-    console.log(`[${checkLabel}] No OPENROUTER_API_KEY found. Checking Tier 2 (Groq)...`);
-  }
+  const hasRemainingBudget = () => Date.now() - startTime < MAX_GLOBAL_BUDGET_MS;
 
-  // ─── TIER 2: Groq ───
+  // ─── TIER 1: Groq (Ultra-fast, 1.2s responses) ───
   const groqKey = process.env.GROQ_API_KEY?.trim();
-  if (groqKey) {
-    const primary = LLM_CONFIG.GROQ.PRIMARY;
+  if (groqKey && hasRemainingBudget()) {
     const candidates = [
-      primary,
-      ...LLM_CONFIG.GROQ.FALLBACKS.filter((m) => m !== primary),
+      LLM_CONFIG.GROQ.PRIMARY,
+      ...LLM_CONFIG.GROQ.FALLBACKS.filter((m) => m !== LLM_CONFIG.GROQ.PRIMARY),
     ];
 
     for (const modelName of candidates) {
+      if (!hasRemainingBudget()) break;
       try {
-        console.log(`[${checkLabel}] [Tier 2: Groq] Querying model: ${modelName}`);
+        console.log(`[${checkLabel}] [Tier 1: Groq] Querying model: ${modelName} (60s limit)...`);
         const model = createGroqModel(modelName);
         const result = await invokeModelWithSchema(model, schema, messages);
-        console.log(`[${checkLabel}] [Tier 2: Groq] Succeeded with model: ${modelName}`);
+        console.log(`[${checkLabel}] [Tier 1: Groq] Succeeded with model: ${modelName}`);
         return result;
       } catch (err) {
         console.warn(
-          `[${checkLabel}] [Tier 2: Groq] Model ${modelName} failed (${err?.message || err}). Trying next...`
+          `[${checkLabel}] [Tier 1: Groq] Model ${modelName} failed (${err?.message || err}). Trying next...`
         );
       }
     }
-    console.warn(`[${checkLabel}] Tier 2 (Groq) exhausted. Escalating to Tier 3 (NVIDIA)...`);
-  } else {
-    console.log(`[${checkLabel}] No GROQ_API_KEY found. Checking Tier 3 (NVIDIA)...`);
+    console.warn(`[${checkLabel}] Tier 1 (Groq) exhausted. Escalating to Tier 2 (OpenRouter)...`);
+  } else if (!groqKey) {
+    console.log(`[${checkLabel}] No GROQ_API_KEY found. Checking Tier 2 (OpenRouter)...`);
+  }
+
+  // ─── TIER 2: OpenRouter ───
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (openRouterKey && hasRemainingBudget()) {
+    const candidates = [
+      LLM_CONFIG.OPENROUTER.PRIMARY,
+      ...LLM_CONFIG.OPENROUTER.FALLBACKS.filter((m) => m !== LLM_CONFIG.OPENROUTER.PRIMARY),
+    ];
+
+    for (const modelName of candidates) {
+      if (!hasRemainingBudget()) break;
+      try {
+        console.log(`[${checkLabel}] [Tier 2: OpenRouter] Querying model: ${modelName} (60s limit)...`);
+        const model = createOpenRouterModel(modelName);
+        const result = await invokeModelWithSchema(model, schema, messages);
+        console.log(`[${checkLabel}] [Tier 2: OpenRouter] Succeeded with model: ${modelName}`);
+        return result;
+      } catch (err) {
+        console.warn(
+          `[${checkLabel}] [Tier 2: OpenRouter] Model ${modelName} failed (${err?.message || err}). Trying next...`
+        );
+      }
+    }
+    console.warn(`[${checkLabel}] Tier 2 (OpenRouter) exhausted. Escalating to Tier 3 (NVIDIA)...`);
+  } else if (!openRouterKey) {
+    console.log(`[${checkLabel}] No OPENROUTER_API_KEY found. Checking Tier 3 (NVIDIA)...`);
   }
 
   // ─── TIER 3: NVIDIA (ChatNVIDIA) ───
   const nvidiaKey =
     process.env.NVIDIA_API_KEY?.trim() ||
     process.env.NVIDIA_NIM_API_KEY?.trim();
-  if (nvidiaKey) {
-    const primary = LLM_CONFIG.NVIDIA.PRIMARY;
+  if (nvidiaKey && hasRemainingBudget()) {
     const candidates = [
-      primary,
-      ...LLM_CONFIG.NVIDIA.FALLBACKS.filter((m) => m !== primary),
+      LLM_CONFIG.NVIDIA.PRIMARY,
+      ...LLM_CONFIG.NVIDIA.FALLBACKS.filter((m) => m !== LLM_CONFIG.NVIDIA.PRIMARY),
     ];
 
     for (const modelName of candidates) {
+      if (!hasRemainingBudget()) break;
       try {
-        console.log(`[${checkLabel}] [Tier 3: NVIDIA] Querying model: ${modelName}`);
+        console.log(`[${checkLabel}] [Tier 3: NVIDIA] Querying model: ${modelName} (60s limit)...`);
         const model = createNvidiaModel(modelName);
         const result = await invokeModelWithSchema(model, schema, messages);
         console.log(`[${checkLabel}] [Tier 3: NVIDIA] Succeeded with model: ${modelName}`);
@@ -319,7 +314,7 @@ export async function invokeMultiProviderAi(
       }
     }
     console.warn(`[${checkLabel}] Tier 3 (NVIDIA) exhausted. Escalating to Tier 4 (Gemini)...`);
-  } else {
+  } else if (!nvidiaKey) {
     console.log(`[${checkLabel}] No NVIDIA_API_KEY found. Checking Tier 4 (Gemini)...`);
   }
 
@@ -327,16 +322,16 @@ export async function invokeMultiProviderAi(
   const geminiKey =
     process.env.GEMINI_API_KEY?.trim() ||
     process.env.GOOGLE_API_KEY?.trim();
-  if (geminiKey) {
-    const primary = LLM_CONFIG.GEMINI.PRIMARY;
+  if (geminiKey && hasRemainingBudget()) {
     const candidates = [
-      primary,
-      ...LLM_CONFIG.GEMINI.FALLBACKS.filter((m) => m !== primary),
+      LLM_CONFIG.GEMINI.PRIMARY,
+      ...LLM_CONFIG.GEMINI.FALLBACKS.filter((m) => m !== LLM_CONFIG.GEMINI.PRIMARY),
     ];
 
     for (const modelName of candidates) {
+      if (!hasRemainingBudget()) break;
       try {
-        console.log(`[${checkLabel}] [Tier 4: Gemini] Querying model: ${modelName}`);
+        console.log(`[${checkLabel}] [Tier 4: Gemini] Querying model: ${modelName} (60s limit)...`);
         const model = createGeminiModel(modelName);
         const result = await invokeModelWithSchema(model, schema, messages);
         console.log(`[${checkLabel}] [Tier 4: Gemini] Succeeded with model: ${modelName}`);
@@ -348,21 +343,19 @@ export async function invokeMultiProviderAi(
       }
     }
     console.warn(`[${checkLabel}] Tier 4 (Gemini) exhausted.`);
-  } else {
+  } else if (!geminiKey) {
     console.log(`[${checkLabel}] No GEMINI_API_KEY / GOOGLE_API_KEY found.`);
   }
 
   // ─── TIER 5: Deterministic Rule Fallback ───
   console.warn(
-    `[${checkLabel}] All AI tiers exhausted or failed. Using deterministic rule fallback.`
+    `[${checkLabel}] All AI tiers exhausted, failed, or budget exceeded. Using deterministic rule fallback.`
   );
   return fallbackValue;
 }
 
-// Backwards-compatible alias for existing callers
 export const invokeAiWithFallback = invokeMultiProviderAi;
 
-// Utility timeout wrapper
 export function withTimeout(promise, ms, fallback) {
   let timer;
   const timeoutPromise = new Promise((resolve) => {
@@ -378,4 +371,3 @@ export function withTimeout(promise, ms, fallback) {
     clearTimeout(timer);
   });
 }
-

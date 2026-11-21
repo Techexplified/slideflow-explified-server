@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react';
 import {
   CheckIcon,
-  ChevronDownIcon,
   CloseIcon,
   DocumentIcon,
   DocxBadgeIcon,
@@ -9,9 +8,7 @@ import {
   GridIcon,
   ImageIcon,
   LayersIcon,
-  LayoutIcon,
   PdfBadgeIcon,
-  SlidersIcon,
   SmartContentIcon,
   SparklesIcon,
   UploadIcon,
@@ -30,7 +27,6 @@ const TEMPLATES = [
   { id: 'pitch', name: 'Product Pitch', desc: 'Problem, solution & roadmap' },
   { id: 'case', name: 'Case Study', desc: 'Research, UX process & impact' },
   { id: 'client', name: 'Client Review', desc: 'Sprint work & feedback' },
-  { id: 'custom', name: 'Custom Deck', desc: 'Flexible narrative structure' },
 ];
 
 const SLIDE_COUNT_OPTIONS = [
@@ -75,37 +71,113 @@ const SLIDE_COUNT_OPTIONS = [
 
 const SLIDE_LAYOUT_OPTIONS = [
   {
-    value: 'Modern',
-    label: 'Modern',
-    description: 'Auto-balanced mix',
-    icon: <LayoutIcon className="w-4 h-4" />,
-  },
-  {
-    value: 'Single Screen',
-    label: 'Single Screen',
-    description: '1 frame per slide',
+    value: 'auto',
+    label: 'Auto',
+    description: 'AI decides for each slide',
+    badge: 'Smart',
     icon: (
-      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-        <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+      <svg className="w-5 h-4" viewBox="0 0 24 18" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="17" rx="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.4" />
+        <path d="M12 4L13.2 7.8L17 9L13.2 10.2L12 14L10.8 10.2L7 9L10.8 7.8L12 4Z" fill="currentColor" />
+        <circle cx="5" cy="5" r="1" fill="currentColor" fillOpacity="0.8" />
+        <circle cx="19" cy="13" r="1" fill="currentColor" fillOpacity="0.8" />
       </svg>
     ),
   },
   {
-    value: 'Two Screens',
-    label: 'Two Screens',
-    description: 'Side-by-side split',
+    value: 'title-only',
+    label: 'Title Only',
+    description: 'Headline and subtitle',
     icon: (
-      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-        <rect x="3" y="5" width="7.5" height="14" rx="2" />
-        <rect x="13.5" y="5" width="7.5" height="14" rx="2" />
+      <svg className="w-5 h-4" viewBox="0 0 24 18" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="17" rx="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.4" />
+        <rect x="4" y="6" width="16" height="2.5" rx="1.25" fill="currentColor" />
+        <rect x="6.5" y="10.5" width="11" height="1.8" rx="0.9" fill="currentColor" fillOpacity="0.6" />
       </svg>
     ),
   },
   {
-    value: 'Grid (4)',
-    label: 'Grid (4)',
-    description: '2×2 quad layout',
-    icon: <GridIcon className="w-4 h-4" />,
+    value: 'title-image',
+    label: 'Title + Image',
+    description: 'Headline & hero visual',
+    icon: (
+      <svg className="w-5 h-4" viewBox="0 0 24 18" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="17" rx="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.4" />
+        <rect x="3" y="4.5" width="8" height="2" rx="1" fill="currentColor" />
+        <rect x="3" y="8" width="7" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.6" />
+        <rect x="3" y="11" width="5.5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.4" />
+        <rect x="12.5" y="3.5" width="8.5" height="11" rx="1.5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.4" />
+        <circle cx="15" cy="6.5" r="1" fill="currentColor" fillOpacity="0.9" />
+        <path d="M13.5 13L16 9.5L18.5 13H13.5Z" fill="currentColor" fillOpacity="0.9" />
+      </svg>
+    ),
+  },
+  {
+    value: 'two-column',
+    label: 'Two Column',
+    description: 'Side-by-side columns',
+    icon: (
+      <svg className="w-5 h-4" viewBox="0 0 24 18" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="17" rx="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.4" />
+        <rect x="3" y="4.5" width="7.5" height="2" rx="1" fill="currentColor" />
+        <rect x="3" y="8" width="7.5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.6" />
+        <rect x="3" y="11" width="5.5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.4" />
+        <rect x="13.5" y="4.5" width="7.5" height="2" rx="1" fill="currentColor" />
+        <rect x="13.5" y="8" width="7.5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.6" />
+        <rect x="13.5" y="11" width="5.5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.4" />
+      </svg>
+    ),
+  },
+  {
+    value: 'image-left',
+    label: 'Image Left',
+    description: 'Visual on left, copy on right',
+    icon: (
+      <svg className="w-5 h-4" viewBox="0 0 24 18" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="17" rx="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.4" />
+        <rect x="3" y="3.5" width="8.5" height="11" rx="1.5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.4" />
+        <circle cx="5.5" cy="6.5" r="1" fill="currentColor" fillOpacity="0.9" />
+        <path d="M4 13L6.5 9.5L9 13H4Z" fill="currentColor" fillOpacity="0.9" />
+        <rect x="13.5" y="4.5" width="7.5" height="2" rx="1" fill="currentColor" />
+        <rect x="13.5" y="8" width="6.5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.6" />
+        <rect x="13.5" y="11" width="5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.4" />
+      </svg>
+    ),
+  },
+  {
+    value: 'image-right',
+    label: 'Image Right',
+    description: 'Copy on left, visual on right',
+    icon: (
+      <svg className="w-5 h-4" viewBox="0 0 24 18" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="17" rx="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.4" />
+        <rect x="3" y="4.5" width="7.5" height="2" rx="1" fill="currentColor" />
+        <rect x="3" y="8" width="6.5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.6" />
+        <rect x="3" y="11" width="5" height="1.5" rx="0.75" fill="currentColor" fillOpacity="0.4" />
+        <rect x="12.5" y="3.5" width="8.5" height="11" rx="1.5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.4" />
+        <circle cx="15" cy="6.5" r="1" fill="currentColor" fillOpacity="0.9" />
+        <path d="M13.5 13L16 9.5L18.5 13H13.5Z" fill="currentColor" fillOpacity="0.9" />
+      </svg>
+    ),
+  },
+  {
+    value: 'three-column',
+    label: 'Three Column',
+    description: '3 balanced content columns',
+    icon: (
+      <svg className="w-5 h-4" viewBox="0 0 24 18" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="17" rx="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.4" />
+        <rect x="2.5" y="4.5" width="4.8" height="2" rx="0.8" fill="currentColor" />
+        <rect x="2.5" y="8" width="4.8" height="1.5" rx="0.6" fill="currentColor" fillOpacity="0.6" />
+        <rect x="2.5" y="11" width="3.5" height="1.5" rx="0.6" fill="currentColor" fillOpacity="0.4" />
+        <rect x="9.6" y="4.5" width="4.8" height="2" rx="0.8" fill="currentColor" />
+        <rect x="9.6" y="8" width="4.8" height="1.5" rx="0.6" fill="currentColor" fillOpacity="0.6" />
+        <rect x="9.6" y="11" width="3.5" height="1.5" rx="0.6" fill="currentColor" fillOpacity="0.4" />
+        <rect x="16.7" y="4.5" width="4.8" height="2" rx="0.8" fill="currentColor" />
+        <rect x="16.7" y="8" width="4.8" height="1.5" rx="0.6" fill="currentColor" fillOpacity="0.6" />
+        <rect x="16.7" y="11" width="3.5" height="1.5" rx="0.6" fill="currentColor" fillOpacity="0.4" />
+      </svg>
+    ),
   },
 ];
 
@@ -168,10 +240,6 @@ export default function CreateTab({
   onGenerate,
 }) {
   const [exampleIdx, setExampleIdx] = useState(0);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [addHeaders, setAddHeaders] = useState(true);
-  const [addPageNumbers, setAddPageNumbers] = useState(true);
-  const [useFrameNames, setUseFrameNames] = useState(false);
   const [docFile, setDocFile] = useState(null);
   const [docDragOver, setDocDragOver] = useState(false);
   const fileInputRef = useRef(null);
@@ -411,13 +479,13 @@ export default function CreateTab({
               <label htmlFor="topicPrompt" className="text-[13px] font-bold text-[var(--sf-text)]">
                 Topic / Prompt
               </label>
-              <button
+              {/* <button
                 type="button"
                 onClick={handleTryExample}
                 className="text-[12px] font-semibold text-[var(--sf-accent-text)] hover:opacity-80 transition-opacity cursor-pointer"
               >
                 Try example
-              </button>
+              </button> */}
             </div>
             <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
               <textarea
@@ -611,29 +679,78 @@ export default function CreateTab({
         )}
 
         {inputSource === 'template' && (
-          <div>
-            <span className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-              Choose a Template
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              {TEMPLATES.map((tpl) => {
-                const active = presentationType === tpl.id;
-                return (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => onPresentationTypeChange(tpl.id)}
-                    className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[var(--sf-surface-active)] border-[var(--sf-accent)]'
-                        : 'bg-[var(--sf-surface)] border-[var(--sf-border)] hover:border-[var(--sf-border-hover)]'
-                    }`}
-                  >
-                    <div className="text-[12px] font-bold text-[var(--sf-text)]">{tpl.name}</div>
-                    <div className="text-[10.5px] text-[var(--sf-text-muted)] mt-0.5">{tpl.desc}</div>
-                  </button>
-                );
-              })}
+          <div className="space-y-3">
+            <div>
+              <span className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
+                Choose a Template
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                {TEMPLATES.map((tpl) => {
+                  const active = presentationType === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => onPresentationTypeChange(tpl.id)}
+                      className={`text-left p-2 rounded-xl border transition-all cursor-pointer relative ${
+                        active
+                          ? 'bg-[var(--sf-surface-active)] border-[var(--sf-accent)] ring-1 ring-[var(--sf-accent)]'
+                          : 'bg-[var(--sf-surface)] border-[var(--sf-border)] hover:border-[var(--sf-border-hover)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">{tpl.name}</div>
+                        <div
+                          className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                            active
+                              ? 'bg-[var(--sf-accent)] border-[var(--sf-accent)] text-white'
+                              : 'border-[var(--sf-border)] bg-[var(--sf-bg)]'
+                          }`}
+                        >
+                          {active && <CheckIcon className="w-2 h-2" />}
+                        </div>
+                      </div>
+                      <div className="text-[9.5px] text-[var(--sf-text-muted)] line-clamp-2 leading-tight">{tpl.desc}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Prompt Input Box for Selected Template */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="templateTopicPrompt" className="text-[13px] font-bold text-[var(--sf-text)]">
+                  Topic / Prompt
+                </label>
+                <button
+                  type="button"
+                  onClick={handleTryExample}
+                  className="text-[12px] font-semibold text-[var(--sf-accent-text)] hover:opacity-80 transition-opacity cursor-pointer"
+                >
+                  Try example
+                </button>
+              </div>
+              <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
+                <textarea
+                  id="templateTopicPrompt"
+                  rows={3}
+                  maxLength={500}
+                  value={prompt}
+                  onChange={(e) => onPromptChange(e.target.value)}
+                  placeholder={
+                    presentationType === 'case'
+                      ? 'Describe your UX project, research insights, problem, and solution...'
+                      : presentationType === 'client'
+                      ? 'Describe the sprint work, deliverables, metrics, and milestones...'
+                      : 'Describe your startup, product value proposition, target market...'
+                  }
+                  className="w-full resize-none bg-transparent px-3.5 pt-3 pb-6 text-[13px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
+                />
+                <span className="absolute right-3 bottom-2 text-[11px] font-medium text-[var(--sf-text-faint)]">
+                  {prompt.length} / 500
+                </span>
+              </div>
             </div>
           </div>
         )}
@@ -682,13 +799,13 @@ export default function CreateTab({
         <div>
           <div className="flex items-center justify-between mb-2">
             <span className="text-[13px] font-bold text-[var(--sf-text)]">Theme</span>
-            <button
+            {/* <button
               type="button"
               onClick={() => onThemeChange(theme === 'dark' ? 'auto' : 'dark')}
               className="text-[12px] font-semibold text-[var(--sf-accent-text)] hover:opacity-80 transition-opacity cursor-pointer"
             >
               View all
-            </button>
+            </button> */}
           </div>
           <div className="grid grid-cols-4 gap-2">
             {[
@@ -729,117 +846,6 @@ export default function CreateTab({
           </div>
         </div>
 
-        {/* Advanced Options Accordion */}
-        <div
-          className={`rounded-2xl border bg-[var(--sf-surface)] overflow-hidden transition-all duration-150 ${
-            advancedOpen
-              ? 'border-[var(--sf-accent)] ring-2 ring-[#8B5CF6]/15'
-              : 'border-[var(--sf-border)] hover:border-[var(--sf-border-hover)]'
-          }`}
-        >
-          <button
-            type="button"
-            aria-expanded={advancedOpen}
-            onClick={() => setAdvancedOpen((prev) => !prev)}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-              advancedOpen ? 'bg-[var(--sf-surface-active)]' : 'hover:bg-[var(--sf-surface-hover)]'
-            }`}
-          >
-            <span className="flex items-center gap-2 text-[13px] font-bold text-[var(--sf-text)]">
-              <SlidersIcon
-                className={`w-4 h-4 transition-colors ${
-                  advancedOpen ? 'text-[var(--sf-accent-text)]' : 'text-[var(--sf-text-muted)]'
-                }`}
-              />
-              <span>Advanced Options</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] text-[var(--sf-accent-text)] text-[10px] font-bold leading-none">
-                {[addHeaders, addPageNumbers, useFrameNames].filter(Boolean).length} on
-              </span>
-            </span>
-            <ChevronDownIcon
-              className={`w-4 h-4 transition-transform duration-200 ${
-                advancedOpen ? 'rotate-180 text-[var(--sf-accent-text)]' : 'text-[var(--sf-text-faint)]'
-              }`}
-            />
-          </button>
-
-          {advancedOpen && (
-            <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--sf-border-subtle)] space-y-3 dropdown-pop-down">
-              <div>
-                <span className="block text-[10.5px] font-bold uppercase tracking-[0.06em] text-[var(--sf-text-faint)] mb-1.5">
-                  Presentation Type
-                </span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    { id: 'pitch', label: 'Product Pitch' },
-                    { id: 'case', label: 'Case Study' },
-                    { id: 'client', label: 'Client Review' },
-                    { id: 'custom', label: 'Custom' },
-                  ].map((type) => (
-                    <button
-                      key={type.id}
-                      type="button"
-                      onClick={() => onPresentationTypeChange(type.id)}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold border transition-all cursor-pointer ${
-                        presentationType === type.id
-                          ? 'bg-[var(--sf-surface-active)] border-[var(--sf-accent)] text-[var(--sf-accent-text)]'
-                          : 'bg-[var(--sf-surface-2)] border-[var(--sf-border)] text-[var(--sf-text-2)] hover:border-[var(--sf-border-hover)]'
-                      }`}
-                    >
-                      {type.label}
-                    </button>
-                  ))}
-                </div>
-                {presentationType === 'custom' && (
-                  <input
-                    type="text"
-                    value={customType}
-                    onChange={(e) => onCustomTypeChange(e.target.value)}
-                    placeholder="e.g., Design System Kickoff"
-                    className="mt-2 w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface-2)] px-3 py-2 text-[12px] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:ring-2 focus:ring-[#8B5CF6]/20 focus:outline-none"
-                  />
-                )}
-              </div>
-
-              <div className="space-y-2.5 pt-2 border-t border-[var(--sf-border-subtle)]">
-                {[
-                  { label: 'Add Section Headers', checked: addHeaders, onChange: setAddHeaders },
-                  { label: 'Add Page Numbers', checked: addPageNumbers, onChange: setAddPageNumbers },
-                  {
-                    label: 'Use Frame Names as Titles',
-                    checked: useFrameNames,
-                    onChange: setUseFrameNames,
-                  },
-                ].map((opt) => (
-                  <div
-                    key={opt.label}
-                    className="flex items-center justify-between text-[12px] font-semibold text-[var(--sf-text-2)]"
-                  >
-                    <span>{opt.label}</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={opt.checked}
-                      onClick={() => opt.onChange(!opt.checked)}
-                      className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer ${
-                        opt.checked
-                          ? 'bg-[var(--sf-accent)]'
-                          : 'bg-[var(--sf-switch-off)]'
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
-                          opt.checked ? 'translate-x-4' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
         {/* New in v2.0 Feature Box */}
         <div
           style={{
@@ -878,25 +884,14 @@ export default function CreateTab({
               },
             ].map((feat) => {
               const Icon = feat.icon;
-              const enabled = v2Features[feat.key];
               return (
-                <button
+                <div
                   key={feat.key}
-                  type="button"
-                  onClick={() => onToggleV2Feature(feat.key)}
-                  style={
-                    enabled
-                      ? {
-                          backgroundColor: 'var(--sf-feature-card)',
-                          borderColor: 'var(--sf-feature-card-border)',
-                        }
-                      : undefined
-                  }
-                  className={`flex flex-col items-center text-center px-2 py-2.5 rounded-xl border transition-all cursor-pointer ${
-                    enabled
-                      ? 'shadow-[0_2px_10px_rgba(124,58,237,0.12)]'
-                      : 'bg-[var(--sf-surface-2)]/70 border-[var(--sf-border)] opacity-55'
-                  }`}
+                  style={{
+                    backgroundColor: 'var(--sf-feature-card)',
+                    borderColor: 'var(--sf-feature-card-border)',
+                  }}
+                  className="flex flex-col items-center text-center px-2 py-2.5 rounded-xl border shadow-[0_2px_10px_rgba(124,58,237,0.12)] select-none"
                 >
                   <Icon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
                   <span className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">
@@ -905,7 +900,7 @@ export default function CreateTab({
                   <span className="text-[10px] text-[var(--sf-text-muted)] leading-tight mt-0.5">
                     {feat.desc}
                   </span>
-                </button>
+                </div>
               );
             })}
           </div>

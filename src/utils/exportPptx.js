@@ -12,6 +12,8 @@ import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from './imageDeg
 const THEME_COLORS = {
   dark: {
     background: '130E2E',
+    card: '1E1746',
+    cardBorder: '3D2E7C',
     title: 'FFFFFF',
     subtitle: 'DDD6FE',
     body: 'C4B5FD',
@@ -19,6 +21,8 @@ const THEME_COLORS = {
   },
   light: {
     background: 'F5F3FF',
+    card: 'FFFFFF',
+    cardBorder: 'DDD6FE',
     title: '111827',
     subtitle: '4B5563',
     body: '374151',
@@ -26,6 +30,8 @@ const THEME_COLORS = {
   },
   minimal: {
     background: 'FAF8F5',
+    card: 'FFFFFF',
+    cardBorder: 'E7E5E4',
     title: '1C1917',
     subtitle: '44403C',
     body: '78716C',
@@ -33,6 +39,8 @@ const THEME_COLORS = {
   },
   auto: {
     background: '130E2E',
+    card: '1E1746',
+    cardBorder: '3D2E7C',
     title: 'FFFFFF',
     subtitle: 'DDD6FE',
     body: 'C4B5FD',
@@ -43,16 +51,19 @@ const THEME_COLORS = {
 /**
  * Map a SlideFlow layout tag to a pptx layout descriptor.
  * @param {string} layout
- * @returns {'title-only' | 'title-content' | 'two-column' | 'image-right' | 'image-left'}
+ * @returns {'title-only' | 'title-content' | 'two-column' | 'three-column' | 'process' | 'quote' | 'image-right' | 'image-left'}
  */
 function mapLayout(layout) {
   if (!layout) return 'title-content';
   const l = layout.toLowerCase();
   if (l === 'title-only' || l === 'cover') return 'title-only';
+  if (l === 'process' || l === 'steps' || l === 'timeline' || l === 'roadmap') return 'process';
+  if (l === 'three-column') return 'three-column';
+  if (l === 'quote') return 'quote';
   if (l === 'two-column' || l === 'metrics-grid' || l === 'comparison') return 'two-column';
   if (l === 'image-right' || l === 'title-image') return 'image-right';
   if (l === 'image-left') return 'image-left';
-  return 'title-content'; // list, process, default
+  return 'title-content'; // list, default
 }
 
 /**
@@ -110,13 +121,18 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
     // Fetch image if present; with strict 3.5s timeout
     if (hasVisualIntent) {
       const activeUrl = slide.customImageUrl || slide.imageUrl;
-      try {
-        const bytes = await fetchProxyImageBytes(activeUrl, 3500);
-        if (bytes) {
-          imageBase64Data = `data:image/png;base64,${uint8ToBase64(bytes)}`;
+      if (activeUrl && activeUrl.startsWith('data:')) {
+        // Direct in-memory base64 data URI: zero network latency, no proxy bottleneck
+        imageBase64Data = activeUrl;
+      } else if (activeUrl) {
+        try {
+          const bytes = await fetchProxyImageBytes(activeUrl, 3500);
+          if (bytes) {
+            imageBase64Data = `data:image/png;base64,${uint8ToBase64(bytes)}`;
+          }
+        } catch (err) {
+          console.warn(`[PPTX] Image fetch failed for slide "${slide.title}":`, err.message);
         }
-      } catch (err) {
-        console.warn(`[PPTX] Image fetch failed for slide "${slide.title}":`, err.message);
       }
 
       // If image failed or timed out: degrade layout automatically!
@@ -245,6 +261,162 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           w: 6.8,
           h: 4.2,
           valign: 'top',
+        });
+      }
+    }
+    // ── Layout: process (Milestone Cards / Roadmap) ──────────────
+    else if (layout === 'process') {
+      pSlide.addText(title, {
+        x: 0.6,
+        y: 0.6,
+        w: 12.13,
+        h: 1.0,
+        fontSize: 28,
+        bold: true,
+        color: colors.title,
+        fontFace: 'Calibri',
+      });
+      if (subtitle) {
+        pSlide.addText(subtitle, {
+          x: 0.6,
+          y: 1.6,
+          w: 12.13,
+          h: 0.6,
+          fontSize: 15,
+          color: colors.subtitle,
+          fontFace: 'Calibri',
+        });
+      }
+      const steps = bullets.length ? bullets.slice(0, 3) : ['Phase 1', 'Phase 2', 'Phase 3'];
+      const cardW = 3.8;
+      const cardH = 4.6;
+      const startX = 0.6;
+      const gap = 0.36;
+
+      steps.forEach((stepText, idx) => {
+        const cardX = startX + idx * (cardW + gap);
+        // Step card frame
+        pSlide.addShape(pptx.ShapeType.roundRect, {
+          x: cardX,
+          y: 2.3,
+          w: cardW,
+          h: cardH,
+          fill: { color: colors.card },
+          line: { color: colors.cardBorder, width: 1.5 },
+          rectRadius: 0.1,
+        });
+
+        // Step number badge (01, 02, 03)
+        pSlide.addText(`0${idx + 1}`, {
+          x: cardX + 0.3,
+          y: 2.5,
+          w: 3.2,
+          h: 0.7,
+          fontSize: 24,
+          bold: true,
+          color: colors.accent,
+          fontFace: 'Calibri',
+        });
+
+        // Step description content
+        pSlide.addText(stepText, {
+          x: cardX + 0.3,
+          y: 3.3,
+          w: 3.2,
+          h: 3.3,
+          fontSize: 13.5,
+          color: colors.body,
+          fontFace: 'Calibri',
+          valign: 'top',
+        });
+      });
+    }
+    // ── Layout: three-column (3 Feature / Stat Cards) ────────────
+    else if (layout === 'three-column') {
+      pSlide.addText(title, {
+        x: 0.6,
+        y: 0.6,
+        w: 12.13,
+        h: 1.0,
+        fontSize: 28,
+        bold: true,
+        color: colors.title,
+        fontFace: 'Calibri',
+      });
+      if (subtitle) {
+        pSlide.addText(subtitle, {
+          x: 0.6,
+          y: 1.6,
+          w: 12.13,
+          h: 0.6,
+          fontSize: 15,
+          color: colors.subtitle,
+          fontFace: 'Calibri',
+        });
+      }
+      const colItems = bullets.length ? bullets.slice(0, 3) : ['Point 1', 'Point 2', 'Point 3'];
+      const cardW = 3.8;
+      const cardH = 4.6;
+      const startX = 0.6;
+      const gap = 0.36;
+
+      colItems.forEach((colText, idx) => {
+        const cardX = startX + idx * (cardW + gap);
+        pSlide.addShape(pptx.ShapeType.roundRect, {
+          x: cardX,
+          y: 2.3,
+          w: cardW,
+          h: cardH,
+          fill: { color: colors.card },
+          line: { color: colors.cardBorder, width: 1.5 },
+          rectRadius: 0.1,
+        });
+
+        pSlide.addText(colText, {
+          x: cardX + 0.3,
+          y: 2.6,
+          w: 3.2,
+          h: 4.0,
+          fontSize: 13.5,
+          color: colors.body,
+          fontFace: 'Calibri',
+          valign: 'top',
+        });
+      });
+    }
+    // ── Layout: quote (Executive Quote / Highlight) ──────────────
+    else if (layout === 'quote') {
+      pSlide.addText('“', {
+        x: 1.0,
+        y: 1.2,
+        w: 11.33,
+        h: 1.2,
+        fontSize: 72,
+        bold: true,
+        color: colors.accent,
+        fontFace: 'Georgia',
+      });
+      pSlide.addText(title, {
+        x: 1.2,
+        y: 2.2,
+        w: 10.93,
+        h: 2.8,
+        fontSize: 30,
+        italic: true,
+        color: colors.title,
+        fontFace: 'Calibri',
+        valign: 'middle',
+      });
+      if (subtitle) {
+        pSlide.addText(`— ${subtitle}`, {
+          x: 1.2,
+          y: 5.2,
+          w: 10.93,
+          h: 0.8,
+          fontSize: 16,
+          bold: true,
+          color: colors.accent,
+          fontFace: 'Calibri',
         });
       }
     }

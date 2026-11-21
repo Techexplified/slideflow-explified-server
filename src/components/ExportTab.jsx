@@ -47,6 +47,7 @@ export default function ExportTab({
   uiMode,
   slides,
   theme,
+  slideLayout = 'auto',
   presentationType,
   selectedExport,
   onSelectExport,
@@ -90,6 +91,13 @@ export default function ExportTab({
           })
         );
 
+        const mappedLayout =
+          slideLayout === 'Two Screens'
+            ? 'two'
+            : slideLayout === 'Grid (4)'
+            ? 'grid'
+            : 'single';
+
         parent.postMessage(
           {
             pluginMessage: {
@@ -97,6 +105,7 @@ export default function ExportTab({
               slides: processedSlides,
               theme,
               presentationType,
+              layout: mappedLayout,
             },
           },
           '*'

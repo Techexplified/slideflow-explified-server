@@ -114,7 +114,12 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         };
       });
 
-      const activeLayout = msg.layout || 'single';
+      let activeLayout = 'single';
+      if (msg.layout) {
+        const l = msg.layout.toLowerCase();
+        if (l === 'two' || l === 'two screens' || l === 'two-screens') activeLayout = 'two';
+        else if (l === 'grid' || l.includes('grid')) activeLayout = 'grid';
+      }
       const addSectionHeaders = msg.addSectionHeaders !== false;
       const addPageNumbers = msg.addPageNumbers !== false;
 
@@ -288,7 +293,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         y: number,
         w: number,
         h: number,
-        themeColors: ThemeColors
+        themeColors: ThemeColors,
+        slideLayout?: string
       ) {
         // Determine typography and padding dynamically based on height (Grid layout vs other layouts)
         const isGridCard = h < 600;
@@ -380,8 +386,6 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           descNode.fills = [{ type: 'SOLID', color: themeColors.descColor }];
           descNode.layoutGrow = 1;
           descNode.textAutoResize = "HEIGHT";
-          bodyRow.appendChild(descNode);
-
           // Image rectangle
           const availableWidth = w - padding * 2;
           const gap = isGridCard ? 20 : (isTwoCard ? 28 : 36);
@@ -394,7 +398,13 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           imgNode.layoutAlign = "STRETCH";
           imgNode.cornerRadius = 16;
           
-          bodyRow.appendChild(imgNode);
+          if (slideLayout === 'image-left') {
+            bodyRow.appendChild(imgNode);
+            bodyRow.appendChild(descNode);
+          } else {
+            bodyRow.appendChild(descNode);
+            bodyRow.appendChild(imgNode);
+          }
           renderImage(imgNode, imageBytes);
         } else {
           // No image: full-width description directly under title
@@ -547,7 +557,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
               screen.tag || "Screen",
               screen.imageBytes,
               0, 0, 1920, 1080,
-              themeColors
+              themeColors,
+              screen.layout
             );
           }
         }

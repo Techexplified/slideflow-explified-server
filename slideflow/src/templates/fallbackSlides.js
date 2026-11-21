@@ -7,6 +7,7 @@ export function generateFallbackSlides({
   presentationType = 'pitch',
   totalSlides = 6,
   theme = 'auto',
+  layout = 'auto',
   frames = [],
   useFrameNames = false,
 }) {
@@ -123,16 +124,19 @@ export function generateFallbackSlides({
       slideTitle = `${proto.title} (Part ${Math.floor(i / prototypes.length) + 1})`;
     }
 
+    const slideLayout = layout && layout !== 'auto' && layout !== 'modern' ? layout : proto.layout;
+    const isTextColumn = slideLayout === 'two-column' || slideLayout === 'three-column';
+
     slides.push({
       id: i + 2,
       tag: proto.tag,
       title: slideTitle,
       subtitle: proto.subtitle,
       description: proto.description,
-      layout: proto.layout,
+      layout: slideLayout,
       visual: proto.visual,
       points: proto.points,
-      imagePrompt: proto.imagePrompt,
+      imagePrompt: isTextColumn ? '' : proto.imagePrompt,
     });
   }
 

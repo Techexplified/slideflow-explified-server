@@ -9,3 +9,6 @@ code.js
 
 .env
 *.env
+~$*
+*.pptx
+*.webp
