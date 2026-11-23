@@ -14,21 +14,30 @@ import { formatLayoutMenuForPrompt, getLayout, getTemplate } from './templateRes
 
 export const PlannedSlideSchema = z.object({
   slideIndex: z.union([z.number(), z.string()]).transform(v => typeof v === 'number' ? v : parseInt(v, 10) || 1).optional().default(1),
-  layoutId: z.string(),
-  title: z.string(),
-  purpose: z.string(),
-  visualType: z.enum(['none', 'image', 'chart', 'diagram']),
+  layoutId: z.string().optional().default('cover-title'),
+  title: z.string().optional().default('Overview'),
+  purpose: z.string().optional().default('Presentation narrative component and strategic insight'),
+  visualType: z.union([
+    z.enum(['none', 'image', 'chart', 'diagram']),
+    z.string().transform(v => {
+      const s = String(v).toLowerCase();
+      if (s.includes('img') || s.includes('photo') || s.includes('pic')) return 'image';
+      if (s.includes('chart') || s.includes('graph') || s.includes('bar') || s.includes('pie') || s.includes('metric')) return 'chart';
+      if (s.includes('diag') || s.includes('map') || s.includes('flow') || s.includes('tree') || s.includes('timeline')) return 'diagram';
+      return 'none';
+    })
+  ]).optional().default('none'),
   guidance: z.string().optional().default(''),
 });
 
 export const PresentationPlanSchema = z.object({
-  deckTitle: z.string(),
+  deckTitle: z.string().optional().default('Presentation Plan'),
   deckSubtitle: z.string().optional().default(''),
   targetAudience: z.string().optional().default('General Professional'),
   tone: z.string().optional().default('Professional, concise, engaging'),
-  slideCount: z.number(),
+  slideCount: z.union([z.number(), z.string()]).transform(v => typeof v === 'number' ? v : parseInt(v, 10) || 4).optional().default(4),
   templateId: z.string().optional().default('pitch'),
-  plan: z.array(PlannedSlideSchema),
+  plan: z.array(PlannedSlideSchema).optional().default([]),
 });
 
 /**
@@ -153,7 +162,23 @@ ${layoutMenu}
    - "diagram": structural diagrams (roadmap, swot, timelines).
 5. Ground all slide titles and purposes directly in the user's specific subject matter.
 
-Return a valid JSON object matching the PresentationPlan schema.`;
+Return a valid JSON object matching this structure:
+{
+  "deckTitle": "${topic.substring(0, 40)}",
+  "deckSubtitle": "Strategic Overview & Delivery Trajectory",
+  "targetAudience": "Decision Makers",
+  "tone": "Professional & Crisp",
+  "slideCount": ${count},
+  "plan": [
+    {
+      "slideIndex": 1,
+      "layoutId": "cover-title",
+      "title": "${topic.substring(0, 30)}",
+      "purpose": "Deck Opener and Title",
+      "visualType": "none"
+    }
+  ]
+}`;
 
   const userPrompt = `[TOPIC]: "${topic}"
 [TEMPLATE]: "${tpl.templateName || effectiveTemplateId}" (ID: ${effectiveTemplateId})
@@ -180,11 +205,28 @@ Plan the complete ${count}-slide presentation now.`;
       fallback
     );
 
-    if (!result || !Array.isArray(result.plan) || result.plan.length !== count) {
-      console.warn(`[PresentationPlanner] LLM returned plan with ${result?.plan?.length} slides instead of ${count}. Using template fallback.`);
+    if (!result || !Array.isArray(result.plan) || result.plan.length === 0) {
+      console.warn(`[PresentationPlanner] LLM returned invalid or empty plan. Using template fallback.`);
       return fallback;
     }
 
+    // Ensure exact requested slide count by slicing or padding with fallback
+    if (result.plan.length > count) {
+      result.plan = result.plan.slice(0, count);
+    } else if (result.plan.length < count) {
+      for (let i = result.plan.length; i < count; i++) {
+        result.plan.push(fallback.plan[i] || {
+          slideIndex: i + 1,
+          layoutId: i === count - 1 ? 'closing-thanks' : 'problem-statement',
+          title: `${topic} - Part ${i + 1}`,
+          purpose: 'Detailed strategic overview and execution milestone',
+          visualType: 'none',
+        });
+      }
+    }
+
+    result.slideCount = count;
+    result.deckTitle = result.deckTitle || topic;
     result.templateId = effectiveTemplateId;
 
     // Sanitize layout IDs and visual types against template capabilities

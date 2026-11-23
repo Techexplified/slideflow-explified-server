@@ -167,6 +167,68 @@ function normalizeOutputData(parsed) {
     data = data.result;
   } else if (data.data && typeof data.data === "object" && !Array.isArray(data.data)) {
     data = data.data;
+  } else if (data.presentationPlan && typeof data.presentationPlan === "object" && !Array.isArray(data.presentationPlan)) {
+    data = data.presentationPlan;
+  } else if (data.presentation && typeof data.presentation === "object" && !Array.isArray(data.presentation)) {
+    data = data.presentation;
+  } else if (data.response && typeof data.response === "object" && !Array.isArray(data.response)) {
+    data = data.response;
+  }
+
+  // Plan / slides list normalization
+  if (!Array.isArray(data.plan) && Array.isArray(data.slides)) {
+    data.plan = data.slides;
+  } else if (!Array.isArray(data.slides) && Array.isArray(data.plan)) {
+    data.slides = data.plan;
+  }
+
+  // Title normalization
+  if (!data.deckTitle && (data.title || data.presentationTitle || data.deck_title || data.name)) {
+    data.deckTitle = data.title || data.presentationTitle || data.deck_title || data.name;
+  }
+
+  // Slide count normalization
+  if (data.slideCount === undefined || data.slideCount === null) {
+    if (data.totalSlides !== undefined) data.slideCount = data.totalSlides;
+    else if (data.total_slides !== undefined) data.slideCount = data.total_slides;
+    else if (Array.isArray(data.plan)) data.slideCount = data.plan.length;
+    else if (Array.isArray(data.slides)) data.slideCount = data.slides.length;
+  }
+
+  // Plan items normalization (purpose, visualType, layoutId)
+  if (Array.isArray(data.plan)) {
+    data.plan = data.plan.map((item, idx) => {
+      if (!item || typeof item !== "object") return item;
+      const purpose =
+        item.purpose ||
+        item.description ||
+        item.objective ||
+        item.goal ||
+        item.summary ||
+        item.guidance ||
+        `Slide ${idx + 1} overview`;
+
+      let visualType = (item.visualType || item.visual_type || item.visual || "none").toString().toLowerCase().trim();
+      if (visualType.includes("img") || visualType.includes("photo") || visualType.includes("pic")) {
+        visualType = "image";
+      } else if (visualType.includes("chart") || visualType.includes("graph") || visualType.includes("bar") || visualType.includes("pie") || visualType.includes("metric")) {
+        visualType = "chart";
+      } else if (visualType.includes("diag") || visualType.includes("map") || visualType.includes("flow") || visualType.includes("tree") || visualType.includes("timeline")) {
+        visualType = "diagram";
+      } else if (!["none", "image", "chart", "diagram"].includes(visualType)) {
+        visualType = "none";
+      }
+
+      return {
+        ...item,
+        slideIndex: item.slideIndex || item.slide_index || idx + 1,
+        layoutId: item.layoutId || item.layout_id || item.layout || (idx === 0 ? "cover-title" : "title-image"),
+        title: item.title || `Slide ${idx + 1}`,
+        purpose,
+        visualType,
+        guidance: item.guidance || purpose,
+      };
+    });
   }
 
   return data;
