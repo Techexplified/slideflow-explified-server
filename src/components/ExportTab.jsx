@@ -10,6 +10,8 @@ import {
   SparklesIcon,
 } from './Icons';
 import { downloadAsPptx } from '../utils/exportPptx';
+import { downloadAsPdf } from '../utils/exportPdf';
+import { downloadAsPng } from '../utils/exportPng';
 import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from '../utils/imageDegradation';
 
 const EXPORT_OPTIONS = [
@@ -122,8 +124,21 @@ export default function ExportTab({
         return;
       }
 
-      // PDF and PNG are coming soon
-      throw new Error(`${selectedExport.toUpperCase()} export coming soon! Use PPTX for now.`);
+      if (selectedExport === 'pdf') {
+        await downloadAsPdf(slides, theme || 'dark', presentationType || 'pitch');
+        setExportState('done');
+        setTimeout(() => setExportState('idle'), 2500);
+        return;
+      }
+
+      if (selectedExport === 'png') {
+        await downloadAsPng(slides, theme || 'dark');
+        setExportState('done');
+        setTimeout(() => setExportState('idle'), 2500);
+        return;
+      }
+
+      throw new Error(`Unsupported export format: ${selectedExport}`);
     } catch (err) {
       setExportError(err.message || 'Export failed. Please try again.');
       setExportState('error');

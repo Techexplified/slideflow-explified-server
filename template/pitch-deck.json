@@ -1,0 +1,1664 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "templateId": "freesia-pitch-deck",
+  "templateName": "Freesia Startup Pitch Deck",
+  "sourceFile": "Pitch Deck_2.pptx",
+  "description": "High-impact startup and investor pitch deck template built with bold organic wave accents, patterned overlays, product device mockups, SWOT and competitor matrices, pricing tiers, pie and column charts, team/testimonial portraits, and a clean closing slide.",
+  "category": "startup-pitch-deck",
+  "supportedThemes": ["magenta-navy-light", "amber-navy-light"],
+  "excludedMetaSlides": [],
+  "supportedSlideLayouts": [
+    "cover-title",
+    "table-of-contents",
+    "section-divider",
+    "introduction-split",
+    "company-overview",
+    "team-showcase",
+    "problem-statement",
+    "competitive-advantage",
+    "solution-statement",
+    "quote-highlight",
+    "swot-analysis",
+    "product-overview",
+    "pricing-plans",
+    "product-demo-interface",
+    "ui-ux-close-view",
+    "investment-pie-chart",
+    "traction-metrics",
+    "case-study-pillars",
+    "customer-reviews",
+    "awards-recognition",
+    "big-number-highlight",
+    "competitors-matrix",
+    "business-model",
+    "timing-roadmap",
+    "expected-growth",
+    "closing-thanks"
+  ],
+  "contentGuidelines": {
+    "titleLength": "1 to 4 words (max 36 characters); bold uppercase display headers on interior slides, title case on cover and closing slides.",
+    "descriptionLength": "Single-narrative split slides support 180–240 characters; multi-card layouts (SWOT, Case Study, Business Model, Traction) must stay between 60 and 95 characters per card.",
+    "maxBulletPoints": 3,
+    "cardLimits": {
+      "splitNarrativeMaxChars": 240,
+      "comparisonCardMaxChars": 100,
+      "swotCardMaxChars": 95,
+      "pricingFeatureMaxChars": 38,
+      "teamBioMaxChars": 65,
+      "reviewQuoteMaxChars": 105,
+      "businessModelCardMaxChars": 85,
+      "timingStepMaxChars": 60
+    },
+    "imageRequirements": "Supports landscape 3:2/16:9 editorial photos (intro, company, problem, solution, competitive advantage, product overview), 1:1 square headshots (team showcase and customer reviews), and UI screenshots inside desktop/tablet/mobile device frames (product demo, UI/UX close view).",
+    "chartAndDiagramRequirements": "Supports 3-slice pie charts (Investment), 5-bar vertical column charts (Expected Growth), 4-quadrant SWOT diagrams, 4-column x 3-row competitor comparison matrices, and 5-step timing roadmaps.",
+    "contentDensity": "Low-to-medium, investor-scannable density with strong visual contrast and generous organic decorative framing.",
+    "writingStyle": "Persuasive, sharp, investor-grade pitch copy. Lead with market urgency, differentiation, and quantified traction.",
+    "overflowPrevention": "Never write long paragraphs inside the 6-item Business Model grid, 5-step Timing layout, 3-tier Pricing cards, or 4-pillar Case Study grid.",
+    "visualBalance": "Weave visual breaks ('quote-highlight', 'big-number-highlight', 'product-demo-interface') between analytical slides ('swot-analysis', 'competitors-matrix', 'expected-growth')."
+  },
+  "layouts": [
+    {
+      "layoutId": "cover-title",
+      "layoutName": "Cover Title Slide",
+      "sourceSlideIndex": 1,
+      "purpose": "Introduce the startup or product pitch with bold brand presence.",
+      "description": "Asymmetric title slide framed by organic wave shapes and striped/dotted pattern overlays.",
+      "recommendedUseCases": [
+        "Investor pitch deck opener",
+        "Product launch keynote cover"
+      ],
+      "requiredFields": ["title"],
+      "optionalFields": ["subtitle"],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["organic fluid wave shapes", "diagonal stripe pattern", "halftone dot pattern"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Startup or pitch deck title.",
+          "required": true,
+          "maxLength": 36,
+          "contentGuidelines": "2–4 bold words designed to wrap cleanly across 1–2 lines."
+        },
+        "subtitle": {
+          "fieldName": "subtitle",
+          "fieldType": "text",
+          "description": "One-line tagline or pitch framing subtitle.",
+          "required": false,
+          "maxLength": 65,
+          "contentGuidelines": "Concise value proposition or fundraising round label."
+        }
+      }
+    },
+    {
+      "layoutId": "table-of-contents",
+      "layoutName": "Table of Contents (4 Numbered Pillars)",
+      "sourceSlideIndex": 2,
+      "purpose": "Outline the four narrative acts of the pitch deck.",
+      "description": "Horizontal 4-column agenda featuring circular numbered badges (01–04), uppercase titles, and brief topic summaries.",
+      "recommendedUseCases": [
+        "Pitch narrative overview (Problem, Product, Market, Business)"
+      ],
+      "requiredFields": ["title", "sections"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["solid theme background", "4 circular number badges", "corner stripe & dot accents"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Agenda header.",
+          "required": true,
+          "maxLength": 24
+        },
+        "sections": {
+          "fieldName": "sections",
+          "fieldType": "array",
+          "description": "Exactly four pitch sections.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 4,
+          "itemSchema": {
+            "number": {
+              "fieldName": "number",
+              "fieldType": "text",
+              "description": "Two-digit index ('01'–'04').",
+              "required": true,
+              "maxLength": 2
+            },
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "One-word uppercase section title.",
+              "required": true,
+              "maxLength": 16
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Short topic preview.",
+              "required": true,
+              "maxLength": 55
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "section-divider",
+      "layoutName": "Numbered Section Divider",
+      "sourceSlideIndex": 3,
+      "purpose": "Transition cleanly between the major pitch sections.",
+      "description": "Centered section header displaying a large two-digit numeral, uppercase title, and optional one-line subtitle.",
+      "recommendedUseCases": [
+        "Chapter breaks before Problem, Product, Market, and Business sections"
+      ],
+      "requiredFields": ["sectionNumber", "title"],
+      "optionalFields": ["subtitle"],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["corner organic wave with stripes"]
+      },
+      "contentStructure": {
+        "sectionNumber": {
+          "fieldName": "sectionNumber",
+          "fieldType": "text",
+          "description": "Two-digit numeral ('01'–'04').",
+          "required": true,
+          "maxLength": 2
+        },
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Uppercase section name.",
+          "required": true,
+          "maxLength": 28
+        },
+        "subtitle": {
+          "fieldName": "subtitle",
+          "fieldType": "text",
+          "description": "Optional one-sentence transition cue.",
+          "required": false,
+          "maxLength": 65
+        }
+      }
+    },
+    {
+      "layoutId": "introduction-split",
+      "layoutName": "Introduction Split with Photo",
+      "sourceSlideIndex": 4,
+      "purpose": "Introduce the startup mission or context alongside a feature photograph.",
+      "description": "Split composition pairing an uppercase title and concise narrative paragraph with a landscape photo and stripe/dot vector accents.",
+      "recommendedUseCases": [
+        "Company introduction",
+        "Industry context opener"
+      ],
+      "requiredFields": ["title", "body", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "split-panel",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["diagonal stripe mask", "halftone dot arc"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Uppercase slide heading.",
+          "required": true,
+          "maxLength": 24
+        },
+        "body": {
+          "fieldName": "body",
+          "fieldType": "text",
+          "description": "Opening narrative paragraph.",
+          "required": true,
+          "maxLength": 240
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Landscape editorial photo.",
+          "required": true,
+          "supportedVisualTypes": ["image"]
+        }
+      }
+    },
+    {
+      "layoutId": "company-overview",
+      "layoutName": "Company Overview Split",
+      "sourceSlideIndex": 5,
+      "purpose": "Present company identity, mission, and vision with high-contrast framing.",
+      "description": "Narrative block paired with a wide architectural/brand photo and curved striped overlay.",
+      "recommendedUseCases": [
+        "Our Company / About Us slide",
+        "Vision and mission statement"
+      ],
+      "requiredFields": ["title", "body", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "split-panel",
+        "imageAspectRatio": "16:9",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["curved stripe pattern overlay"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Uppercase heading (e.g., 'OUR COMPANY').",
+          "required": true,
+          "maxLength": 24
+        },
+        "body": {
+          "fieldName": "body",
+          "fieldType": "text",
+          "description": "Concise company overview paragraph.",
+          "required": true,
+          "maxLength": 240
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Wide landscape brand or architectural photo.",
+          "required": true,
+          "supportedVisualTypes": ["image"]
+        }
+      }
+    },
+    {
+      "layoutId": "team-showcase",
+      "layoutName": "Leadership Team Showcase (3 Members)",
+      "sourceSlideIndex": 6,
+      "purpose": "Introduce three core founders or executives.",
+      "description": "Three-column profile grid with 1:1 square portraits, decorative initial monograms, uppercase names, and brief bios.",
+      "recommendedUseCases": [
+        "Founding team introduction",
+        "Key leadership credentials"
+      ],
+      "requiredFields": ["title", "members"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "three-column-portraits",
+        "imageAspectRatio": "1:1",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["single-letter monogram badges"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title (e.g., 'OUR TEAM').",
+          "required": true,
+          "maxLength": 20
+        },
+        "members": {
+          "fieldName": "members",
+          "fieldType": "array",
+          "description": "Three team member profile cards.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "itemSchema": {
+            "initial": {
+              "fieldName": "initial",
+              "fieldType": "text",
+              "description": "Single uppercase first initial for monogram badge.",
+              "required": true,
+              "maxLength": 1
+            },
+            "name": {
+              "fieldName": "name",
+              "fieldType": "text",
+              "description": "Full name in uppercase.",
+              "required": true,
+              "maxLength": 26
+            },
+            "bio": {
+              "fieldName": "bio",
+              "fieldType": "text",
+              "description": "Role and concise credential.",
+              "required": true,
+              "maxLength": 65
+            },
+            "photo": {
+              "fieldName": "photo",
+              "fieldType": "image",
+              "description": "1:1 square portrait headshot.",
+              "required": true,
+              "supportedVisualTypes": ["image"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "problem-statement",
+      "layoutName": "Problem Statement with Feature Photo",
+      "sourceSlideIndex": 7,
+      "purpose": "Articulate the core customer pain point with visual context.",
+      "description": "Split slide highlighting the problem statement alongside a landscape editorial image and striped/dotted accents.",
+      "recommendedUseCases": [
+        "Market pain point definition",
+        "Status-quo inefficiency narrative"
+      ],
+      "requiredFields": ["title", "body", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "split-panel",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["corner diagonal stripes", "side halftone dot semicircle"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'PROBLEM').",
+          "required": true,
+          "maxLength": 24
+        },
+        "body": {
+          "fieldName": "body",
+          "fieldType": "text",
+          "description": "Clear articulation of the problem.",
+          "required": true,
+          "maxLength": 230
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Landscape image depicting the problem environment.",
+          "required": true,
+          "supportedVisualTypes": ["image"]
+        }
+      }
+    },
+    {
+      "layoutId": "competitive-advantage",
+      "layoutName": "Competitive Advantage (Two-Image Comparison)",
+      "sourceSlideIndex": 8,
+      "purpose": "Contrast your approach directly against legacy alternatives ('US' vs. 'THEM').",
+      "description": "Two side-by-side comparison columns, each with a bold label, 3:2 landscape image, and concise differentiation text.",
+      "recommendedUseCases": [
+        "Us vs. Them positioning",
+        "Old way vs. New way visual contrast"
+      ],
+      "requiredFields": ["title", "comparisons"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "two-column-side-by-side",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title (e.g., 'COMPETITIVE ADVANTAGE').",
+          "required": true,
+          "maxLength": 28
+        },
+        "comparisons": {
+          "fieldName": "comparisons",
+          "fieldType": "array",
+          "description": "Exactly two contrasting comparison blocks (e.g., US vs THEM).",
+          "required": true,
+          "minItems": 2,
+          "maxItems": 2,
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Short uppercase comparison tag (e.g., 'US', 'THEM').",
+              "required": true,
+              "maxLength": 14
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Concise contrast statement.",
+              "required": true,
+              "maxLength": 100
+            },
+            "image": {
+              "fieldName": "image",
+              "fieldType": "image",
+              "description": "Metaphorical or concrete 3:2 comparison photo.",
+              "required": true,
+              "supportedVisualTypes": ["image"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "solution-statement",
+      "layoutName": "Solution Statement with Feature Photo",
+      "sourceSlideIndex": 9,
+      "purpose": "Present the startup's core solution and value proposition.",
+      "description": "Split composition pairing a solution narrative with a 3:2 landscape image and wave/dot pattern overlays.",
+      "recommendedUseCases": [
+        "Core product solution reveal",
+        "Value proposition narrative"
+      ],
+      "requiredFields": ["title", "body", "image"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "split-panel",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["top dot wave", "bottom striped wave"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'SOLUTION').",
+          "required": true,
+          "maxLength": 24
+        },
+        "body": {
+          "fieldName": "body",
+          "fieldType": "text",
+          "description": "Clear explanation of how the solution solves the problem.",
+          "required": true,
+          "maxLength": 230
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "Landscape photo visualizing innovation or solution outcomes.",
+          "required": true,
+          "supportedVisualTypes": ["image"]
+        }
+      }
+    },
+    {
+      "layoutId": "quote-highlight",
+      "layoutName": "Quote Slide",
+      "sourceSlideIndex": 10,
+      "purpose": "Reinforce the pitch thesis with an authoritative industry or customer quote.",
+      "description": "Centered display quotation with uppercase attribution.",
+      "recommendedUseCases": [
+        "Industry validation quote",
+        "Founder vision statement"
+      ],
+      "requiredFields": ["quote", "author"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["bold display quotation styling"]
+      },
+      "contentStructure": {
+        "quote": {
+          "fieldName": "quote",
+          "fieldType": "text",
+          "description": "Quotation text.",
+          "required": true,
+          "maxLength": 130
+        },
+        "author": {
+          "fieldName": "author",
+          "fieldType": "text",
+          "description": "Uppercase attribution name.",
+          "required": true,
+          "maxLength": 36
+        }
+      }
+    },
+    {
+      "layoutId": "swot-analysis",
+      "layoutName": "SWOT Analysis Matrix",
+      "sourceSlideIndex": 11,
+      "purpose": "Evaluate Strengths, Weaknesses, Opportunities, and Threats in a 4-part matrix.",
+      "description": "Four-quadrant layout anchored by oversized 'S', 'W', 'O', 'T' letter badges with concise descriptions.",
+      "recommendedUseCases": [
+        "Strategic SWOT assessment",
+        "Risk and opportunity transparency for investors"
+      ],
+      "requiredFields": ["title", "quadrants"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["diagram"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": ["swot-matrix"],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["large S/W/O/T letter badges"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title (e.g., 'SWOT ANALYSIS').",
+          "required": true,
+          "maxLength": 24
+        },
+        "quadrants": {
+          "fieldName": "quadrants",
+          "fieldType": "array",
+          "description": "Exactly four SWOT items labeled S, W, O, T.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 4,
+          "itemSchema": {
+            "letter": {
+              "fieldName": "letter",
+              "fieldType": "text",
+              "description": "Single SWOT letter ('S', 'W', 'O', or 'T').",
+              "required": true,
+              "maxLength": 1
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Concise point for that SWOT dimension.",
+              "required": true,
+              "maxLength": 95
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "product-overview",
+      "layoutName": "Product Overview (Photo + 3 Numbered Features)",
+      "sourceSlideIndex": 12,
+      "purpose": "Showcase the product in use alongside three numbered core capabilities.",
+      "description": "Landscape product photograph paired with three numbered feature callouts (1, 2, 3).",
+      "recommendedUseCases": [
+        "Core product value pillars",
+        "Top 3 feature highlights"
+      ],
+      "requiredFields": ["title", "image", "features"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "focal-feature-photo",
+        "imageAspectRatio": "3:2",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["numbered badges 1, 2, 3"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title (e.g., 'PRODUCT OVERVIEW').",
+          "required": true,
+          "maxLength": 26
+        },
+        "image": {
+          "fieldName": "image",
+          "fieldType": "image",
+          "description": "3:2 product-in-use photograph.",
+          "required": true,
+          "supportedVisualTypes": ["image"]
+        },
+        "features": {
+          "fieldName": "features",
+          "fieldType": "array",
+          "description": "Three numbered product capabilities.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "itemSchema": {
+            "number": {
+              "fieldName": "number",
+              "fieldType": "number",
+              "description": "Feature index (1–3).",
+              "required": true
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Concise feature value statement.",
+              "required": true,
+              "maxLength": 75
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "pricing-plans",
+      "layoutName": "Three-Tier Pricing Plans",
+      "sourceSlideIndex": 13,
+      "purpose": "Compare three subscription or monetization tiers.",
+      "description": "Three side-by-side pricing cards displaying tier subtitle, plan name, price, and 3 feature lines each.",
+      "recommendedUseCases": [
+        "SaaS pricing tiers (Basic / Pro / Premium)",
+        "Monetization package comparison"
+      ],
+      "requiredFields": ["title", "plans"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["3-column pricing card grid"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'OUR PLANS').",
+          "required": true,
+          "maxLength": 24
+        },
+        "plans": {
+          "fieldName": "plans",
+          "fieldType": "array",
+          "description": "Three pricing tiers.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "itemSchema": {
+            "tierTag": {
+              "fieldName": "tierTag",
+              "fieldType": "text",
+              "description": "Short uppercase audience or tier subtitle.",
+              "required": true,
+              "maxLength": 14
+            },
+            "planName": {
+              "fieldName": "planName",
+              "fieldType": "text",
+              "description": "Plan name (e.g., 'BASIC', 'PRO', 'PREMIUM').",
+              "required": true,
+              "maxLength": 14
+            },
+            "price": {
+              "fieldName": "price",
+              "fieldType": "text",
+              "description": "Formatted price string (e.g., '$30', '$50/mo').",
+              "required": true,
+              "maxLength": 10
+            },
+            "features": {
+              "fieldName": "features",
+              "fieldType": "array",
+              "description": "Three included features per plan.",
+              "required": true,
+              "minItems": 3,
+              "maxItems": 3,
+              "itemSchema": {
+                "text": {
+                  "fieldName": "text",
+                  "fieldType": "text",
+                  "description": "Short feature line.",
+                  "required": true,
+                  "maxLength": 38
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "product-demo-interface",
+      "layoutName": "Product Demo & Multi-Device Mockups",
+      "sourceSlideIndex": 14,
+      "purpose": "Present responsive application interfaces across desktop, tablet, and mobile screens.",
+      "description": "Multi-device mockup slide showcasing product screenshots inside hardware frames with title and optional caption.",
+      "recommendedUseCases": [
+        "Cross-platform software demo",
+        "Web and mobile app interface showcase"
+      ],
+      "requiredFields": ["title", "screenImages"],
+      "optionalFields": ["subtitle", "caption"],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "multi-device-mockup-frames",
+        "imageAspectRatio": "16:9 (desktop) and 9:19 (mobile)",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["device bezel mockups"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide title (e.g., 'PRODUCT DEMO' or 'INTERFACE').",
+          "required": true,
+          "maxLength": 24
+        },
+        "subtitle": {
+          "fieldName": "subtitle",
+          "fieldType": "text",
+          "description": "Optional secondary label.",
+          "required": false,
+          "maxLength": 24
+        },
+        "caption": {
+          "fieldName": "caption",
+          "fieldType": "text",
+          "description": "Optional brief explanation of the interface shown.",
+          "required": false,
+          "maxLength": 110
+        },
+        "screenImages": {
+          "fieldName": "screenImages",
+          "fieldType": "array",
+          "description": "1 to 3 UI screenshots sized for desktop/mobile device frames.",
+          "required": true,
+          "minItems": 1,
+          "maxItems": 3,
+          "supportedVisualTypes": ["image"],
+          "itemSchema": {
+            "image": {
+              "fieldName": "image",
+              "fieldType": "image",
+              "description": "UI screenshot asset.",
+              "required": true,
+              "supportedVisualTypes": ["image"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "ui-ux-close-view",
+      "layoutName": "UI/UX Close View & Feature Callout",
+      "sourceSlideIndex": 15,
+      "purpose": "Zoom into a mobile or vertical user flow with a main explanation and secondary callout.",
+      "description": "Split UI showcase featuring a tall scrollable mobile screen preview, main UX description, and a labeled detail callout.",
+      "recommendedUseCases": [
+        "Mobile onboarding flow spotlight",
+        "Key UX differentiator walkthrough"
+      ],
+      "requiredFields": ["title", "viewLabel", "description", "calloutHeading", "calloutText", "screenImage"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "tall-mobile-preview",
+        "imageAspectRatio": "9:19",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["mobile screen frame"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'UI/UX VIEW').",
+          "required": true,
+          "maxLength": 22
+        },
+        "viewLabel": {
+          "fieldName": "viewLabel",
+          "fieldType": "text",
+          "description": "Secondary tag (e.g., 'CLOSE VIEW').",
+          "required": true,
+          "maxLength": 18
+        },
+        "description": {
+          "fieldName": "description",
+          "fieldType": "text",
+          "description": "Main UX explanation.",
+          "required": true,
+          "maxLength": 170
+        },
+        "calloutHeading": {
+          "fieldName": "calloutHeading",
+          "fieldType": "text",
+          "description": "Secondary highlight heading.",
+          "required": true,
+          "maxLength": 18
+        },
+        "calloutText": {
+          "fieldName": "calloutText",
+          "fieldType": "text",
+          "description": "Short detail caption.",
+          "required": true,
+          "maxLength": 45
+        },
+        "screenImage": {
+          "fieldName": "screenImage",
+          "fieldType": "image",
+          "description": "Vertical mobile UI screen preview.",
+          "required": true,
+          "supportedVisualTypes": ["image"]
+        }
+      }
+    },
+    {
+      "layoutId": "investment-pie-chart",
+      "layoutName": "Investment Allocation Pie Chart",
+      "sourceSlideIndex": 16,
+      "purpose": "Break down use of funds or capital allocation into three proportional buckets.",
+      "description": "3-slice magenta/pink pie chart paired with three labeled percentage callouts and short descriptions.",
+      "recommendedUseCases": [
+        "Use of funds (Engineering, GTM, Operations)",
+        "Budget or revenue share split"
+      ],
+      "requiredFields": ["title", "slices"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["chart"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": ["pie"],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["3-tone magenta pie chart"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'INVESTMENT').",
+          "required": true,
+          "maxLength": 24
+        },
+        "slices": {
+          "fieldName": "slices",
+          "fieldType": "array",
+          "description": "Exactly three pie slices totaling 100%.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "supportedVisualTypes": ["chart"],
+          "contentGuidelines": "Percentages must sum to 100.",
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Uppercase category name.",
+              "required": true,
+              "maxLength": 18
+            },
+            "percentage": {
+              "fieldName": "percentage",
+              "fieldType": "number",
+              "description": "Slice percentage (0–100).",
+              "required": true
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Brief rationale for this allocation.",
+              "required": true,
+              "maxLength": 75
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "traction-metrics",
+      "layoutName": "Traction Metrics & Growth Breakdown",
+      "sourceSlideIndex": 17,
+      "purpose": "Showcase three headline traction metrics paired with corresponding growth percentages.",
+      "description": "Traction dashboard combining 3 large numeric figures with descriptions and 3 percentage indicators.",
+      "recommendedUseCases": [
+        "User acquisition, ARR, and engagement traction",
+        "Three-channel growth breakdown"
+      ],
+      "requiredFields": ["title", "metrics"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["chart"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": ["proportional-percentage-bars"],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["paired numeric and percentage callouts"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'TRACTION').",
+          "required": true,
+          "maxLength": 22
+        },
+        "metrics": {
+          "fieldName": "metrics",
+          "fieldType": "array",
+          "description": "Three traction data points combining volume, percentage share/growth, and context.",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "itemSchema": {
+            "value": {
+              "fieldName": "value",
+              "fieldType": "text",
+              "description": "Large formatted metric (e.g., '60,000').",
+              "required": true,
+              "maxLength": 12
+            },
+            "percentage": {
+              "fieldName": "percentage",
+              "fieldType": "text",
+              "description": "Associated percentage (e.g., '60%').",
+              "required": true,
+              "maxLength": 6
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Short explanation of the traction figure.",
+              "required": true,
+              "maxLength": 80
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "case-study-pillars",
+      "layoutName": "Customer Case Study (4 Numbered Pillars)",
+      "sourceSlideIndex": 18,
+      "purpose": "Tell a concise customer proof story across four structured stages.",
+      "description": "Four numbered blocks (1 Budget, 2 Challenge, 3 Solutions, 4 Results) with uppercase headers and brief descriptions.",
+      "recommendedUseCases": [
+        "Enterprise customer proof point",
+        "Pilot deployment ROI summary"
+      ],
+      "requiredFields": ["title", "pillars"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["numbered badges 1–4"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'CASE STUDY').",
+          "required": true,
+          "maxLength": 24
+        },
+        "pillars": {
+          "fieldName": "pillars",
+          "fieldType": "array",
+          "description": "Four numbered proof blocks.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 4,
+          "itemSchema": {
+            "number": {
+              "fieldName": "number",
+              "fieldType": "number",
+              "description": "Pillar number (1–4).",
+              "required": true
+            },
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Single-word uppercase label (e.g., 'CHALLENGE', 'BUDGET', 'SOLUTIONS', 'RESULTS').",
+              "required": true,
+              "maxLength": 16
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Concise narrative for the stage.",
+              "required": true,
+              "maxLength": 85
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "customer-reviews",
+      "layoutName": "Customer Reviews (2 Portrait Cards)",
+      "sourceSlideIndex": 19,
+      "purpose": "Build social proof using two customer testimonials with headshots.",
+      "description": "Two side-by-side testimonial cards, each with a 1:1 customer portrait, quote, and uppercase reviewer name.",
+      "recommendedUseCases": [
+        "Customer testimonials",
+        "Advisor or early-adopter endorsements"
+      ],
+      "requiredFields": ["title", "reviews"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["image"],
+      "visualConfig": {
+        "imagePlacement": "two-column-portraits",
+        "imageAspectRatio": "1:1",
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": []
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'REVIEWS').",
+          "required": true,
+          "maxLength": 22
+        },
+        "reviews": {
+          "fieldName": "reviews",
+          "fieldType": "array",
+          "description": "Two customer testimonial cards.",
+          "required": true,
+          "minItems": 2,
+          "maxItems": 2,
+          "itemSchema": {
+            "quote": {
+              "fieldName": "quote",
+              "fieldType": "text",
+              "description": "Short customer quote.",
+              "required": true,
+              "maxLength": 105
+            },
+            "author": {
+              "fieldName": "author",
+              "fieldType": "text",
+              "description": "Reviewer name in uppercase.",
+              "required": true,
+              "maxLength": 28
+            },
+            "photo": {
+              "fieldName": "photo",
+              "fieldType": "image",
+              "description": "1:1 portrait headshot.",
+              "required": true,
+              "supportedVisualTypes": ["image"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "awards-recognition",
+      "layoutName": "Awards & Recognition (2 Highlights)",
+      "sourceSlideIndex": 20,
+      "purpose": "Highlight two major awards, grants, or press recognitions.",
+      "description": "Two balanced recognition blocks featuring uppercase titles and short descriptions.",
+      "recommendedUseCases": [
+        "Industry awards and honors",
+        "Accelerator or grant milestones"
+      ],
+      "requiredFields": ["title", "awards"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["icon", "none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": true,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["award badge framing"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'AWARDS').",
+          "required": true,
+          "maxLength": 22
+        },
+        "awards": {
+          "fieldName": "awards",
+          "fieldType": "array",
+          "description": "Two highlighted awards or recognitions.",
+          "required": true,
+          "minItems": 2,
+          "maxItems": 2,
+          "itemSchema": {
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Award name.",
+              "required": true,
+              "maxLength": 26
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Context and significance of the award.",
+              "required": true,
+              "maxLength": 115
+            },
+            "icon": {
+              "fieldName": "icon",
+              "fieldType": "icon",
+              "description": "Optional trophy/medal icon identifier.",
+              "required": false,
+              "supportedVisualTypes": ["icon"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "big-number-highlight",
+      "layoutName": "Big Number Impact Slide",
+      "sourceSlideIndex": 21,
+      "purpose": "Anchor investor attention on a single massive market or scale metric.",
+      "description": "Hero numeric display slide with one oversized figure (e.g., '321,000,000') and a concise caption.",
+      "recommendedUseCases": [
+        "Total addressable market size",
+        "Total transactions or users reached"
+      ],
+      "requiredFields": ["number", "caption"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["oversized numeric display"]
+      },
+      "contentStructure": {
+        "number": {
+          "fieldName": "number",
+          "fieldType": "text",
+          "description": "Formatted headline figure.",
+          "required": true,
+          "maxLength": 15
+        },
+        "caption": {
+          "fieldName": "caption",
+          "fieldType": "text",
+          "description": "Brief explanatory caption.",
+          "required": true,
+          "maxLength": 60
+        }
+      }
+    },
+    {
+      "layoutId": "competitors-matrix",
+      "layoutName": "Competitors Comparison Matrix (4x3)",
+      "sourceSlideIndex": 22,
+      "purpose": "Compare three competitors (or our product + two rivals) across four criteria.",
+      "description": "Compact 4-column (A, B, C, D) by 3-row competitor feature matrix with checkmark/status cells.",
+      "recommendedUseCases": [
+        "Feature-by-feature competitive matrix",
+        "Market positioning comparison table"
+      ],
+      "requiredFields": ["title", "criteriaHeaders", "competitors"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["icon"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": true,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["4x3 comparison table"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'COMPETITORS').",
+          "required": true,
+          "maxLength": 24
+        },
+        "criteriaHeaders": {
+          "fieldName": "criteriaHeaders",
+          "fieldType": "array",
+          "description": "Four comparison column labels (e.g., short feature names or A–D).",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 4,
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Short criterion header.",
+              "required": true,
+              "maxLength": 14
+            }
+          }
+        },
+        "competitors": {
+          "fieldName": "competitors",
+          "fieldType": "array",
+          "description": "Three compared entities (rows).",
+          "required": true,
+          "minItems": 3,
+          "maxItems": 3,
+          "itemSchema": {
+            "name": {
+              "fieldName": "name",
+              "fieldType": "text",
+              "description": "Uppercase competitor or company name.",
+              "required": true,
+              "maxLength": 18
+            },
+            "scores": {
+              "fieldName": "scores",
+              "fieldType": "array",
+              "description": "Four concise cell indicators aligned to criteriaHeaders (e.g., 'Yes'/'No', rating, or brief value).",
+              "required": true,
+              "minItems": 4,
+              "maxItems": 4,
+              "itemSchema": {
+                "value": {
+                  "fieldName": "value",
+                  "fieldType": "text",
+                  "description": "Short cell value.",
+                  "required": true,
+                  "maxLength": 12
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "business-model",
+      "layoutName": "Business Model (6 Numbered Components)",
+      "sourceSlideIndex": 23,
+      "purpose": "Explain the six core mechanics of how the business creates, delivers, and captures value.",
+      "description": "Six numbered blocks (1. through 6.), each containing an uppercase component heading and concise single-sentence explanation.",
+      "recommendedUseCases": [
+        "Revenue streams and unit economics",
+        "Six-part business model overview"
+      ],
+      "requiredFields": ["title", "components"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["numbered items 1.–6."]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'BUSINESS MODEL').",
+          "required": true,
+          "maxLength": 24
+        },
+        "components": {
+          "fieldName": "components",
+          "fieldType": "array",
+          "description": "Six numbered business model elements.",
+          "required": true,
+          "minItems": 6,
+          "maxItems": 6,
+          "itemSchema": {
+            "index": {
+              "fieldName": "index",
+              "fieldType": "text",
+              "description": "Numbering label ('1.' through '6.').",
+              "required": true,
+              "maxLength": 2
+            },
+            "heading": {
+              "fieldName": "heading",
+              "fieldType": "text",
+              "description": "Uppercase component name.",
+              "required": true,
+              "maxLength": 18
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Concise component summary.",
+              "required": true,
+              "maxLength": 85
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "timing-roadmap",
+      "layoutName": "Five-Step Timing Roadmap",
+      "sourceSlideIndex": 24,
+      "purpose": "Present five sequential execution milestones or go-to-market phases.",
+      "description": "Structured 5-point milestone diagram numbered 1 to 5 with concise descriptions.",
+      "recommendedUseCases": [
+        "Product launch timeline",
+        "18-month fundraising milestone plan"
+      ],
+      "requiredFields": ["title", "milestones"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["diagram"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": ["five-step-timeline"],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["numbered milestone nodes 1–5"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'TIMING').",
+          "required": true,
+          "maxLength": 22
+        },
+        "milestones": {
+          "fieldName": "milestones",
+          "fieldType": "array",
+          "description": "Five chronological milestone entries.",
+          "required": true,
+          "minItems": 5,
+          "maxItems": 5,
+          "itemSchema": {
+            "step": {
+              "fieldName": "step",
+              "fieldType": "number",
+              "description": "Step number (1–5).",
+              "required": true
+            },
+            "description": {
+              "fieldName": "description",
+              "fieldType": "text",
+              "description": "Concise milestone statement.",
+              "required": true,
+              "maxLength": 60
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "expected-growth",
+      "layoutName": "Expected Growth Column Chart & 4 KPIs",
+      "sourceSlideIndex": 25,
+      "purpose": "Present a 5-period growth projection bar chart alongside four headline financial/headcount KPIs.",
+      "description": "Split financial slide with a 5-bar graduated vertical column chart (0–60 scale) and four stacked KPI callouts (e.g., Increased income, Expected income, More employees, Total employees).",
+      "recommendedUseCases": [
+        "Five-year revenue or ARR forecast",
+        "Post-funding headcount and revenue projections"
+      ],
+      "requiredFields": ["title", "chart", "kpis"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["chart"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": ["vertical-bar"],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["5-tone magenta/pink column bars"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Slide heading (e.g., 'EXPECTED GROWTH').",
+          "required": true,
+          "maxLength": 24
+        },
+        "chart": {
+          "fieldName": "chart",
+          "fieldType": "chart",
+          "description": "Five sequential numeric growth bars.",
+          "required": true,
+          "minItems": 5,
+          "maxItems": 5,
+          "supportedVisualTypes": ["chart"],
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "Period or series label (e.g., 'Y1'–'Y5').",
+              "required": true,
+              "maxLength": 10
+            },
+            "value": {
+              "fieldName": "value",
+              "fieldType": "number",
+              "description": "Numeric bar height.",
+              "required": true
+            }
+          }
+        },
+        "kpis": {
+          "fieldName": "kpis",
+          "fieldType": "array",
+          "description": "Four projected KPI metric pairs.",
+          "required": true,
+          "minItems": 4,
+          "maxItems": 4,
+          "itemSchema": {
+            "label": {
+              "fieldName": "label",
+              "fieldType": "text",
+              "description": "KPI label (e.g., 'Expected income').",
+              "required": true,
+              "maxLength": 24
+            },
+            "value": {
+              "fieldName": "value",
+              "fieldType": "text",
+              "description": "Formatted projection figure (e.g., '$5M', '50%', '3,000').",
+              "required": true,
+              "maxLength": 10
+            }
+          }
+        }
+      }
+    },
+    {
+      "layoutId": "closing-thanks",
+      "layoutName": "Closing Thank You Slide",
+      "sourceSlideIndex": 26,
+      "purpose": "Close the investor pitch cleanly with a simple closing message.",
+      "description": "Minimalist closing slide featuring a single centered 'Thank You' display heading.",
+      "recommendedUseCases": [
+        "Final pitch deck sign-off slide",
+        "End-of-pitch Q&A backdrop"
+      ],
+      "requiredFields": ["title"],
+      "optionalFields": [],
+      "supportedVisualTypes": ["none"],
+      "visualConfig": {
+        "imagePlacement": "none",
+        "imageAspectRatio": null,
+        "chartTypesSupported": [],
+        "diagramTypesSupported": [],
+        "iconSupport": false,
+        "backgroundImageSupport": false,
+        "decorativeElements": ["minimalist brand theme finish"]
+      },
+      "contentStructure": {
+        "title": {
+          "fieldName": "title",
+          "fieldType": "text",
+          "description": "Closing display heading.",
+          "required": true,
+          "maxLength": 24,
+          "contentGuidelines": "Keep to 1–3 words such as 'Thank You'."
+        }
+      }
+    }
+  ],
+  "generationInstructions": {
+    "general": [
+      "Craft sharp, investor-oriented startup pitch copy emphasizing urgency, differentiation, product clarity, and quantifiable scale.",
+      "Follow a proven investor deck arc: Cover -> Agenda -> Problem & Solution -> Product/Demo -> Traction/Proof -> Competitors & Business Model -> Team -> Financials/Timing -> Investment Ask -> Thank You.",
+      "Match photo aspect ratios strictly: 1:1 square headshots for 'team-showcase' and 'customer-reviews'; 3:2/16:9 editorial photos for narrative splits; UI screenshots for 'product-demo-interface' and 'ui-ux-close-view'.",
+      "Do not invent unsupported layouts or widgets (no world maps, line graphs, org charts, market-size split slides, or target demographic infographics exist in this template).",
+      "Replace all placeholder planet copy ('Mercury', 'Venus', 'Saturn') and Slidesgo edit hints with domain-authentic content."
+    ],
+    "layoutSelectionRules": [
+      "Select 10 to 16 layouts per generated pitch deck and end with 'closing-thanks'.",
+      "Use 'big-number-highlight' for a single headline market size or scale figure (since dedicated market-size/target layouts are not present in this template).",
+      "Use 'investment-pie-chart' strictly when 3 allocation percentages sum to 100%.",
+      "Use 'competitive-advantage' for visual two-way positioning ('Us vs. Them') and 'competitors-matrix' for structured 4-criteria feature comparison.",
+      "Use 'product-demo-interface' or 'ui-ux-close-view' only when the presentation describes software, apps, or digital interfaces."
+    ],
+    "avoid": [
+      "Do not exceed 38 characters per feature line in 'pricing-plans' or 60 characters per step in 'timing-roadmap'.",
+      "Do not leave any SWOT quadrant, pricing tier, or business model slot empty.",
+      "Do not put generic stock photos inside 'product-demo-interface' device frames; those slots expect product UI screens.",
+      "Do not add extra contact fields to 'closing-thanks'; this template's closing slide only holds a single title placeholder."
+    ],
+    "layoutSpecific": {
+      "cover-title": [
+        "Keep the title to 2–4 punchy words and use the subtitle as a crisp one-line pitch."
+      ],
+      "table-of-contents": [
+        "Organize the deck into exactly 4 core chapters (e.g., Problem, Product, Market, Business)."
+      ],
+      "section-divider": [
+        "Align the two-digit numeral and section title directly with 'table-of-contents'."
+      ],
+      "introduction-split": [
+        "Frame the macro trend or opportunity in 2–3 tight sentences paired with a 3:2 editorial image."
+      ],
+      "company-overview": [
+        "Articulate who the company is, its mission, and its core thesis in under 240 characters."
+      ],
+      "team-showcase": [
+        "Highlight 3 key leaders with their first initial monogram, uppercase full name, concise role/credential, and 1:1 headshot."
+      ],
+      "problem-statement": [
+        "Quantify or sharply define the customer pain point without prematurely pitching the solution."
+      ],
+      "competitive-advantage": [
+        "Contrast 'US' against 'THEM' (or 'NEW WAY' vs. 'LEGACY') with parallel 1–2 sentence statements and contrasting imagery."
+      ],
+      "solution-statement": [
+        "Explain how the product directly resolves the pain point stated on the problem slide."
+      ],
+      "quote-highlight": [
+        "Include one crisp industry, press, or customer quote under 130 characters."
+      ],
+      "swot-analysis": [
+        "Populate S, W, O, and T candidly with one sharp insight under 95 characters per quadrant."
+      ],
+      "product-overview": [
+        "Summarize the 3 highest-value capabilities in numbered callouts 1–3 alongside a product-in-use photo."
+      ],
+      "pricing-plans": [
+        "Present 3 clear progressive tiers (e.g., Basic, Pro, Premium) with distinct prices and exactly 3 concise features each."
+      ],
+      "product-demo-interface": [
+        "Supply 1–3 authentic UI screen assets/descriptions matching desktop and mobile device mockups."
+      ],
+      "ui-ux-close-view": [
+        "Focus on one core user workflow shown in the tall mobile preview and highlight a standout UX detail in the secondary callout."
+      ],
+      "investment-pie-chart": [
+        "Allocate 100% of capital across 3 clear buckets (e.g., Product, Growth, Operations) with concise rationales."
+      ],
+      "traction-metrics": [
+        "Pair 3 hard volume metrics with 3 meaningful percentages and brief explanations."
+      ],
+      "case-study-pillars": [
+        "Structure one customer win across 4 pillars (Challenge, Budget/Scope, Solutions, Results)."
+      ],
+      "customer-reviews": [
+        "Provide 2 authentic testimonials under 105 characters each with 1:1 portraits."
+      ],
+      "awards-recognition": [
+        "Highlight 2 credible honors, grants, or press milestones."
+      ],
+      "big-number-highlight": [
+        "Display a single compelling TAM or scale figure with a 6–10 word explanation."
+      ],
+      "competitors-matrix": [
+        "Compare 3 companies (including your own) across 4 crisp, high-signal criteria."
+      ],
+      "business-model": [
+        "Break monetization and delivery mechanics into 6 numbered pillars under 85 characters each."
+      ],
+      "timing-roadmap": [
+        "Outline 5 chronological milestones (e.g., MVP, Beta, Launch, Scale, Expansion) under 60 characters each."
+      ],
+      "expected-growth": [
+        "Provide 5 ascending numeric projection bars alongside 4 concrete financial and headcount KPIs."
+      ],
+      "closing-thanks": [
+        "Use a brief sign-off such as 'Thank You'."
+      ]
+    }
+  }
+}

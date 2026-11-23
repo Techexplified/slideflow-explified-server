@@ -7,6 +7,7 @@
  */
 
 import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from './imageDegradation.js';
+import { triggerFileDownload } from './fileDownloader.js';
 
 // ─── Theme Colour Map ─────────────────────────────────────────────
 const THEME_COLORS = {
@@ -549,7 +550,13 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
   }
 
   // ── 5. Trigger download ────────────────────────────────────────
-  await pptx.writeFile({ fileName: 'SlideFlow-Deck.pptx' });
+  try {
+    const blob = await pptx.write({ outputType: 'blob' });
+    triggerFileDownload(blob, 'SlideFlow-Presentation.pptx');
+  } catch (err) {
+    console.warn('[PPTX] pptx.write blob failed, falling back to writeFile:', err.message);
+    await pptx.writeFile({ fileName: 'SlideFlow-Presentation.pptx' });
+  }
 }
 
 // ─── Binary Helper ────────────────────────────────────────────────

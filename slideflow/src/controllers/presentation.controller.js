@@ -69,18 +69,28 @@ export async function generatePresentation(req, res, next) {
 
     // Resolve unified topic/prompt
     let resolvedTopic =
-      (topic && topic !== 'Modern Digital Product' ? topic : '') ||
+      (topic && topic !== 'Modern Digital Product' && topic !== 'Product Design Showcase & Feature Walkthrough' ? topic : '') ||
       (description && description !== 'Modern Digital Product' ? description : '') ||
       prompt ||
       documentText.substring(0, 1500);
 
     if (!resolvedTopic && Array.isArray(frames) && frames.length > 0) {
-      const frameNames = frames.map((f) => f.name).filter(Boolean);
-      resolvedTopic = `${frameNames.join(', ')}: Product Showcase & Design Walkthrough`;
+      const detectedInfo = frames.map(f => f.detectedBrand || f.detectedHeadline).filter(Boolean);
+      const frameNames = frames
+        .map((f) => f.displayName || f.name)
+        .filter((n) => Boolean(n) && !/^image(\s*\d+)?$/i.test(n) && !/^rectangle(\s*\d+)?$/i.test(n));
+
+      if (detectedInfo.length > 0) {
+        resolvedTopic = `${detectedInfo.slice(0, 2).join(' - ')}: Product Showcase & Design Walkthrough`;
+      } else if (frameNames.length > 0) {
+        resolvedTopic = `${frameNames.join(', ')}: Product Showcase & Design Walkthrough`;
+      } else {
+        resolvedTopic = 'Product Design Showcase & Feature Walkthrough';
+      }
     }
 
     if (!resolvedTopic) {
-      resolvedTopic = topic || 'Digital Product Innovation';
+      resolvedTopic = 'Product Design Showcase & Feature Walkthrough';
     }
 
     const shouldUseFrameNames =
@@ -100,15 +110,15 @@ export async function generatePresentation(req, res, next) {
       slideCount: resolvedCount,
       layout,
       theme,
-      frames,
-      useFrameNames: shouldUseFrameNames,
+      frames: [],
+      useFrameNames: false,
     });
 
     // 2. Normalize and validate slides
     const normalizedSlides = normalizeSlideDeck(rawSlides, {
       theme,
       v2Features,
-      frames,
+      frames: [],
     });
 
     // 3. Eagerly generate images on the backend in parallel.

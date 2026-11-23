@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "templateId": "client-review",
+  "templateName": "Scrum Client Review",
+  "sourceFile": "Client Review.pptx",
+  "description": "Agile scrum implementation and client sprint review presentation featuring sprint goals, roadmap milestones, org hierarchy, velocity metrics, and deliverable reviews.",
+  "category": "client-sprint-review",
+  "supportedThemes": ["lilac-purple-light", "violet-indigo-dark"],
+  "supportedSlideLayouts": [
+    "cover-title",
+    "table-of-contents",
+    "one-column-list",
+    "two-column-overview",
+    "three-ideas-grid",
+    "four-ideas-grid",
+    "six-ideas-grid",
+    "quote-highlight",
+    "kpi-metrics-highlight",
+    "big-number-highlight",
+    "org-hierarchy-chart",
+    "roadmap-infographic",
+    "photo-showcase",
+    "closing-thanks"
+  ],
+  "contentGuidelines": {
+    "titleLength": "2 to 6 words (max 40 characters)",
+    "descriptionLength": "Cards support 70-130 characters per card.",
+    "maxBulletPoints": 3
+  },
+  "layouts": [
+    {
+      "layoutId": "cover-title",
+      "layoutName": "Cover Title Slide",
+      "purpose": "Introduce sprint review meeting or project implementation.",
+      "requiredFields": ["title"],
+      "optionalFields": ["subtitle"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "table-of-contents",
+      "layoutName": "Agenda & Table of Contents",
+      "purpose": "Outline sprint agenda and milestone review acts.",
+      "requiredFields": ["title", "sections"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "one-column-list",
+      "layoutName": "Sprint Key Highlights",
+      "purpose": "Sprint priorities and key accomplishments.",
+      "requiredFields": ["title", "points"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "two-column-overview",
+      "layoutName": "Two Column Comparison",
+      "purpose": "Compare planned vs delivered sprint scope.",
+      "requiredFields": ["title", "points"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "three-ideas-grid",
+      "layoutName": "Three Pillars of Impact",
+      "purpose": "Highlight 3 key technical or customer deliverables.",
+      "requiredFields": ["title", "points"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "four-ideas-grid",
+      "layoutName": "Four Sprint Goals",
+      "purpose": "Review 4 major functional workstreams.",
+      "requiredFields": ["title", "points"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "six-ideas-grid",
+      "layoutName": "Six Deliverables Grid",
+      "purpose": "Sprint backlog completions.",
+      "requiredFields": ["title", "points"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "quote-highlight",
+      "layoutName": "Client Feedback Quote",
+      "purpose": "Stakeholder testimonial or sprint retrospective reflection.",
+      "requiredFields": ["quote", "author"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "kpi-metrics-highlight",
+      "layoutName": "Velocity & Budget Metrics",
+      "purpose": "Budget adherence, velocity points, and sprint burn-down.",
+      "requiredFields": ["title", "metrics"],
+      "supportedVisualTypes": ["chart"]
+    },
+    {
+      "layoutId": "big-number-highlight",
+      "layoutName": "Big Number Impact",
+      "purpose": "Single massive outcome number (e.g. 80,000 users or 99.9% uptime).",
+      "requiredFields": ["number", "caption"],
+      "supportedVisualTypes": ["none"]
+    },
+    {
+      "layoutId": "roadmap-infographic",
+      "layoutName": "Monthly Roadmap Infographic",
+      "purpose": "Month-by-month release and sprint trajectory.",
+      "requiredFields": ["title", "milestones"],
+      "supportedVisualTypes": ["diagram"]
+    },
+    {
+      "layoutId": "photo-showcase",
+      "layoutName": "Deliverable Showcase",
+      "purpose": "UI screenshot or sprint deliverable photo.",
+      "requiredFields": ["title", "image"],
+      "supportedVisualTypes": ["image"]
+    },
+    {
+      "layoutId": "closing-thanks",
+      "layoutName": "Closing & Next Sprint Planning",
+      "purpose": "Closing slide with QA, contact details, and next sprint date.",
+      "requiredFields": ["title"],
+      "supportedVisualTypes": ["none"]
+    }
+  ]
+}

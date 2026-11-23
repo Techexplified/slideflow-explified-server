@@ -3,6 +3,7 @@ import healthRoutes from './health.routes.js';
 import presentationRoutes from './presentation.routes.js';
 import proxyRoutes from './proxy.routes.js';
 import { generatePresentation, parseDocument } from '../controllers/presentation.controller.js';
+import { generateFromFrames } from '../controllers/framePresentation.controller.js';
 import { proxyImage } from '../controllers/proxy.controller.js';
 
 const router = Router();
@@ -20,6 +21,7 @@ router.get('/', (req, res) => {
 // Legacy backward-compatibility & shortcut routes
 router.post('/parse-document', parseDocument);
 router.post('/generate-presentation', generatePresentation);
+router.post('/generate-from-frames', generateFromFrames);
 router.get('/proxy-image', proxyImage);
 
 export default router;

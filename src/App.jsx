@@ -37,8 +37,6 @@ export default function App() {
 
   // Figma Frames selection state
   const [selectedFrames, setSelectedFrames] = useState([]);
-  const [useFrameNames, setUseFrameNames] = useState(true);
-  const [useFrameText, setUseFrameText] = useState(true);
 
   // Preview & Export state
   const [slides, setSlides] = useState(INITIAL_SLIDES);
@@ -165,24 +163,43 @@ export default function App() {
         resolvedTopic = 'Modern Digital Product';
       }
 
+      const isFramesSource = inputSource === 'frames';
+      const isTemplateSource = inputSource === 'template';
+
+      let resolvedTemplateId = 'default';
+      if (isTemplateSource) {
+        if (presentationType === 'case' || presentationType === 'case-study') {
+          resolvedTemplateId = 'clinical-case-study';
+        } else if (presentationType === 'client' || presentationType === 'review') {
+          resolvedTemplateId = 'client-review';
+        } else {
+          resolvedTemplateId = 'freesia-pitch-deck';
+        }
+      }
+
       const payload = {
         topic: resolvedTopic,
         description: resolvedTopic,
         prompt: prompt || resolvedTopic,
+        templateId: resolvedTemplateId,
+        isTemplatePresentation: isTemplateSource,
         slideCount: Number(slideCount) || 6,
         theme: theme || 'auto',
-        layout: slideLayout || 'auto',
+        layout: isTemplateSource ? 'auto' : slideLayout || 'auto',
         presentationType: presentationType === 'custom' ? customType || 'custom' : presentationType,
         v2Features,
         inputSource,
-        frames: selectedFrames,
-        useFrameNames,
-        useFrameText,
+        frames: isFramesSource ? selectedFrames : [],
       };
 
-      console.log('[SlideFlow] Sending generate request to backend:', payload);
+      const endpoint =
+        inputSource === 'frames'
+          ? `${API_BASE_URL}/api/presentation/generate-from-frames`
+          : `${API_BASE_URL}/api/presentation/generate-v2`;
 
-      const res = await fetch(`${API_BASE_URL}/api/presentation/generate`, {
+      console.log(`[SlideFlow] Sending generate request to ${endpoint}:`, payload);
+
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -270,10 +287,6 @@ export default function App() {
             onSelectAllPageFrames={handleSelectAllPageFrames}
             onRemoveFrame={handleRemoveFrame}
             onFocusFrame={handleFocusFrame}
-            useFrameNames={useFrameNames}
-            onToggleUseFrameNames={setUseFrameNames}
-            useFrameText={useFrameText}
-            onToggleUseFrameText={setUseFrameText}
           />
         )}
 

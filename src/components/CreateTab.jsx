@@ -243,10 +243,6 @@ export default function CreateTab({
   onSelectAllPageFrames,
   onRemoveFrame,
   onFocusFrame,
-  useFrameNames = true,
-  onToggleUseFrameNames,
-  useFrameText = true,
-  onToggleUseFrameText,
 }) {
   const [exampleIdx, setExampleIdx] = useState(0);
   const [docFile, setDocFile] = useState(null);
@@ -607,29 +603,6 @@ export default function CreateTab({
                   ))}
                 </div>
 
-                {/* Option Toggles */}
-                <div className="pt-2 space-y-1.5 border-t border-[var(--sf-border-subtle)] mt-2.5">
-                  <label className="flex items-center gap-2 text-[11.5px] font-medium text-[var(--sf-text)] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useFrameNames}
-                      onChange={(e) => onToggleUseFrameNames?.(e.target.checked)}
-                      className="w-3.5 h-3.5 rounded border-[var(--sf-border)] accent-[var(--sf-accent)] cursor-pointer"
-                    />
-                    <span>Use frame names as slide titles</span>
-                  </label>
-
-                  <label className="flex items-center gap-2 text-[11.5px] font-medium text-[var(--sf-text)] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useFrameText}
-                      onChange={(e) => onToggleUseFrameText?.(e.target.checked)}
-                      className="w-3.5 h-3.5 rounded border-[var(--sf-border)] accent-[var(--sf-accent)] cursor-pointer"
-                    />
-                    <span>Extract UI text for slide narratives</span>
-                  </label>
-                </div>
-
                 {/* Optional Guidance Prompt */}
                 <div className="mt-2.5">
                   <div className="flex items-center justify-between mb-1">
@@ -710,7 +683,7 @@ export default function CreateTab({
             {/* Hidden Input */}
             <input
               ref={fileInputRef}
-              type="file"
+              type="file" 
               accept=".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               className="hidden"
               onChange={(e) => {
@@ -925,8 +898,8 @@ export default function CreateTab({
           </div>
         )}
 
-        {/* Number of Slides & Slide Layout */}
-        <div className="grid grid-cols-2 gap-3">
+        {/* Number of Slides & Slide Layout (Slide Layout hidden for Template feature: LLM decides layout) */}
+        <div className={`grid ${inputSource === 'template' ? 'grid-cols-1' : 'grid-cols-2'} gap-3`}>
           <div>
             <label htmlFor="slideCount" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
               Number of Slides
@@ -949,20 +922,22 @@ export default function CreateTab({
             />
           </div>
 
-          <div>
-            <label htmlFor="slideLayout" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-              Slide Layout
-            </label>
-            <CustomSelect
-              id="slideLayout"
-              value={slideLayout}
-              options={SLIDE_LAYOUT_OPTIONS}
-              onChange={onSlideLayoutChange}
-              headerLabel="Layout Preset"
-              align="right"
-              menuClassName="min-w-[214px]"
-            />
-          </div>
+          {inputSource !== 'template' && (
+            <div>
+              <label htmlFor="slideLayout" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
+                Slide Layout
+              </label>
+              <CustomSelect
+                id="slideLayout"
+                value={slideLayout}
+                options={SLIDE_LAYOUT_OPTIONS}
+                onChange={onSlideLayoutChange}
+                headerLabel="Layout Preset"
+                align="right"
+                menuClassName="min-w-[214px]"
+              />
+            </div>
+          )}
         </div>
 
         {/* Theme Selector */}
@@ -1089,7 +1064,11 @@ export default function CreateTab({
         {isGenerating && (
           <div className="mb-2.5 px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/25 text-[var(--sf-accent-text)] text-[11.5px] font-semibold leading-snug flex items-center gap-2 animate-pulse">
             <span className="w-2 h-2 rounded-full bg-[var(--sf-accent)] animate-ping shrink-0" />
-            <span className="truncate">AI is creating your story arc and visual blueprints...</span>
+            <span className="truncate">
+              {inputSource === 'frames'
+                ? 'AI is analyzing your screens and creating matching slide blueprints...'
+                : 'AI is creating your story arc and visual blueprints...'}
+            </span>
           </div>
         )}
 
@@ -1102,12 +1081,12 @@ export default function CreateTab({
           {isGenerating ? (
             <>
               <span className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
-              <span>Generating Slides...</span>
+              <span>{inputSource === 'frames' ? 'Analyzing Frames & Generating...' : 'Generating Slides...'}</span>
             </>
           ) : (
             <>
               <SparklesIcon className="w-5 h-5" />
-              <span>Generate Slides</span>
+              <span>{inputSource === 'frames' ? 'Generate from Frames' : 'Generate Slides'}</span>
               <span className="text-[17px] leading-none">→</span>
             </>
           )}

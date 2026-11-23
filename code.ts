@@ -96,9 +96,13 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         }
 
         const rawTitle = (s.title || s.type || `Slide ${idx + 1}`).replace(/\n/g, ' ');
-        let rawDesc = s.description || s.desc || s.subtitle || '';
-        if (Array.isArray(s.points) && s.points.length > 0 && !s.description) {
-          rawDesc = s.points.map((p: string) => `• ${p}`).join('\n');
+        let rawDesc = s.description || s.desc || '';
+        if (Array.isArray(s.points) && s.points.length > 0) {
+          const pointsFormatted = s.points.map((p: string) => `• ${p}`).join('\n');
+          rawDesc = rawDesc ? `${rawDesc}\n\n${pointsFormatted}` : pointsFormatted;
+        }
+        if (!rawDesc && s.subtitle) {
+          rawDesc = s.subtitle;
         }
 
         return {
@@ -146,7 +150,13 @@ figma.ui.onmessage = (msg: PluginMessage) => {
 
       // Helper function to apply theme background
       function applyThemeBackground(frame: FrameNode, mockupClass: string) {
-        if (mockupClass === 'purple-bg') {
+        if (mockupClass === 'clinical-bg') {
+          // Case study.pptx: Clinical Mint-Ice
+          frame.fills = [{ type: 'SOLID', color: { r: 240/255, g: 253/255, b: 249/255 } }];
+        } else if (mockupClass === 'magenta-navy') {
+          // Pitch Deck.pptx: Freesia Deep Navy
+          frame.fills = [{ type: 'SOLID', color: { r: 9/255, g: 54/255, b: 60/255 } }];
+        } else if (mockupClass === 'purple-bg') {
           frame.fills = [{ type: 'SOLID', color: { r: 30/255, g: 27/255, b: 75/255 } }];
         } else if (mockupClass === 'minimal-bg') {
           frame.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
@@ -156,6 +166,9 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           frame.fills = [{ type: 'SOLID', color: { r: 239/255, g: 246/255, b: 255/255 } }];
         } else if (mockupClass === 'gradient-green-bg') {
           frame.fills = [{ type: 'SOLID', color: { r: 240/255, g: 253/255, b: 244/255 } }];
+        } else if (mockupClass === 'client-review-bg') {
+          // Client Review.pptx: Agile Soft Lilac
+          frame.fills = [{ type: 'SOLID', color: { r: 250/255, g: 248/255, b: 255/255 } }];
         } else {
           frame.fills = [{ type: 'SOLID', color: { r: 250/255, g: 245/255, b: 255/255 } }];
         }
@@ -170,6 +183,37 @@ figma.ui.onmessage = (msg: PluginMessage) => {
       }
 
       function getThemeColors(mockupClass: string): ThemeColors {
+        if (mockupClass === 'clinical-bg') {
+          // Clinical Case Study
+          return {
+            titleColor: { r: 30/255, g: 41/255, b: 59/255 },
+            descColor: { r: 100/255, g: 116/255, b: 139/255 },
+            tagColor: { r: 13/255, g: 148/255, b: 136/255 },
+            cardBgColor: { r: 1, g: 1, b: 1 },
+            cardBorderColor: { r: 204/255, g: 251/255, b: 241/255 },
+          };
+        }
+        if (mockupClass === 'magenta-navy') {
+          // Freesia Startup Pitch Deck
+          return {
+            titleColor: { r: 1, g: 1, b: 1 },
+            descColor: { r: 255/255, g: 206/255, b: 225/255 },
+            tagColor: { r: 245/255, g: 37/255, b: 114/255 },
+            cardBgColor: { r: 15/255, g: 71/255, b: 80/255 },
+            cardBorderColor: { r: 245/255, g: 37/255, b: 114/255 },
+          };
+        }
+        if (mockupClass === 'client-review-bg') {
+          // Client Review.pptx: Agile Soft Lilac
+          return {
+            titleColor: { r: 30/255, g: 27/255, b: 75/255 },
+            descColor: { r: 107/255, g: 114/255, b: 128/255 },
+            tagColor: { r: 124/255, g: 58/255, b: 237/255 },
+            cardBgColor: { r: 1, g: 1, b: 1 },
+            cardBorderColor: { r: 221/255, g: 214/255, b: 254/255 },
+          };
+        }
+
         const isDark = mockupClass === 'purple-bg';
         const isMinimal = mockupClass === 'minimal-bg';
         
@@ -354,7 +398,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         w: number,
         h: number,
         themeColors: ThemeColors,
-        slideLayout?: string
+        slideLayout?: string,
+        subtitle?: string
       ) {
         // Determine typography and padding dynamically based on height (Grid layout vs other layouts)
         const isGridCard = h < 600;
@@ -422,6 +467,18 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         titleNode.layoutAlign = "STRETCH";
         titleNode.textAutoResize = "HEIGHT";
         cardFrame.appendChild(titleNode);
+
+        // Subtitle (if available)
+        if (subtitle && subtitle.trim() !== '') {
+          const subNode = figma.createText();
+          subNode.fontName = { family: "Inter", style: "Medium" };
+          subNode.characters = subtitle.trim();
+          subNode.fontSize = Math.round(descFontSize * 1.05);
+          subNode.fills = [{ type: 'SOLID', color: themeColors.descColor }];
+          subNode.layoutAlign = "STRETCH";
+          subNode.textAutoResize = "HEIGHT";
+          cardFrame.appendChild(subNode);
+        }
         
         // 3. Description & Image Row
         if (hasImage) {
@@ -518,7 +575,9 @@ figma.ui.onmessage = (msg: PluginMessage) => {
             screen1.tag || `Screen ${slideIdx * 2 + 1}`,
             screen1.imageBytes,
             0, 0, 960, 1080,
-            themeColors
+            themeColors,
+            screen1.layout,
+            screen1.subtitle
           );
 
           // Screen 2: Right Partition
@@ -530,7 +589,9 @@ figma.ui.onmessage = (msg: PluginMessage) => {
               screen2.tag || `Screen ${slideIdx * 2 + 2}`,
               screen2.imageBytes,
               960, 0, 960, 1080,
-              themeColors
+              themeColors,
+              screen2.layout,
+              screen2.subtitle
             );
           } else {
             drawScreenCard(
@@ -619,7 +680,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
               screen.imageBytes,
               0, 0, 1920, 1080,
               themeColors,
-              screen.layout
+              screen.layout,
+              screen.subtitle
             );
           }
         }
@@ -785,9 +847,12 @@ function extractTextSnippet(node: SceneNode, maxWords = 25): string {
     if (n.type === "TEXT") {
       const chars = (n as TextNode).characters ? (n as TextNode).characters.trim() : "";
       if (chars && chars.length > 1) {
-        const parts = chars.split(/\s+/).filter(Boolean);
-        for (const p of parts) {
-          if (words.length < maxWords && !words.includes(p)) words.push(p);
+        // Automatically filter out lorem ipsum or dummy text
+        if (!/lorem\s+ipsum|dolor\s+sit|consectetur|adipiscing/i.test(chars)) {
+          const parts = chars.split(/\s+/).filter(Boolean);
+          for (const p of parts) {
+            if (words.length < maxWords && !words.includes(p)) words.push(p);
+          }
         }
       }
     }
@@ -809,9 +874,10 @@ async function sendSelectionToUI() {
   const basicFrames = frames.map(f => {
     const isImage = hasImageFill(f) || containsImageNode(f);
     const textSnippet = extractTextSnippet(f, 25);
-    const displayName = f.name && !f.name.startsWith('Rectangle') && !f.name.startsWith('image')
+    const isGenericName = !f.name || /^(image|img|rectangle|rect|frame|group|grp|vector|layer|screen|untitled)(\s*[-_]?\s*\d+)?$/i.test(f.name.trim());
+    const displayName = !isGenericName
       ? f.name
-      : (isImage ? (f.name || 'Image Screen') : (f.name || 'Untitled Screen'));
+      : (isImage ? 'Visual Screen' : 'Canvas Screen');
 
     return {
       id: f.id,
@@ -840,7 +906,7 @@ async function sendSelectionToUI() {
           try {
             const bytes = await (f as ExportMixin).exportAsync({
               format: 'PNG',
-              constraint: { type: 'WIDTH', value: 320 }
+              constraint: { type: 'WIDTH', value: 640 }
             });
             thumbnail = `data:image/png;base64,${figma.base64Encode(bytes)}`;
           } catch (e) {
