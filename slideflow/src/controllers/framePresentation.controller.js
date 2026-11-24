@@ -130,7 +130,27 @@ export async function generateFromFrames(req, res, next) {
       ? await generateImagesForSlides(normalizedSlides, theme)
       : normalizedSlides;
 
-    console.log(`[FramePresentationController] ✅ Generation from frames successful (${slidesWithImages.length} slides produced)\n`);
+    // Ensure Thank You slide does not contain bullet points
+    const finalSlides = slidesWithImages.map((s, idx) => {
+      const isThankYou =
+        (s.tag && s.tag.toUpperCase() === 'THANK YOU') ||
+        s.layoutId === 'closing-thanks' ||
+        /thank\s*you/i.test(s.title || '') ||
+        idx === slidesWithImages.length - 1;
+      if (isThankYou) {
+        return {
+          ...s,
+          points: [],
+          content: { type: 'text', items: [] },
+          cards: [],
+          columns: [],
+          sections: [],
+        };
+      }
+      return s;
+    });
+
+    console.log(`[FramePresentationController] ✅ Generation from frames successful (${finalSlides.length} slides produced)\n`);
 
     // 7. Return complete slide deck
     return res.status(200).json({
@@ -138,10 +158,10 @@ export async function generateFromFrames(req, res, next) {
       presentationType,
       theme,
       layout,
-      totalSlides: slidesWithImages.length,
-      slides: slidesWithImages,
+      totalSlides: finalSlides.length,
+      slides: finalSlides,
       result: {
-        slides: slidesWithImages,
+        slides: finalSlides,
       },
     });
   } catch (error) {

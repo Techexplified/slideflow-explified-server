@@ -236,9 +236,9 @@ CONTENT CONSTRAINTS:
    - For "investment-pie-chart": "title", "slices" (array of exactly 3 slices with label, percentage summing to 100, amount).
    - For "traction-metrics" or "kpi-metrics-highlight": "title", "metrics" (array of 3 items with primaryStat, secondaryPercentage, label, description).
    - For "timing-roadmap": "title", "milestones" (array of 5 chronological steps with stepNumber 01-05, timeframe, title, description).
-   - For "closing-thanks": "title" (e.g. "Thank You"), "subtitle" (collaborative parting thought).
+   - For "closing-thanks": "title" (e.g. "Thank You"), "subtitle" (collaborative parting thought), "points": [] (closing thank you slide MUST NOT have bullet points).
 2. Backward Compatibility:
-   Every slide MUST also include a valid "points" array of 2-3 concise summary bullets and a "description" string so legacy viewers and Figma export work seamlessly.
+   Every content slide MUST include a valid "points" array of 2-3 concise summary bullets and a "description" string. For "cover-title" and "closing-thanks", set "points": [].
 3. Factual Integrity:
    Ground all statements directly in the user's topic: "${topic}". Avoid generic placeholder text or repetitive boilerplate.
 4. Visual Prompts:

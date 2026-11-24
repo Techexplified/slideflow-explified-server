@@ -347,21 +347,9 @@ export const INITIAL_SLIDES = [
     body: 'Install SlideFlow from the Figma Community, select your frames or write a prompt, and start building executive-ready presentations directly inside your Figma workspace today.',
     layout: 'title-only',
     visual: 'ui-card',
-    points: [
-      'Get started free inside Figma',
-      'Transform frames into presentations',
-    ],
-    cards: [
-      'Get started free inside Figma',
-      'Transform frames into presentations',
-    ],
-    columns: [
-      'Get started free inside Figma',
-      'Transform frames into presentations',
-    ],
-    sections: [
-      'Get started free inside Figma',
-      'Transform frames into presentations',
-    ],
+    points: [],
+    cards: [],
+    columns: [],
+    sections: [],
   },
 ];

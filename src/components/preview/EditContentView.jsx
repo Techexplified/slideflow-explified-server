@@ -16,6 +16,140 @@ function sanitizePoint(p) {
   return p.title || p.label || p.text || p.name || String(p);
 }
 
+/**
+ * Categorizes a slide to determine the tailored input fields and labels to present.
+ */
+function getLayoutMeta(slide) {
+  const l = (slide.layout || '').toLowerCase();
+  const lid = (slide.layoutId || '').toLowerCase();
+  const tag = (slide.tag || '').toUpperCase();
+  const title = (slide.title || '').toLowerCase();
+
+  // 1. Cover, Title-Only, Closing, Divider
+  if (
+    lid === 'cover-title' ||
+    l === 'cover' ||
+    lid === 'closing-thanks' ||
+    tag === 'THANK YOU' ||
+    /thank\s*you/i.test(title) ||
+    lid === 'section-divider' ||
+    (l === 'title-only' && !slide.quote)
+  ) {
+    const isClosing = lid === 'closing-thanks' || tag === 'THANK YOU' || /thank\s*you/i.test(title);
+    return {
+      type: 'cover-or-title',
+      label: isClosing ? 'Closing / Thank You' : 'Cover / Title Slide',
+      showPoints: false,
+      showQuote: false,
+      showMetric: false,
+    };
+  }
+
+  // 2. Quote & Testimonials
+  if (l === 'quote' || lid === 'quote-highlight' || Boolean(slide.quote)) {
+    return {
+      type: 'quote',
+      label: 'Quote & Testimonial',
+      showPoints: false,
+      showQuote: true,
+      showMetric: false,
+    };
+  }
+
+  // 3. Stat / Metrics / Traction
+  if (
+    lid === 'single-percentage-highlight' ||
+    lid === 'big-number-highlight' ||
+    lid === 'traction-metrics' ||
+    lid === 'kpi-metrics-highlight' ||
+    lid === 'three-metrics-portrait' ||
+    Boolean(slide.percentage || slide.number)
+  ) {
+    return {
+      type: 'metric',
+      label: 'Metric & KPI Highlight',
+      showPoints: true,
+      showQuote: false,
+      showMetric: true,
+      pointsLabel: 'Supporting Metric Highlights',
+      pointsItemPrefix: 'Takeaway',
+      addPointLabel: 'Add Metric Point',
+    };
+  }
+
+  // 4. Process, Roadmap, Timeline
+  if (
+    l === 'process' ||
+    lid === 'timing-roadmap' ||
+    lid === 'milestones-timeline' ||
+    lid === 'roadmap-infographic'
+  ) {
+    return {
+      type: 'process',
+      label: 'Process & Timeline',
+      showPoints: true,
+      showQuote: false,
+      showMetric: false,
+      pointsLabel: 'Process Steps / Milestones',
+      pointsItemPrefix: 'Step',
+      addPointLabel: 'Add Step',
+    };
+  }
+
+  // 5. Columns, Comparison, Grids
+  if (
+    l === 'two-column' ||
+    l === 'three-column' ||
+    l === 'comparison' ||
+    lid === 'two-column-overview' ||
+    lid === 'three-column-case-overview' ||
+    lid === 'three-ideas-grid' ||
+    lid === 'four-ideas-grid' ||
+    lid === 'four-quadrant-discussion' ||
+    lid === 'swot-analysis'
+  ) {
+    return {
+      type: 'columns-or-grid',
+      label: l === 'comparison' ? 'Comparison Layout' : 'Multi-Column / Grid',
+      showPoints: true,
+      showQuote: false,
+      showMetric: false,
+      pointsLabel: 'Columns / Card Pillars',
+      pointsItemPrefix: 'Column',
+      addPointLabel: 'Add Column / Card',
+    };
+  }
+
+  // 6. Agenda & Table of Contents
+  if (lid === 'table-of-contents' || lid === 'agenda' || tag === 'AGENDA') {
+    return {
+      type: 'agenda',
+      label: 'Agenda & Table of Contents',
+      showPoints: true,
+      showQuote: false,
+      showMetric: false,
+      pointsLabel: 'Agenda Sections / Topics',
+      pointsItemPrefix: 'Section',
+      addPointLabel: 'Add Section',
+    };
+  }
+
+  // 7. Standard (image-left, image-right, title-image, list, photo-showcase)
+  return {
+    type: 'standard',
+    label:
+      l === 'image-left' || l === 'image-right' || l === 'title-image'
+        ? 'Image & Content'
+        : 'List & Content',
+    showPoints: true,
+    showQuote: false,
+    showMetric: false,
+    pointsLabel: 'Key Points / Highlights',
+    pointsItemPrefix: 'Point',
+    addPointLabel: 'Add Key Point',
+  };
+}
+
 export default function EditContentView({
   uiMode,
   slides,
@@ -27,6 +161,7 @@ export default function EditContentView({
   onBack,
 }) {
   const slide = slides[activeSlideIndex] || slides[0] || {};
+  const layoutMeta = getLayoutMeta(slide);
 
   const [title, setTitle] = useState((slide.title || '').replace('\n', ' '));
   const [tag, setTag] = useState(slide.tag || '');
@@ -48,20 +183,6 @@ export default function EditContentView({
   const [authorRole, setAuthorRole] = useState(slide.authorRole || '');
   const [statValue, setStatValue] = useState(slide.percentage || slide.number || '');
   const [statLabel, setStatLabel] = useState(slide.label || '');
-
-  // Detect special layouts
-  const isQuote =
-    slide.layout === 'quote' ||
-    slide.layoutId === 'quote-highlight' ||
-    Boolean(slide.quote);
-  const isStat =
-    Boolean(slide.percentage || slide.number || slide.label) ||
-    Boolean(
-      slide.layoutId &&
-        (slide.layoutId.includes('stat') ||
-          slide.layoutId.includes('kpi') ||
-          slide.layoutId.includes('metric'))
-    );
 
   useEffect(() => {
     setTitle((slide.title || '').replace('\n', ' '));
@@ -95,8 +216,12 @@ export default function EditContentView({
     cards: points,
     columns: points,
     sections: points,
-    ...(isQuote ? { quote, author, authorRole } : {}),
-    ...(isStat ? { percentage: statValue, number: statValue, label: statLabel } : {}),
+    quote,
+    author,
+    authorRole,
+    percentage: statValue,
+    number: statValue,
+    label: statLabel,
   };
 
   const getCleanUpdates = () => {
@@ -111,14 +236,12 @@ export default function EditContentView({
       cards: cleanPoints,
       columns: cleanPoints,
       sections: cleanPoints,
-      ...(isQuote ? { quote: quote.trim(), author: author.trim(), authorRole: authorRole.trim() } : {}),
-      ...(isStat
-        ? {
-            percentage: statValue.trim(),
-            number: statValue.trim(),
-            label: statLabel.trim(),
-          }
-        : {}),
+      quote: quote.trim(),
+      author: author.trim(),
+      authorRole: authorRole.trim(),
+      percentage: statValue.trim(),
+      number: statValue.trim(),
+      label: statLabel.trim(),
     };
   };
 
@@ -159,28 +282,130 @@ export default function EditContentView({
           designMatch={designMatch}
         />
 
-        {/* Centered Slide Stepper */}
-        <div className="flex items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => handleSlideChange(Math.max(0, activeSlideIndex - 1))}
-            disabled={activeSlideIndex === 0}
-            className="w-7 h-7 rounded-full bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] disabled:opacity-35 cursor-pointer transition-colors"
-          >
-            <ChevronLeftIcon className="w-3.5 h-3.5" />
-          </button>
-          <span className="text-[13px] font-bold text-[var(--sf-text)] min-w-[44px] text-center">
-            {activeSlideIndex + 1} / {slides.length}
+        {/* Slide Stepper with Dynamic Layout Badge */}
+        <div className="flex items-center justify-between px-1 pt-0.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSlideChange(Math.max(0, activeSlideIndex - 1))}
+              disabled={activeSlideIndex === 0}
+              className="w-7 h-7 rounded-full bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] disabled:opacity-35 cursor-pointer transition-colors"
+            >
+              <ChevronLeftIcon className="w-3.5 h-3.5" />
+            </button>
+            <span className="text-[12.5px] font-bold text-[var(--sf-text)] min-w-[40px] text-center">
+              {activeSlideIndex + 1} / {slides.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSlideChange(Math.min(slides.length - 1, activeSlideIndex + 1))}
+              disabled={activeSlideIndex === slides.length - 1}
+              className="w-7 h-7 rounded-full bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] disabled:opacity-35 cursor-pointer transition-colors"
+            >
+              <ChevronRightIcon className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Current Layout Indicator */}
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--sf-accent-soft)] border border-[var(--sf-accent-soft-border)] text-[var(--sf-accent-text)] text-[10.5px] font-bold">
+            {layoutMeta.label}
           </span>
-          <button
-            type="button"
-            onClick={() => handleSlideChange(Math.min(slides.length - 1, activeSlideIndex + 1))}
-            disabled={activeSlideIndex === slides.length - 1}
-            className="w-7 h-7 rounded-full bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center justify-center text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] disabled:opacity-35 cursor-pointer transition-colors"
-          >
-            <ChevronRightIcon className="w-3.5 h-3.5" />
-          </button>
         </div>
+
+        {/* ─── 1. QUOTE SLIDE: Quote & Attribution (Primary Fields at Top) ─── */}
+        {layoutMeta.showQuote && (
+          <div className="p-3.5 rounded-2xl border border-[var(--sf-accent-soft-border)] bg-[var(--sf-surface-active)] space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[12.5px] font-bold text-[var(--sf-accent-text)]">
+                Quote &amp; Speaker
+              </span>
+              <span className="text-[18px] font-black text-[var(--sf-accent)] leading-none">“</span>
+            </div>
+            <div>
+              <label htmlFor="editSlideQuote" className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
+                Quote Text
+              </label>
+              <textarea
+                id="editSlideQuote"
+                rows={3}
+                maxLength={240}
+                value={quote}
+                onChange={(e) => setQuote(e.target.value)}
+                placeholder="Enter quotation..."
+                className="w-full resize-none rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[13px] leading-snug font-medium text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="editSlideAuthor" className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
+                  Speaker Name
+                </label>
+                <input
+                  id="editSlideAuthor"
+                  type="text"
+                  maxLength={50}
+                  value={author}
+                  onChange={(e) => setAuthor(e.target.value)}
+                  placeholder="e.g. Sarah Chen"
+                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="editSlideAuthorRole" className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
+                  Title / Role
+                </label>
+                <input
+                  id="editSlideAuthorRole"
+                  type="text"
+                  maxLength={60}
+                  value={authorRole}
+                  onChange={(e) => setAuthorRole(e.target.value)}
+                  placeholder="e.g. Head of Product"
+                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ─── 2. METRIC SLIDE: Key Metric Highlight (Primary Fields at Top) ─── */}
+        {layoutMeta.showMetric && (
+          <div className="p-3.5 rounded-2xl border border-[var(--sf-accent-soft-border)] bg-[var(--sf-surface-active)] space-y-2.5">
+            <span className="block text-[12.5px] font-bold text-[var(--sf-accent-text)]">
+              Metric / KPI Highlight
+            </span>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="editSlideStatValue" className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
+                  Metric Value
+                </label>
+                <input
+                  id="editSlideStatValue"
+                  type="text"
+                  maxLength={20}
+                  value={statValue}
+                  onChange={(e) => setStatValue(e.target.value)}
+                  placeholder="e.g. 3.4×, 88%, $10M"
+                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[14px] font-black text-[var(--sf-accent-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="editSlideStatLabel" className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
+                  Metric Label
+                </label>
+                <input
+                  id="editSlideStatLabel"
+                  type="text"
+                  maxLength={40}
+                  value={statLabel}
+                  onChange={(e) => setStatLabel(e.target.value)}
+                  placeholder="e.g. Velocity Increase"
+                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] font-medium text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Category Tag */}
         <div>
@@ -206,7 +431,7 @@ export default function EditContentView({
         {/* Slide Title */}
         <div>
           <label htmlFor="editSlideTitle" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-            Slide Title
+            {layoutMeta.type === 'cover-or-title' ? 'Deck Title / Main Headline' : 'Slide Title'}
           </label>
           <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
             <input
@@ -227,7 +452,7 @@ export default function EditContentView({
         {/* Subtitle / Tagline */}
         <div>
           <label htmlFor="editSlideSubtitle" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-            Subtitle / Tagline
+            {layoutMeta.type === 'cover-or-title' ? 'Deck Subtitle' : 'Subtitle / Tagline'}
           </label>
           <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
             <textarea
@@ -248,7 +473,7 @@ export default function EditContentView({
         {/* Description / Detailed Narrative */}
         <div>
           <label htmlFor="editSlideDescription" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-            Description / Narrative <span className="text-[11px] font-normal text-[var(--sf-text-muted)]">(paragraph explanation)</span>
+            Description / Narrative <span className="text-[11px] font-normal text-[var(--sf-text-muted)]">(paragraph text)</span>
           </label>
           <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
             <textarea
@@ -266,132 +491,51 @@ export default function EditContentView({
           </div>
         </div>
 
-        {/* Key Points / Highlights */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[13px] font-bold text-[var(--sf-text)]">
-              Key Points / Highlights
-            </span>
-            <span className="text-[11px] text-[var(--sf-text-muted)]">
-              {points.length} {points.length === 1 ? 'item' : 'items'}
-            </span>
-          </div>
-          <div className="space-y-2">
-            {points.map((pt, idx) => (
-              <div
-                key={idx}
-                className="flex items-center gap-2 px-2.5 py-2 rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] transition-colors"
-              >
-                <GripIcon className="w-4 h-4 text-[var(--sf-text-faint)] shrink-0" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-accent)] shrink-0" />
-                <input
-                  type="text"
-                  value={pt}
-                  onChange={(e) => handlePointChange(idx, e.target.value)}
-                  placeholder={`Point #${idx + 1}...`}
-                  className="flex-1 min-w-0 bg-transparent text-[13px] font-medium text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleDeletePoint(idx)}
-                  title="Remove key point"
-                  className="p-1 rounded-lg text-[var(--sf-text-faint)] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors cursor-pointer"
+        {/* ─── 3. DYNAMIC ITEMS: Points / Steps / Columns / Agenda (Only for layouts that support items) ─── */}
+        {layoutMeta.showPoints && (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[13px] font-bold text-[var(--sf-text)]">
+                {layoutMeta.pointsLabel}
+              </span>
+              <span className="text-[11px] text-[var(--sf-text-muted)]">
+                {points.length} {points.length === 1 ? 'item' : 'items'}
+              </span>
+            </div>
+            <div className="space-y-2">
+              {points.map((pt, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center gap-2 px-2.5 py-2 rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] transition-colors"
                 >
-                  <TrashIcon className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <GripIcon className="w-4 h-4 text-[var(--sf-text-faint)] shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--sf-accent)] shrink-0" />
+                  <input
+                    type="text"
+                    value={pt}
+                    onChange={(e) => handlePointChange(idx, e.target.value)}
+                    placeholder={`${layoutMeta.pointsItemPrefix} #${idx + 1}...`}
+                    className="flex-1 min-w-0 bg-transparent text-[13px] font-medium text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePoint(idx)}
+                    title="Remove item"
+                    className="p-1 rounded-lg text-[var(--sf-text-faint)] hover:text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors cursor-pointer"
+                  >
+                    <TrashIcon className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
 
-            <button
-              type="button"
-              onClick={handleAddPoint}
-              className="w-full py-2.5 rounded-xl border border-dashed border-[var(--sf-border-strong)] bg-[var(--sf-surface-2)] hover:border-[var(--sf-accent)] hover:bg-[var(--sf-surface-active)] text-[13px] font-semibold text-[var(--sf-accent-text)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <PlusIcon className="w-4 h-4" />
-              <span>Add Key Point</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Quote & Speaker Attribution (conditional) */}
-        {isQuote && (
-          <div className="p-3.5 rounded-2xl border border-[var(--sf-border)] bg-[var(--sf-surface-2)] space-y-3">
-            <span className="block text-[12.5px] font-bold text-[var(--sf-accent-text)]">
-              Quote &amp; Attribution
-            </span>
-            <div>
-              <label className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
-                Quote Text
-              </label>
-              <textarea
-                rows={2}
-                maxLength={240}
-                value={quote}
-                onChange={(e) => setQuote(e.target.value)}
-                placeholder="Enter quote..."
-                className="w-full resize-none rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
-                  Author / Speaker
-                </label>
-                <input
-                  type="text"
-                  value={author}
-                  onChange={(e) => setAuthor(e.target.value)}
-                  placeholder="e.g. Satya Nadella"
-                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
-                  Role / Title
-                </label>
-                <input
-                  type="text"
-                  value={authorRole}
-                  onChange={(e) => setAuthorRole(e.target.value)}
-                  placeholder="e.g. CEO, Microsoft"
-                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Key Metric Highlight Section (conditional) */}
-        {isStat && (
-          <div className="p-3.5 rounded-2xl border border-[var(--sf-border)] bg-[var(--sf-surface-2)] space-y-3">
-            <span className="block text-[12.5px] font-bold text-[var(--sf-accent-text)]">
-              Metric / Stat Highlight
-            </span>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
-                  Value (e.g. 88%, $10M)
-                </label>
-                <input
-                  type="text"
-                  value={statValue}
-                  onChange={(e) => setStatValue(e.target.value)}
-                  placeholder="e.g. 70%"
-                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] font-bold text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11.5px] font-semibold text-[var(--sf-text-muted)] mb-1">
-                  Label
-                </label>
-                <input
-                  type="text"
-                  value={statLabel}
-                  onChange={(e) => setStatLabel(e.target.value)}
-                  placeholder="e.g. Enterprise Share"
-                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] px-3 py-2 text-[12.5px] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:border-[var(--sf-accent)] focus:outline-none"
-                />
-              </div>
+              <button
+                type="button"
+                onClick={handleAddPoint}
+                className="w-full py-2.5 rounded-xl border border-dashed border-[var(--sf-border-strong)] bg-[var(--sf-surface-2)] hover:border-[var(--sf-accent)] hover:bg-[var(--sf-surface-active)] text-[13px] font-semibold text-[var(--sf-accent-text)] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <PlusIcon className="w-4 h-4" />
+                <span>{layoutMeta.addPointLabel}</span>
+              </button>
             </div>
           </div>
         )}

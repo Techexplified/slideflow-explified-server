@@ -145,16 +145,36 @@ export async function generatePresentation(req, res, next) {
       ? await generateImagesForSlides(normalizedSlides, theme)
       : normalizedSlides;
 
+    // Ensure Thank You slide does not contain bullet points
+    const finalSlides = slidesWithImages.map((s, idx) => {
+      const isThankYou =
+        (s.tag && s.tag.toUpperCase() === 'THANK YOU') ||
+        s.layoutId === 'closing-thanks' ||
+        /thank\s*you/i.test(s.title || '') ||
+        idx === slidesWithImages.length - 1;
+      if (isThankYou) {
+        return {
+          ...s,
+          points: [],
+          content: { type: 'text', items: [] },
+          cards: [],
+          columns: [],
+          sections: [],
+        };
+      }
+      return s;
+    });
+
     // 4. Return the complete, enriched deck in one response
     const outputPayload = {
       success: true,
       presentationType,
       theme,
       layout,
-      totalSlides: slidesWithImages.length,
-      slides: slidesWithImages,
+      totalSlides: finalSlides.length,
+      slides: finalSlides,
       result: {
-        slides: slidesWithImages,
+        slides: finalSlides,
       },
     };
 

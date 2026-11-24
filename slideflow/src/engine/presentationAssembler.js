@@ -60,28 +60,34 @@ export function assemblePresentationDeck({
       subtitle = firstSentence ? `${firstSentence}.` : 'Strategic overview and core value architecture.';
     }
 
-    // 4. Points safety
-    let points = Array.isArray(slide.points) ? slide.points.filter(Boolean) : [];
-    if (points.length === 0 && Array.isArray(slide.cards)) {
-      points = slide.cards.map((c) => (typeof c === 'string' ? c : `${c.title || ''}: ${c.description || ''}`.trim())).filter(Boolean);
-    }
-    if (points.length === 0 && Array.isArray(slide.columns)) {
-      points = slide.columns.map((c) => (typeof c === 'string' ? c : `${c.title || ''}: ${c.description || ''}`.trim())).filter(Boolean);
-    }
-    if (points.length === 0 && Array.isArray(slide.sections)) {
-      points = slide.sections.map((s) => (typeof s === 'string' ? s : `${s.title || ''}: ${s.description || ''}`.trim())).filter(Boolean);
-    }
-    if (points.length === 0) {
-      points = [
-        'Strategic alignment and workflow acceleration',
-        'Data-driven insights for execution velocity',
-        'Scalable components and modular design systems',
-      ];
+    // 4. Points safety (Cover and Closing slides have no bullet points)
+    const isFirst = index === 0;
+    const isLast = index === slides.length - 1;
+    const isClosing = isLast || layoutId === 'closing-thanks' || (slide.tag && slide.tag.toUpperCase() === 'THANK YOU');
+    const isCover = isFirst || layoutId === 'cover-title';
+
+    let points = [];
+    if (!isClosing && !isCover) {
+      points = Array.isArray(slide.points) ? slide.points.filter(Boolean) : [];
+      if (points.length === 0 && Array.isArray(slide.cards)) {
+        points = slide.cards.map((c) => (typeof c === 'string' ? c : `${c.title || ''}: ${c.description || ''}`.trim())).filter(Boolean);
+      }
+      if (points.length === 0 && Array.isArray(slide.columns)) {
+        points = slide.columns.map((c) => (typeof c === 'string' ? c : `${c.title || ''}: ${c.description || ''}`.trim())).filter(Boolean);
+      }
+      if (points.length === 0 && Array.isArray(slide.sections)) {
+        points = slide.sections.map((s) => (typeof s === 'string' ? s : `${s.title || ''}: ${s.description || ''}`.trim())).filter(Boolean);
+      }
+      if (points.length === 0) {
+        points = [
+          'Strategic alignment and workflow acceleration',
+          'Data-driven insights for execution velocity',
+          'Scalable components and modular design systems',
+        ];
+      }
     }
 
     // 5. Clean semantic category tag
-    const isFirst = index === 0;
-    const isLast = index === slides.length - 1;
     const rawTag = (slide.tag || '').trim();
     let tag = '';
     if (!isFirst && layoutId !== 'cover-title') {

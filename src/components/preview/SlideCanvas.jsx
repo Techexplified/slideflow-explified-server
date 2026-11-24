@@ -477,6 +477,11 @@ export default function SlideCanvas({
             <p className={`mt-2 text-[12px] font-bold ${subtitleClass}`}>
               {slide.subtitle || 'Do you have any questions?'}
             </p>
+            {slide.description && slide.description !== slide.subtitle && (
+              <p className={`mt-1.5 text-[10px] leading-[1.4] max-w-[85%] ${subtitleClass}`}>
+                {truncateText(slide.description, 200)}
+              </p>
+            )}
             <div className="flex items-center justify-center gap-4 mt-3">
               <div className="flex items-center gap-1.5">
                 <span className="w-5 h-5 rounded-full bg-[#A694FF] border border-[#1E1B4B]/30 flex items-center justify-center text-[9px] font-bold text-[#1E1B4B]">✉</span>
@@ -495,16 +500,27 @@ export default function SlideCanvas({
         );
       }
 
+      const closingTag = getCleanTag(slide.tag, 'THANK YOU');
       return (
         <div className="relative z-10 w-full flex flex-col items-center justify-center text-center px-6">
+          {closingTag && (
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-2 ${tagClass}`}>
+              {closingTag}
+            </span>
+          )}
           <h1 className={`${compact ? 'text-[28px]' : 'text-[36px]'} font-black leading-none tracking-tight ${
             isPitchDeck ? 'text-[#F52572]' : isCaseStudy ? 'text-[#0D9488]' : isClientReview ? 'text-[#1E1B4B]' : 'text-violet-500'
           }`}>
             {slide.title || 'THANK YOU'}
           </h1>
-          {(slide.subtitle || slide.description) && (
-            <p className={`mt-2.5 text-[11px] font-medium max-w-[80%] leading-relaxed ${subtitleClass}`}>
-              {slide.subtitle || slide.description}
+          {slide.subtitle && (
+            <p className={`mt-2 text-[12px] font-bold max-w-[85%] leading-snug ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+              {slide.subtitle}
+            </p>
+          )}
+          {slide.description && slide.description !== slide.subtitle && (
+            <p className={`mt-1.5 text-[10px] leading-[1.45] max-w-[82%] line-clamp-3 opacity-90 ${subtitleClass}`}>
+              {truncateText(slide.description, 240)}
             </p>
           )}
         </div>
@@ -1298,26 +1314,6 @@ export default function SlideCanvas({
               {truncateText(slide.description, 240)}
             </p>
           )}
-          {isThankYou && slide.points && slide.points.length > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-3.5 max-w-[90%]">
-              {slide.points.slice(0, 3).map((pt, i) => {
-                const data = parsePoint(pt);
-                return (
-                  <span
-                    key={i}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-semibold border shadow-2xs ${
-                      isDark
-                        ? 'bg-white/10 border-white/15 text-slate-200'
-                        : 'bg-white/90 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
-                    <span className="truncate max-w-[140px]">{data.title || String(pt)}</span>
-                  </span>
-                );
-              })}
-            </div>
-          )}
         </div>
       );
     }
@@ -1525,9 +1521,9 @@ export default function SlideCanvas({
                     </div>
                     <span className="text-[10.5px] font-bold truncate">{data.title}</span>
                   </div>
-                  <p className={`text-[9px] leading-relaxed line-clamp-2 ${subtitleClass}`}>
+                  {/* <p className={`text-[9px] leading-relaxed line-clamp-2 ${subtitleClass}`}>
                     {data.detail || 'Operational framework and strategic execution factor.'}
-                  </p>
+                  </p> */}
                 </div>
               );
             })}
