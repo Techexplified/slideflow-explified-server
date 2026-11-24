@@ -56,7 +56,7 @@ function createFallbackPlan(topic, slideCount = 6, templateId = 'pitch') {
     slideIndex: 1,
     layoutId: 'cover-title',
     title: topic.length > 30 ? topic.slice(0, 30) : topic,
-    purpose: isCase ? 'Clinical Case Report Introduction' : isClient ? 'Sprint & Project Implementation Review' : 'Pitch Deck Opener',
+    purpose: isCase ? 'Clinical Case Report Introduction' : isClient ? 'Introduction & Presentation Overview' : 'Pitch Deck Opener',
     visualType: 'none',
     guidance: 'Clear punchy headline and compelling subtitle',
   });
@@ -75,12 +75,12 @@ function createFallbackPlan(topic, slideCount = 6, templateId = 'pitch') {
     ];
   } else if (isClient) {
     layoutCycle = [
-      { layoutId: 'one-column-list', visualType: 'none', purpose: 'Sprint priorities, high-level objectives, and core achievements' },
-      { layoutId: 'three-ideas-grid', visualType: 'none', purpose: 'Three key functional workstreams delivered in current cycle' },
-      { layoutId: 'roadmap-infographic', visualType: 'diagram', purpose: 'Month-by-month release trajectory and milestone rollout' },
-      { layoutId: 'kpi-metrics-highlight', visualType: 'chart', purpose: 'Velocity points, sprint completion rate, and budget status' },
-      { layoutId: 'big-number-highlight', visualType: 'none', purpose: 'Highlight standout metric or operational milestone' },
-      { layoutId: 'photo-showcase', visualType: 'image', purpose: 'Visual deliverable, product screenshot, or interactive demo' },
+      { layoutId: 'one-column-list', visualType: 'none', purpose: 'Key priorities, high-level objectives, and core achievements' },
+      { layoutId: 'three-ideas-grid', visualType: 'none', purpose: 'Three key pillars and core dimensions' },
+      { layoutId: 'roadmap-infographic', visualType: 'diagram', purpose: 'Chronological timeline, phased rollout, and milestones' },
+      { layoutId: 'kpi-metrics-highlight', visualType: 'chart', purpose: 'Key numerical metrics, performance indicators, and data benchmarks' },
+      { layoutId: 'big-number-highlight', visualType: 'none', purpose: 'Highlight standout metric or key quantitative takeaway' },
+      { layoutId: 'photo-showcase', visualType: 'image', purpose: 'Visual showcase, product preview, or high-impact imagery' },
     ];
   } else {
     layoutCycle = [
@@ -117,7 +117,7 @@ function createFallbackPlan(topic, slideCount = 6, templateId = 'pitch') {
 
   return {
     deckTitle: topic,
-    deckSubtitle: isCase ? 'Comprehensive Case Analysis' : isClient ? 'Sprint Review & Delivery Status' : 'Executive Overview & Strategic Roadmap',
+    deckSubtitle: isCase ? 'Comprehensive Case Analysis' : isClient ? 'Key Insights & Overview' : 'Executive Overview & Strategic Roadmap',
     targetAudience: isCase ? 'Clinical Review Board' : isClient ? 'Project Stakeholders' : 'Executive Investors',
     tone: 'Strategic, crisp, high-impact',
     slideCount: count,
@@ -137,6 +137,7 @@ export async function planPresentation({
   theme = 'auto',
   instructions = '',
   deckFramePreset = null,
+  documentContent = '',
 }) {
   const effectiveTemplateId = templateId || presentationType || 'pitch';
   const count = Math.max(3, Math.min(Number(slideCount) || 6, 20));
@@ -146,6 +147,7 @@ export async function planPresentation({
   const systemPrompt = `You are an elite presentation strategist and master narrative architect.
 Your mission is to construct a structural PRESENTATION BLUEPRINT for a deck on the given topic.
 You MUST format this presentation specifically using the "${tpl.templateName || tpl.templateId}" template.
+${documentContent ? 'CRITICAL: A Source Document is provided. You MUST plan the presentation directly around the products, architecture, data, and findings in the source document.' : ''}
 
 STRICT CONSTRAINTS:
 1. Exact Slide Count: You MUST generate EXACTLY ${count} slides in the "plan" array. No more, no less.
@@ -184,7 +186,8 @@ Return a valid JSON object matching this structure:
 [TEMPLATE]: "${tpl.templateName || effectiveTemplateId}" (ID: ${effectiveTemplateId})
 [SLIDE COUNT]: ${count}
 [THEME]: "${theme}"
-${instructions ? `[USER INSTRUCTIONS]: "${instructions}"` : ''}
+${instructions ? `[USER INSTRUCTIONS & FOCUS]: "${instructions}"` : ''}
+${documentContent ? `\n[SOURCE DOCUMENT KNOWLEDGE BASE]:\n"""\n${documentContent.substring(0, 35000)}\n"""\nIMPORTANT: The presentation MUST be planned directly from the content, data, and structure of the source document above.` : ''}
 ${deckFramePreset ? `[DECK PRESET]: "${deckFramePreset}"` : ''}
 
 Plan the complete ${count}-slide presentation now.`;

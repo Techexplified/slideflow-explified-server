@@ -103,7 +103,25 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
   }
 
   const pptx = new PptxGenJS();
-  const colors = THEME_COLORS[theme] || THEME_COLORS.dark;
+  const isClientReview =
+    presentationType === 'client-review' ||
+    presentationType === 'client' ||
+    presentationType === 'review' ||
+    rawSlides.some((s) => s.templateId === 'client-review' || s.templateId === 'client');
+
+  const colors = isClientReview
+    ? {
+        background: 'C6BFEA',
+        card: 'FFFFFF',
+        cardBorder: '1E1B4B',
+        title: '1E1B4B',
+        subtitle: '434343',
+        body: '434343',
+        accent: '1E1B4B',
+      }
+    : THEME_COLORS[theme] || THEME_COLORS.dark;
+
+  const fontFace = isClientReview ? 'Arial' : 'Calibri';
 
   // ── 2. Presentation metadata ───────────────────────────────────
   pptx.author = 'SlideFlow v2.0';
@@ -163,7 +181,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         bold: true,
         color: colors.title,
         align: 'center',
-        fontFace: 'Calibri',
+        fontFace: fontFace,
       });
       if (subtitle) {
         pSlide.addText(subtitle, {
@@ -174,7 +192,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           fontSize: 18,
           color: colors.subtitle,
           align: 'center',
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       if (slide.description) {
@@ -186,7 +204,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           fontSize: 14,
           color: colors.body,
           align: 'center',
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       if (isThankYou && bullets.length) {
@@ -212,7 +230,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
             h: cardH - 0.2,
             fontSize: 11,
             color: colors.body,
-            fontFace: 'Calibri',
+            fontFace: fontFace,
             valign: 'middle',
             align: 'center',
           });
@@ -227,7 +245,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           bold: true,
           color: colors.accent,
           align: 'center',
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
     }
@@ -241,7 +259,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontSize: 26,
         bold: true,
         color: colors.title,
-        fontFace: 'Calibri',
+        fontFace: fontFace,
       });
       if (subtitle) {
         pSlide.addText(subtitle, {
@@ -251,13 +269,13 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 0.7,
           fontSize: 14,
           color: colors.subtitle,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       if (bullets.length) {
         const bulletObjects = bullets.map((b) => ({
           text: b,
-          options: { bullet: true, fontSize: 13, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 5 },
+          options: { bullet: true, fontSize: 13, color: colors.body, fontFace: fontFace, paraSpaceAfter: 5 },
         }));
         pSlide.addText(bulletObjects, {
           x: 0.6,
@@ -280,7 +298,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontSize: 26,
         bold: true,
         color: colors.title,
-        fontFace: 'Calibri',
+        fontFace: fontFace,
       });
       if (subtitle) {
         pSlide.addText(subtitle, {
@@ -290,13 +308,13 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 0.7,
           fontSize: 14,
           color: colors.subtitle,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       if (bullets.length) {
         const bulletObjects = bullets.map((b) => ({
           text: b,
-          options: { bullet: true, fontSize: 13, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 5 },
+          options: { bullet: true, fontSize: 13, color: colors.body, fontFace: fontFace, paraSpaceAfter: 5 },
         }));
         pSlide.addText(bulletObjects, {
           x: 6.0,
@@ -317,7 +335,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontSize: 28,
         bold: true,
         color: colors.title,
-        fontFace: 'Calibri',
+        fontFace: fontFace,
       });
       if (subtitle) {
         pSlide.addText(subtitle, {
@@ -327,7 +345,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 0.6,
           fontSize: 15,
           color: colors.subtitle,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       const steps = bullets.length ? bullets.slice(0, 3) : ['Phase 1', 'Phase 2', 'Phase 3'];
@@ -358,7 +376,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           fontSize: 24,
           bold: true,
           color: colors.accent,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
 
         // Step description content
@@ -369,7 +387,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 3.3,
           fontSize: 13.5,
           color: colors.body,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
           valign: 'top',
         });
       });
@@ -384,7 +402,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontSize: 28,
         bold: true,
         color: colors.title,
-        fontFace: 'Calibri',
+        fontFace: fontFace,
       });
       if (subtitle) {
         pSlide.addText(subtitle, {
@@ -394,7 +412,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 0.6,
           fontSize: 15,
           color: colors.subtitle,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       const colItems = bullets.length ? bullets.slice(0, 3) : ['Point 1', 'Point 2', 'Point 3'];
@@ -422,7 +440,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 4.0,
           fontSize: 13.5,
           color: colors.body,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
           valign: 'top',
         });
       });
@@ -447,7 +465,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontSize: 30,
         italic: true,
         color: colors.title,
-        fontFace: 'Calibri',
+        fontFace: fontFace,
         valign: 'middle',
       });
       if (subtitle) {
@@ -459,7 +477,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           fontSize: 16,
           bold: true,
           color: colors.accent,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
     }
@@ -473,7 +491,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontSize: 26,
         bold: true,
         color: colors.title,
-        fontFace: 'Calibri',
+        fontFace: fontFace,
       });
       if (subtitle) {
         pSlide.addText(subtitle, {
@@ -483,13 +501,13 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 0.9,
           fontSize: 14,
           color: colors.subtitle,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       if (bullets.length) {
         const bulletObjects = bullets.map((b) => ({
           text: b,
-          options: { bullet: true, fontSize: 13.5, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 8 },
+          options: { bullet: true, fontSize: 13.5, color: colors.body, fontFace: fontFace, paraSpaceAfter: 8 },
         }));
         pSlide.addText(bulletObjects, {
           x: 6.8,
@@ -510,7 +528,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontSize: 28,
         bold: true,
         color: colors.title,
-        fontFace: 'Calibri',
+        fontFace: fontFace,
       });
       if (subtitle) {
         pSlide.addText(subtitle, {
@@ -520,13 +538,13 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
           h: 0.6,
           fontSize: 15,
           color: colors.subtitle,
-          fontFace: 'Calibri',
+          fontFace: fontFace,
         });
       }
       if (bullets.length) {
         const bulletObjects = bullets.map((b) => ({
           text: b,
-          options: { bullet: true, fontSize: 14, color: colors.body, fontFace: 'Calibri', paraSpaceAfter: 7 },
+          options: { bullet: true, fontSize: 14, color: colors.body, fontFace: fontFace, paraSpaceAfter: 7 },
         }));
         pSlide.addText(bulletObjects, {
           x: 0.6,

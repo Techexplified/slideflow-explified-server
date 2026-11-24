@@ -8,6 +8,7 @@
  */
 
 import { validateSlideAgainstLayout, getLayout } from './templateResolver.js';
+import { deriveSlideTag } from './slideContentGenerator.js';
 
 export function assemblePresentationDeck({
   slides,
@@ -24,10 +25,10 @@ export function assemblePresentationDeck({
   const validatedSlides = slides.map((slide, index) => {
     const slideId = index + 1;
     const layoutId = slide.layoutId || 'cover-title';
-    const layoutSpec = getLayout(layoutId);
+    const layoutSpec = getLayout(layoutId, templateId);
 
     // 1. Validate against ppt.json schema
-    const validation = validateSlideAgainstLayout(slide, layoutId);
+    const validation = validateSlideAgainstLayout(slide, layoutId, templateId);
     if (!validation.valid) {
       console.warn(`[PresentationAssembler] Validation warnings on slide #${slideId} ("${layoutId}"):`, validation.errors);
     }
@@ -61,6 +62,15 @@ export function assemblePresentationDeck({
 
     // 4. Points safety
     let points = Array.isArray(slide.points) ? slide.points.filter(Boolean) : [];
+    if (points.length === 0 && Array.isArray(slide.cards)) {
+      points = slide.cards.map((c) => (typeof c === 'string' ? c : `${c.title || ''}: ${c.description || ''}`.trim())).filter(Boolean);
+    }
+    if (points.length === 0 && Array.isArray(slide.columns)) {
+      points = slide.columns.map((c) => (typeof c === 'string' ? c : `${c.title || ''}: ${c.description || ''}`.trim())).filter(Boolean);
+    }
+    if (points.length === 0 && Array.isArray(slide.sections)) {
+      points = slide.sections.map((s) => (typeof s === 'string' ? s : `${s.title || ''}: ${s.description || ''}`.trim())).filter(Boolean);
+    }
     if (points.length === 0) {
       points = [
         'Strategic alignment and workflow acceleration',
@@ -69,12 +79,25 @@ export function assemblePresentationDeck({
       ];
     }
 
+    // 5. Clean semantic category tag
+    const isFirst = index === 0;
+    const isLast = index === slides.length - 1;
+    const rawTag = (slide.tag || '').trim();
+    let tag = '';
+    if (!isFirst && layoutId !== 'cover-title') {
+      if (!rawTag || rawTag.toUpperCase() === 'SLIDE' || rawTag.toUpperCase() === 'COVER') {
+        tag = isLast || layoutId === 'closing-thanks' ? 'THANK YOU' : deriveSlideTag(layoutId, slide.title, false, isLast);
+      } else {
+        tag = rawTag.toUpperCase();
+      }
+    }
+
     return {
       id: slideId,
       slideIndex: slideId,
       templateId: isTemplatePresentation ? templateId : 'default',
       isTemplatePresentation: Boolean(isTemplatePresentation),
-      tag: (slide.tag || (index === 0 ? 'COVER' : 'SLIDE')).toUpperCase(),
+      tag,
       layoutId,
       layout: slide.layout || 'title-image',
       title: (slide.title || `Slide ${slideId}`).trim(),
@@ -92,6 +115,15 @@ export function assemblePresentationDeck({
       diagramData: slide.diagramData || null,
       mockupClass,
       // Pass-through structured layout fields
+      cards: slide.cards || null,
+      columns: slide.columns || null,
+      sections: slide.sections || null,
+      quote: slide.quote || null,
+      author: slide.author || null,
+      authorRole: slide.authorRole || null,
+      email: slide.email || null,
+      phone: slide.phone || null,
+      website: slide.website || null,
       quadrants: slide.quadrants || null,
       slices: slide.slices || null,
       chart: slide.chart || null,

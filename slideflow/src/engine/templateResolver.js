@@ -174,13 +174,17 @@ export function validateSlideAgainstLayout(slide, layoutId, templateId = 'pitch'
     if (field === 'image') {
       val = slide.image || slide.imageUrl || slide.customImageUrl || slide.imagePrompt || (slide.visualType === 'image');
     } else if (field === 'sections') {
-      val = slide.sections || slide.points || slide.pillars;
+      val = slide.sections || slide.points || slide.pillars || slide.cards;
     } else if (field === 'columns') {
-      val = slide.columns || slide.points;
+      val = slide.columns || slide.points || slide.cards;
     } else if (field === 'items') {
-      val = slide.items || slide.quadrants || slide.points;
+      val = slide.items || slide.quadrants || slide.points || slide.cards;
     } else if (field === 'cards') {
-      val = slide.cards || slide.points || slide.components;
+      val = slide.cards || slide.points || slide.components || slide.columns;
+    } else if (field === 'points') {
+      val = slide.points || slide.cards || slide.columns || slide.items || slide.sections;
+    } else if (field === 'metrics') {
+      val = slide.metrics || slide.stats || slide.cards || slide.kpis;
     } else if (field === 'body') {
       val = slide.body || slide.description;
     }

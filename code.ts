@@ -112,7 +112,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           desc: rawDesc,
           subtitle: s.subtitle || '',
           description: s.description || rawDesc,
-          tag: s.tag || (idx === 0 ? 'COVER' : 'SLIDE'),
+          tag: s.tag && s.tag.toUpperCase() !== 'SLIDE' && s.tag.toUpperCase() !== 'COVER' ? s.tag : (idx === 0 ? '' : 'KEY INSIGHT'),
           layout: s.layout || (idx === 0 ? 'title-image' : 'two-column'),
           points: s.points || [],
           imageBytes: s.imageBytes,
@@ -167,8 +167,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         } else if (mockupClass === 'gradient-green-bg') {
           frame.fills = [{ type: 'SOLID', color: { r: 240/255, g: 253/255, b: 244/255 } }];
         } else if (mockupClass === 'client-review-bg') {
-          // Client Review.pptx: Agile Soft Lilac
-          frame.fills = [{ type: 'SOLID', color: { r: 250/255, g: 248/255, b: 255/255 } }];
+          // Client Review.pptx: Original Signature Agile Soft Lilac (#C6BFEA)
+          frame.fills = [{ type: 'SOLID', color: { r: 198/255, g: 191/255, b: 234/255 } }];
         } else {
           frame.fills = [{ type: 'SOLID', color: { r: 250/255, g: 245/255, b: 255/255 } }];
         }
@@ -204,13 +204,13 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           };
         }
         if (mockupClass === 'client-review-bg') {
-          // Client Review.pptx: Agile Soft Lilac
+          // Client Review.pptx: Agile Soft Lilac (#C6BFEA) and Dark Charcoal Black (#1E1B4B / #434343)
           return {
             titleColor: { r: 30/255, g: 27/255, b: 75/255 },
-            descColor: { r: 107/255, g: 114/255, b: 128/255 },
-            tagColor: { r: 124/255, g: 58/255, b: 237/255 },
+            descColor: { r: 67/255, g: 67/255, b: 67/255 },
+            tagColor: { r: 30/255, g: 27/255, b: 75/255 },
             cardBgColor: { r: 1, g: 1, b: 1 },
-            cardBorderColor: { r: 221/255, g: 214/255, b: 254/255 },
+            cardBorderColor: { r: 30/255, g: 27/255, b: 75/255 },
           };
         }
 
@@ -284,7 +284,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         parentFrame.appendChild(coverFrame);
 
         // Tag Pill
-        if (tag && addSectionHeaders) {
+        if (tag && tag.trim() !== "" && tag.toUpperCase() !== 'SLIDE' && tag.toUpperCase() !== 'COVER' && addSectionHeaders) {
           const pill = figma.createFrame();
           pill.name = "Tag Pill";
           pill.layoutMode = "HORIZONTAL";
@@ -448,7 +448,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         parentFrame.appendChild(cardFrame);
 
         // 1. Tag (Section Header)
-        if (tag && tag.trim() !== "" && addSectionHeaders) {
+        if (tag && tag.trim() !== "" && tag.toUpperCase() !== 'SLIDE' && tag.toUpperCase() !== 'COVER' && addSectionHeaders) {
           const tagNode = figma.createText();
           tagNode.fontName = { family: "Inter", style: "Bold" };
           tagNode.characters = (tag || "").toUpperCase();
@@ -666,7 +666,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
               frame,
               screen.type || screen.title || (isThankYou ? "Thank You for Your Time" : "Presentation Title"),
               screen.subtitle || "",
-              screen.tag || (slideIdx === 0 ? "COVER" : "THANK YOU"),
+              screen.tag || (slideIdx === 0 ? "" : (isThankYou ? "THANK YOU" : "OVERVIEW")),
               themeColors,
               screen.description || screen.desc || "",
               screen.points || []
@@ -676,7 +676,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
               frame,
               screen.type || screen.title,
               screen.desc,
-              screen.tag || (slideIdx === 0 ? "COVER" : "Screen"),
+              screen.tag || (slideIdx === 0 ? "" : "OVERVIEW"),
               screen.imageBytes,
               0, 0, 1920, 1080,
               themeColors,

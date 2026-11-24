@@ -223,6 +223,8 @@ export default function CreateTab({
   onInputSourceChange,
   prompt,
   onPromptChange,
+  docFile = null,
+  onDocFileChange = () => {},
   slideCount,
   onSlideCountChange,
   slideLayout,
@@ -245,8 +247,8 @@ export default function CreateTab({
   onFocusFrame,
 }) {
   const [exampleIdx, setExampleIdx] = useState(0);
-  const [docFile, setDocFile] = useState(null);
   const [docDragOver, setDocDragOver] = useState(false);
+  const [showExtractedPreview, setShowExtractedPreview] = useState(false);
   const fileInputRef = useRef(null);
 
   const isLight = uiMode === 'light';
@@ -269,14 +271,17 @@ export default function CreateTab({
     const isText = ext === 'txt' || ext === 'md';
 
     if (!isPdf && !isDocx && !isText) {
-      alert('Please upload a Word (.docx) or PDF (.pdf) document.');
+      alert('Please upload a Word (.docx), PDF (.pdf), or text document.');
       return;
     }
 
-    setDocFile({
+    onDocFileChange({
       name: file.name,
       size: file.size,
       type: isPdf ? 'pdf' : isDocx ? 'docx' : 'text',
+      mimeType: file.type || '',
+      base64: '',
+      text: '',
       isParsing: true,
       wordCount: null,
       error: null,
@@ -286,9 +291,18 @@ export default function CreateTab({
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target.result;
-        onPromptChange(text);
         const words = text.split(/\s+/).filter(Boolean).length;
-        setDocFile((prev) => (prev ? { ...prev, isParsing: false, wordCount: words } : null));
+        onDocFileChange({
+          name: file.name,
+          size: file.size,
+          type: 'text',
+          mimeType: 'text/plain',
+          base64: '',
+          text,
+          isParsing: false,
+          wordCount: words,
+          error: null,
+        });
       };
       reader.readAsText(file);
       return;
@@ -312,33 +326,40 @@ export default function CreateTab({
         if (res.ok) {
           const data = await res.json();
           if (data.success && data.text) {
-            onPromptChange(data.text);
-            setDocFile((prev) =>
-              prev ? { ...prev, isParsing: false, wordCount: data.wordCount } : null
-            );
+            onDocFileChange({
+              name: file.name,
+              size: file.size,
+              type: isPdf ? 'pdf' : 'docx',
+              mimeType: file.type,
+              base64: base64Data,
+              text: data.text,
+              wordCount: data.wordCount,
+              isParsing: false,
+              error: null,
+            });
             return;
           }
         }
         throw new Error('Document extraction failed');
       } catch (err) {
         console.warn('Document parse error:', err);
-        setDocFile((prev) =>
-          prev
-            ? {
-                ...prev,
-                isParsing: false,
-                error: 'Could not automatically extract text. You can still paste or type your notes below.',
-              }
-            : null
-        );
+        onDocFileChange({
+          name: file.name,
+          size: file.size,
+          type: isPdf ? 'pdf' : 'docx',
+          mimeType: file.type,
+          base64: base64Data,
+          text: '',
+          isParsing: false,
+          error: 'Could not automatically extract text. The full document will still be parsed by the server.',
+        });
       }
     };
     reader.readAsDataURL(file);
   };
 
   const handleClearDocFile = () => {
-    setDocFile(null);
-    onPromptChange('');
+    onDocFileChange(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -798,7 +819,7 @@ export default function CreateTab({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[11px] font-semibold text-[var(--sf-text-muted)]">
-                  {docFile ? 'Extracted Content (editable)' : 'Or paste document text directly:'}
+                  {docFile ? 'Presentation Focus & Instructions (Optional)' : 'Or paste document text directly:'}
                 </span>
                 <span className="text-[10.5px] text-[var(--sf-text-faint)]">
                   {prompt.length} chars
@@ -806,17 +827,35 @@ export default function CreateTab({
               </div>
               <div className="rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] p-2.5">
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={prompt}
                   onChange={(e) => onPromptChange(e.target.value)}
                   placeholder={
                     docFile
-                      ? 'Review or customize the extracted document content here...'
+                      ? 'e.g. Focus on product features, market traction, and pricing (or leave blank to summarize whole doc)...'
                       : 'Paste your PRD, report, or outline text here...'
                   }
                   className="w-full resize-none bg-transparent text-[12px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
                 />
               </div>
+
+              {/* Collapsible preview of extracted document text */}
+              {docFile && docFile.text && (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowExtractedPreview((prev) => !prev)}
+                    className="text-[10.5px] font-bold text-[var(--sf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{showExtractedPreview ? '▾ Hide' : '▸ View'} Extracted Document Text ({docFile.wordCount || 0} words)</span>
+                  </button>
+                  {showExtractedPreview && (
+                    <div className="mt-1.5 p-2 rounded-lg bg-[var(--sf-surface-active)] border border-[var(--sf-border)] text-[10.5px] leading-relaxed text-[var(--sf-text-muted)] max-h-36 overflow-y-auto whitespace-pre-wrap font-mono">
+                      {docFile.text}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

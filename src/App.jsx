@@ -20,6 +20,7 @@ export default function App() {
   // Create tab state
   const [inputSource, setInputSource] = useState('prompt');
   const [prompt, setPrompt] = useState(EXAMPLE_PROMPTS[0]);
+  const [docFile, setDocFile] = useState(null);
   const [slideCount, setSlideCount] = useState(12);
   const [slideLayout, setSlideLayout] = useState('auto');
   const [theme, setTheme] = useState('auto');
@@ -170,7 +171,7 @@ export default function App() {
       if (isTemplateSource) {
         if (presentationType === 'case' || presentationType === 'case-study') {
           resolvedTemplateId = 'clinical-case-study';
-        } else if (presentationType === 'client' || presentationType === 'review') {
+        } else if (presentationType === 'client' || presentationType === 'review' || presentationType === 'client-review') {
           resolvedTemplateId = 'client-review';
         } else {
           resolvedTemplateId = 'freesia-pitch-deck';
@@ -190,14 +191,25 @@ export default function App() {
         v2Features,
         inputSource,
         frames: isFramesSource ? selectedFrames : [],
+        document: inputSource === 'document' && docFile ? {
+          name: docFile.name,
+          filename: docFile.name,
+          size: docFile.size,
+          type: docFile.type,
+          mimeType: docFile.mimeType,
+          base64: docFile.base64,
+          text: docFile.text || '',
+        } : null,
       };
 
       const endpoint =
         inputSource === 'frames'
           ? `${API_BASE_URL}/api/presentation/generate-from-frames`
-          : `${API_BASE_URL}/api/presentation/generate-v2`;
+          : inputSource === 'template'
+          ? `${API_BASE_URL}/api/presentation/generate-v2`
+          : `${API_BASE_URL}/api/presentation/generate`;
 
-      console.log(`[SlideFlow] Sending generate request to ${endpoint}:`, payload);
+      console.log(`[SlideFlow] 📥 INPUT PAYLOAD (${endpoint}):`, payload);
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -221,7 +233,7 @@ export default function App() {
       }
 
       const data = await res.json();
-      console.log('[SlideFlow] Backend response received:', data);
+      console.log('[SlideFlow] 📤 OUTPUT RESPONSE:', data);
 
       if (data && data.success && Array.isArray(data.slides) && data.slides.length > 0) {
         setSlides(data.slides);
@@ -267,6 +279,8 @@ export default function App() {
             onInputSourceChange={setInputSource}
             prompt={prompt}
             onPromptChange={setPrompt}
+            docFile={docFile}
+            onDocFileChange={setDocFile}
             slideCount={slideCount}
             onSlideCountChange={setSlideCount}
             slideLayout={slideLayout}

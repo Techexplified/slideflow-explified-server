@@ -184,6 +184,12 @@ export function VisualArtwork({
 
 export function parsePoint(pt) {
   if (!pt) return { title: '', detail: '' };
+  if (typeof pt === 'object') {
+    return {
+      title: pt.title || pt.label || pt.name || pt.heading || '',
+      detail: pt.description || pt.detail || pt.text || pt.body || '',
+    };
+  }
   const str = String(pt).trim();
   const colonIdx = str.indexOf(':');
   const dashIdx = str.indexOf(' - ');
@@ -206,6 +212,16 @@ export function parsePoint(pt) {
   };
 }
 
+/**
+ * Clean tag helper: strips out placeholder tags like 'SLIDE' or 'COVER' and returns clean tag or fallback.
+ */
+function getCleanTag(tag, fallback = '') {
+  if (!tag) return fallback;
+  const upper = String(tag).trim().toUpperCase();
+  if (upper === 'SLIDE' || upper === 'COVER') return fallback;
+  return upper;
+}
+
 export default function SlideCanvas({
   slide,
   theme = 'auto',
@@ -221,14 +237,20 @@ export default function SlideCanvas({
   // Template Identification
   // ONLY activate custom template preview if the user generated WITH the template feature
   const isTemplate =
-    Boolean(slide?.isTemplatePresentation) &&
-    slide?.templateId &&
-    slide?.templateId !== 'default';
+    Boolean(slide?.isTemplatePresentation) ||
+    Boolean(slide?.templateId && slide?.templateId !== 'default');
 
   const rawTpl = isTemplate ? (slide?.templateId || '').toLowerCase() : '';
   const isCaseStudy = isTemplate && rawTpl.includes('case');
-  const isClientReview = isTemplate && (rawTpl.includes('client') || rawTpl.includes('review'));
+  const isClientReview =
+    isTemplate &&
+    (rawTpl.includes('client') ||
+      rawTpl.includes('review') ||
+      slide?.templateId === 'client-review' ||
+      slide?.templateId === 'client');
   const isPitchDeck = isTemplate && (rawTpl.includes('pitch') || rawTpl.includes('freesia'));
+
+  const isClientDark = theme === 'dark' || theme === 'violet-indigo-dark';
 
   // 1. Backgrounds & Color Hierarchy
   let stageBgClass = '';
@@ -268,19 +290,25 @@ export default function SlideCanvas({
     cardBadgeClass = 'bg-[#0D9488] text-white';
     cardBorderClass = 'border-[#90C4E1]/40';
   } else if (isClientReview) {
-    // Client Review.pptx (When template feature is active)
-    stageBgClass = isDark
-      ? 'bg-[#1E1B4B] text-white border-[#7C3AED]/40 shadow-[0_8px_24px_rgba(124,58,237,0.18)]'
+    // Client Review.pptx: Original Signature Agile Soft Lilac (#C6BFEA) & Comic Outline Aesthetic
+    stageBgClass = isClientDark
+      ? 'bg-[#1E1B4B] text-[#F3F0FF] border-[#C6BFEA]/40 shadow-[0_8px_24px_rgba(124,58,237,0.2)]'
       : isMinimal
-      ? 'bg-[#FAF8FF] text-[#1E1B4B] border-[#DDD6FE]'
-      : 'bg-gradient-to-br from-[#FAF8FF] via-[#F5F3FF] to-[#EDE9FE] text-[#1E1B4B] border-[#C4B5FD]/50 shadow-[0_8px_24px_rgba(124,58,237,0.12)]';
+      ? 'bg-[#C6BFEA] text-[#1E1B4B] border-[#1E1B4B]/30'
+      : 'bg-[#C6BFEA] text-[#1E1B4B] border-[#A694FF]/60 shadow-[0_8px_24px_rgba(166,148,255,0.22)]';
 
-    tagClass = 'bg-[#7C3AED] text-white shadow-xs font-bold';
-    subtitleClass = isDark ? 'text-[#DDD6FE]/80' : 'text-[#6B7280]';
-    cardBgClass = isDark ? 'bg-[#2E1065]/70 border-[#7C3AED]/40 text-white' : 'bg-white/95 border-[#C4B5FD]/50 text-[#1E1B4B] shadow-xs';
-    accentColorClass = 'text-[#7C3AED]';
-    cardBadgeClass = 'bg-[#7C3AED] text-white';
-    cardBorderClass = 'border-[#C4B5FD]/40';
+    tagClass = isClientDark
+      ? 'bg-[#C6BFEA] text-[#1E1B4B] font-bold shadow-xs'
+      : 'bg-[#1E1B4B] text-white font-bold shadow-xs';
+    subtitleClass = isClientDark ? 'text-[#DDD6FE]' : 'text-[#434343]';
+    cardBgClass = isClientDark
+      ? 'bg-[#2D2862]/90 border border-[#C6BFEA]/40 text-white shadow-sm'
+      : 'bg-white/95 border-2 border-[#1E1B4B]/20 text-[#1E1B4B] shadow-sm';
+    accentColorClass = isClientDark ? 'text-[#C6BFEA]' : 'text-[#1E1B4B]';
+    cardBadgeClass = isClientDark
+      ? 'bg-[#C6BFEA] text-[#1E1B4B] font-bold'
+      : 'bg-[#A694FF] text-[#1E1B4B] font-bold border border-[#1E1B4B]/30';
+    cardBorderClass = isClientDark ? 'border-[#C6BFEA]/40' : 'border-[#1E1B4B]/25';
   } else {
     // ─── DEFAULT SLIDEFLOW PREVIEW (Used for all normal/non-template generations) ───
     stageBgClass = isDark
@@ -346,32 +374,58 @@ export default function SlideCanvas({
       }
 
       if (isClientReview) {
-        // Client Review: Left-aligned inside rounded container with sprint indicators
+        // Client Review: Left-aligned bold black title, subtitle above/below, right-side overview card doodle
         return (
-          <div className="relative z-10 w-full flex flex-col items-start justify-center text-left px-5 py-4">
-            <div className="flex items-center gap-1.5 mb-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#7C3AED]" />
-              <span className="w-2 h-2 rounded-full bg-[#A78BFA]" />
-              <span className="w-2 h-2 rounded-full bg-[#C4B5FD]" />
+          <div className="relative z-10 w-full flex items-center justify-between gap-4 px-2">
+            <div className="w-[62%] flex flex-col items-start text-left">
+              {slide.subtitle && (
+                <p className={`text-[11px] font-bold tracking-wide uppercase mb-1.5 ${isClientDark ? 'text-[#DDD6FE]' : 'text-[#434343]'}`}>
+                  {slide.subtitle}
+                </p>
+              )}
+              <h1 className={`${compact ? 'text-[22px]' : 'text-[28px]'} font-black leading-[1.1] tracking-tight ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>
+                {slide.title}
+              </h1>
+              {slide.description && (
+                <p className={`mt-2 text-[10.5px] font-medium line-clamp-2 ${isClientDark ? 'text-[#DDD6FE]/90' : 'text-[#434343]'}`}>
+                  {slide.description}
+                </p>
+              )}
             </div>
-            <h1 className={`${compact ? 'text-[22px]' : 'text-[28px]'} font-extrabold leading-[1.12] tracking-tight max-w-[85%] ${isDark ? 'text-white' : 'text-[#5B21B6]'}`}>
-              {slide.title}
-            </h1>
-            {slide.subtitle && (
-              <p className={`mt-2 text-[11.5px] font-medium max-w-[80%] ${subtitleClass}`}>
-                {slide.subtitle}
-              </p>
-            )}
+            {/* Right side overview card doodle matching Slide 1 of Client Review.pptx */}
+            <div className={`w-[35%] rounded-2xl p-2.5 shadow-sm flex flex-col gap-1.5 ${cardBgClass}`}>
+              <div className="flex items-center justify-between pb-1 border-b border-current border-opacity-20">
+                <span className="text-[9px] font-black uppercase tracking-wider">Executive Summary</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                <div className={`${isClientDark ? 'bg-white/10' : 'bg-[#DDD6FE]/60'} border border-current border-opacity-20 rounded-lg p-1.5`}>
+                  <span className="text-[7.5px] font-bold block">Focus</span>
+                  <span className="text-[7px] opacity-80 line-clamp-1 block">Strategic</span>
+                </div>
+                <div className={`${isClientDark ? 'bg-white/10' : 'bg-[#FEF08A]/70'} border border-current border-opacity-20 rounded-lg p-1.5`}>
+                  <span className="text-[7.5px] font-bold block">Status</span>
+                  <span className="text-[7px] opacity-80 line-clamp-1 block">Active</span>
+                </div>
+              </div>
+              <div className={`${isClientDark ? 'bg-white/10' : 'bg-white'} border border-current border-opacity-20 rounded-lg p-1.5 flex items-center justify-between`}>
+                <span className="text-[7.5px] font-bold">Priority</span>
+                <span className="text-[8px] font-black">Top Tier</span>
+              </div>
+            </div>
           </div>
         );
       }
 
       // Default Cover Slide (SlideFlow default)
+      const coverTag = getCleanTag(slide.tag);
       return (
         <div className="relative z-10 w-full flex flex-col items-center justify-center text-center px-6">
-          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-2 ${tagClass}`}>
-            {slide.tag || 'PRESENTATION'}
-          </span>
+          {coverTag && (
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-2 ${tagClass}`}>
+              {coverTag}
+            </span>
+          )}
           <h1 className={`${compact ? 'text-[22px]' : 'text-[28px]'} font-extrabold leading-[1.1] tracking-tight max-w-[90%]`}>
             {slide.title}
           </h1>
@@ -385,11 +439,38 @@ export default function SlideCanvas({
     }
 
     // ─── Closing Thanks Slide (Strictly matches template reference designs) ───
-    if (slide.layoutId === 'closing-thanks' || slide.tag === 'THANK YOU' || /thank\s*you/i.test(slide.title)) {
+    if (slide.layoutId === 'closing-thanks' || (slide.tag && slide.tag.toUpperCase() === 'THANK YOU') || /thank\s*you/i.test(slide.title)) {
+      if (isClientReview) {
+        return (
+          <div className="relative z-10 w-full flex flex-col items-center justify-center text-center px-6">
+            <h1 className={`${compact ? 'text-[32px]' : 'text-[40px]'} font-black leading-none tracking-tight ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>
+              {slide.title || 'Thanks!'}
+            </h1>
+            <p className={`mt-2 text-[12px] font-bold ${subtitleClass}`}>
+              {slide.subtitle || 'Do you have any questions?'}
+            </p>
+            <div className="flex items-center justify-center gap-4 mt-3">
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-[#A694FF] border border-[#1E1B4B]/30 flex items-center justify-center text-[9px] font-bold text-[#1E1B4B]">✉</span>
+                <span className={`text-[9px] font-semibold ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>{slide.email || 'team@project.com'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-[#A694FF] border border-[#1E1B4B]/30 flex items-center justify-center text-[9px] font-bold text-[#1E1B4B]">☎</span>
+                <span className={`text-[9px] font-semibold ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>{slide.phone || '+1 555 0192'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-[#A694FF] border border-[#1E1B4B]/30 flex items-center justify-center text-[9px] font-bold text-[#1E1B4B]">🌐</span>
+                <span className={`text-[9px] font-semibold ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>{slide.website || 'yourwebsite.com'}</span>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div className="relative z-10 w-full flex flex-col items-center justify-center text-center px-6">
           <h1 className={`${compact ? 'text-[28px]' : 'text-[36px]'} font-black leading-none tracking-tight ${
-            isPitchDeck ? 'text-[#F52572]' : isCaseStudy ? 'text-[#0D9488]' : isClientReview ? 'text-[#7C3AED]' : 'text-violet-500'
+            isPitchDeck ? 'text-[#F52572]' : isCaseStudy ? 'text-[#0D9488]' : isClientReview ? 'text-[#1E1B4B]' : 'text-violet-500'
           }`}>
             {slide.title || 'THANK YOU'}
           </h1>
@@ -405,16 +486,71 @@ export default function SlideCanvas({
     // ─── Table of Contents (Numbered Agenda Pillars) ───
     if (slide.layoutId === 'table-of-contents') {
       const sections = (slide.sections || slide.points || [
-        'Executive Summary & Problem Statement',
-        'Proposed Architecture & Solution',
-        'Market Traction & Financial Projections',
-        'Execution Phasing & Growth Strategy',
+        'Executive Summary & Overview',
+        'Core Framework & Strategy',
+        'Key Analysis & Metrics',
+        'Outcomes & Next Steps',
       ]).slice(0, 4);
+
+      if (isClientReview) {
+        return (
+          <div className="relative z-10 w-full flex items-center justify-between gap-4">
+            <div className="w-[58%] flex flex-col justify-center">
+              <h2 className={`${compact ? 'text-[17px]' : 'text-[20px]'} font-black tracking-tight mb-2 ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>
+                {slide.title || 'Table of contents'}
+              </h2>
+              <div className="space-y-1.5">
+                {sections.map((sec, idx) => {
+                  const data = parsePoint(sec);
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-2xs ${cardBgClass}`}
+                    >
+                      <span className={`text-[11px] font-black shrink-0 ${isClientDark ? 'text-[#C6BFEA]' : 'text-[#1E1B4B]'}`}>
+                        0{idx + 1}.
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold truncate leading-tight">{data.title}</div>
+                        {data.detail && (
+                          <div className={`text-[8px] line-clamp-1 ${subtitleClass}`}>{data.detail}</div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            {/* Right side agenda topics card matching Slide 2 */}
+            <div className={`w-[38%] rounded-2xl p-2.5 shadow-sm flex flex-col gap-2 ${cardBgClass}`}>
+              <div className="flex items-center justify-between border-b border-current border-opacity-20 pb-1">
+                <span className="text-[9px] font-black uppercase tracking-wider">Agenda Topics</span>
+                <span className="text-[8px] font-bold text-[#A694FF] bg-[#1E1B4B] px-1.5 py-0.5 rounded">Guide</span>
+              </div>
+              <div className="space-y-1.5">
+                <div className={`${isClientDark ? 'bg-white/10' : 'bg-[#DDD6FE]/50'} border border-current border-opacity-20 rounded-lg p-1.5 flex items-center justify-between`}>
+                  <span className="text-[8px] font-bold">Part 01</span>
+                  <span className={`text-[7.5px] font-semibold ${subtitleClass}`}>Foundation</span>
+                </div>
+                <div className={`${isClientDark ? 'bg-white/10' : 'bg-[#FEF08A]/70'} border border-current border-opacity-20 rounded-lg p-1.5 flex items-center justify-between`}>
+                  <span className="text-[8px] font-bold">Part 02</span>
+                  <span className={`text-[7.5px] font-semibold ${subtitleClass}`}>Analysis</span>
+                </div>
+                <div className={`${isClientDark ? 'bg-white/10' : 'bg-emerald-100/80'} border border-current border-opacity-20 rounded-lg p-1.5 flex items-center justify-between`}>
+                  <span className="text-[8px] font-bold">Part 03</span>
+                  <span className="text-[7.5px] font-bold text-emerald-700">Outcomes</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || 'AGENDA'}
+              {getCleanTag(slide.tag, 'AGENDA')}
             </span>
             <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title}
@@ -459,9 +595,119 @@ export default function SlideCanvas({
       );
     }
 
+    // ─── One Column List (Slide 3 in Client Review.pptx) ───
+    if (slide.layoutId === 'one-column-list') {
+      const points = (slide.points || [
+        'Strategic alignment across all cross-functional teams',
+        'Accelerated execution with continuous validation',
+        'Structured deliverables ready for stakeholder rollout',
+      ]).slice(0, 4);
+
+      return (
+        <div className="relative z-10 w-full flex items-center justify-between gap-4">
+          <div className="w-[58%] flex flex-col justify-center">
+            <h2 className={`${compact ? 'text-[17px]' : 'text-[20px]'} font-black tracking-tight mb-1 ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>
+              {slide.title}
+            </h2>
+            {(slide.subtitle || slide.description) && (
+              <p className={`text-[10px] font-medium mb-2 line-clamp-2 leading-relaxed ${subtitleClass}`}>
+                {slide.subtitle || slide.description}
+              </p>
+            )}
+            <div className="space-y-1.5">
+              {points.map((pt, idx) => {
+                const data = parsePoint(pt);
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-2xs ${cardBgClass}`}
+                  >
+                    <span className={`w-4 h-4 rounded-full ${cardBadgeClass} text-[8px] font-black flex items-center justify-center shrink-0`}>
+                      ✓
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-[9.5px] font-bold truncate block">{data.title}</span>
+                      {data.detail && <span className={`text-[8px] line-clamp-1 block ${subtitleClass}`}>{data.detail}</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className={`w-[38%] ${compact ? 'h-[105px]' : 'h-[125px]'} shrink-0`}>
+            {hasVisual ? (
+              <VisualArtwork
+                visual={slide.visual}
+                customImageUrl={slide.customImageUrl}
+                imageUrl={slide.imageUrl}
+                fallbackImageUrl={slide.fallbackImageUrl}
+                compact={compact}
+              />
+            ) : (
+              <div className={`h-full rounded-2xl p-3 shadow-sm flex flex-col justify-between ${cardBgClass}`}>
+                <div className="flex items-center justify-between pb-1 border-b border-current border-opacity-20">
+                  <span className="text-[9px] font-black uppercase">Core Focus</span>
+                  <span className="w-2 h-2 rounded-full bg-[#A694FF]" />
+                </div>
+                <div className="space-y-1">
+                  <div className={`${isClientDark ? 'bg-white/10' : 'bg-[#DDD6FE]/50'} border border-current border-opacity-20 rounded-lg p-1.5 text-[8px] font-bold`}>
+                    Priority 1: Core Framework
+                  </div>
+                  <div className={`${isClientDark ? 'bg-white/10' : 'bg-[#FEF08A]/70'} border border-current border-opacity-20 rounded-lg p-1.5 text-[8px] font-bold`}>
+                    Priority 2: Execution
+                  </div>
+                </div>
+                <div className={`text-[7.5px] text-right font-medium ${subtitleClass}`}>Verified</div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Photo Showcase (Slide 13 in Client Review.pptx) ───
+    if (slide.layoutId === 'photo-showcase') {
+      return (
+        <div className="relative z-10 w-full flex items-center justify-between gap-4">
+          <div className="w-[50%] flex flex-col justify-center">
+            <h2 className={`${compact ? 'text-[17px]' : 'text-[20px]'} font-black tracking-tight mb-1.5 ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>
+              {slide.title}
+            </h2>
+            {(slide.subtitle || slide.description) && (
+              <p className={`text-[10.5px] font-medium leading-relaxed mb-2.5 line-clamp-3 ${subtitleClass}`}>
+                {slide.subtitle || slide.description}
+              </p>
+            )}
+            {slide.points && slide.points.length > 0 && (
+              <div className="space-y-1">
+                {slide.points.slice(0, 2).map((pt, idx) => {
+                  const data = parsePoint(pt);
+                  return (
+                    <div key={idx} className={`rounded-lg px-2.5 py-1 text-[8.5px] font-bold flex items-center gap-1.5 ${cardBgClass}`}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A694FF] shrink-0" />
+                      <span className="truncate">{data.title}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div className={`w-[46%] ${compact ? 'h-[110px]' : 'h-[135px]'} shrink-0 rounded-2xl overflow-hidden border-2 ${isClientDark ? 'border-[#C6BFEA]/40' : 'border-[#1E1B4B]/30'} shadow-sm`}>
+            <VisualArtwork
+              visual={slide.visual}
+              customImageUrl={slide.customImageUrl}
+              imageUrl={slide.imageUrl}
+              fallbackImageUrl={slide.fallbackImageUrl}
+              compact={compact}
+            />
+          </div>
+        </div>
+      );
+    }
+
     // ─── Two-Column Overview ───
     if (slide.layoutId === 'two-column-overview') {
-      const cols = (slide.columns || slide.points || [
+      const cols = (slide.columns || slide.cards || slide.points || [
         'Strategic Context: Baseline diagnostic criteria and market environment',
         'Clinical Significance: Measurable impact and operational advantages',
       ]).slice(0, 2);
@@ -469,13 +715,18 @@ export default function SlideCanvas({
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || (isCaseStudy ? 'CASE BACKGROUND' : 'OVERVIEW')}
+              {getCleanTag(slide.tag, isCaseStudy ? 'CASE BACKGROUND' : 'OVERVIEW')}
             </span>
-            <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
+            <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight ${isClientDark ? 'text-white' : isClientReview ? 'text-[#1E1B4B]' : ''}`}>
               {slide.title}
             </h2>
+            {(slide.subtitle || slide.description) && (
+              <p className={`text-[10px] leading-snug mt-0.5 max-w-[92%] line-clamp-1 ${subtitleClass}`}>
+                {slide.subtitle || slide.description}
+              </p>
+            )}
           </div>
-          <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+          <div className="grid grid-cols-2 gap-2.5 mt-2">
             {cols.map((col, idx) => {
               const data = parsePoint(col);
               return (
@@ -499,7 +750,7 @@ export default function SlideCanvas({
 
     // ─── Three Column Case Overview & 3 Ideas Grid ───
     if (slide.layoutId === 'three-column-case-overview' || slide.layoutId === 'three-ideas-grid') {
-      const items = (slide.sections || slide.points || [
+      const items = (slide.sections || slide.cards || slide.points || [
         'Patient Profile: Clinical demographics and presenting complaint',
         'Diagnostic Workup: Laboratory evaluation and clinical imaging',
         'Therapeutic Regimen: Intervention protocol and response tracking',
@@ -508,13 +759,18 @@ export default function SlideCanvas({
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || (isCaseStudy ? 'CASE PRESENTATION' : 'CORE PILLARS')}
+              {getCleanTag(slide.tag, isCaseStudy ? 'CASE PRESENTATION' : 'CORE PILLARS')}
             </span>
-            <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
+            <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight ${isClientDark ? 'text-white' : isClientReview ? 'text-[#1E1B4B]' : ''}`}>
               {slide.title}
             </h2>
+            {(slide.subtitle || slide.description) && (
+              <p className={`text-[10px] leading-snug mt-0.5 max-w-[92%] line-clamp-1 ${subtitleClass}`}>
+                {slide.subtitle || slide.description}
+              </p>
+            )}
           </div>
-          <div className="grid grid-cols-3 gap-2 mt-2.5">
+          <div className="grid grid-cols-3 gap-2 mt-2">
             {items.map((item, idx) => {
               const data = parsePoint(item);
               return (
@@ -544,11 +800,11 @@ export default function SlideCanvas({
       (slide.number && !slide.layoutId?.includes('timing'))
     ) {
       const statVal = slide.percentage || slide.number || '88.5%';
-      const statLabel = slide.label || (isCaseStudy ? 'Clinical Primary Outcome' : isClientReview ? 'Sprint Impact Metric' : 'Key Performance Driver');
+      const statLabel = slide.label || (isCaseStudy ? 'Clinical Primary Outcome' : 'Key Performance Driver');
       return (
         <div className="relative z-10 w-full flex flex-col items-center justify-center text-center px-4 max-w-[94%]">
           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-2 ${tagClass}`}>
-            {slide.tag || (isCaseStudy ? 'CLINICAL BENCHMARK' : isClientReview ? 'SPRINT METRIC' : 'STATISTIC')}
+            {getCleanTag(slide.tag, isCaseStudy ? 'CLINICAL BENCHMARK' : 'KEY METRIC')}
           </span>
           <div className={`text-[46px] font-black leading-none tracking-tight my-1 ${accentColorClass}`}>
             {statVal}
@@ -566,23 +822,40 @@ export default function SlideCanvas({
       );
     }
 
-    // ─── Four Quadrant Discussion & 4 Sprint Goals ───
+    // ─── Four Quadrant Discussion & 4 Key Goals ───
     if (
       slide.layoutId === 'four-quadrant-discussion' ||
       slide.layoutId === 'four-ideas-grid' ||
       (slide.layoutId === 'swot-analysis' && !slide.quadrants)
     ) {
-      const quads = slide.quadrants || [
-        { letter: '01', label: 'Primary Assessment', description: 'Baseline diagnostic and research parameters' },
-        { letter: '02', label: 'System Architecture', description: 'Execution framework and core mechanics' },
-        { letter: '03', label: 'Operational Impact', description: 'Measurable productivity and risk reduction' },
-        { letter: '04', label: 'Strategic Rollout', description: 'Phased deployment and long-term scaling' },
-      ];
+      const quads = (Array.isArray(slide.quadrants) && slide.quadrants.length > 0)
+        ? slide.quadrants
+        : (Array.isArray(slide.cards) && slide.cards.length > 0)
+        ? slide.cards.map((c, idx) => ({
+            letter: `0${idx + 1}`,
+            label: c.title || `Item 0${idx + 1}`,
+            description: c.description || c.detail || '',
+          }))
+        : (Array.isArray(slide.points) && slide.points.length > 0)
+        ? slide.points.map((pt, idx) => {
+            const p = parsePoint(pt);
+            return {
+              letter: `0${idx + 1}`,
+              label: p.title || `Item 0${idx + 1}`,
+              description: p.detail || '',
+            };
+          })
+        : [
+            { letter: '01', label: 'Primary Assessment', description: 'Baseline diagnostic and research parameters' },
+            { letter: '02', label: 'System Architecture', description: 'Execution framework and core mechanics' },
+            { letter: '03', label: 'Operational Impact', description: 'Measurable productivity and risk reduction' },
+            { letter: '04', label: 'Strategic Rollout', description: 'Phased deployment and long-term scaling' },
+          ];
       return (
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || (isCaseStudy ? 'DIAGNOSTIC WORKUP' : isClientReview ? 'SPRINT GOALS' : 'SWOT')}
+              {getCleanTag(slide.tag, isCaseStudy ? 'DIAGNOSTIC WORKUP' : 'KEY GOALS')}
             </span>
             <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title}
@@ -615,7 +888,9 @@ export default function SlideCanvas({
 
     // ─── Six Card Conclusion / Deliverables Grid ───
     if (slide.layoutId === 'six-card-conclusion-grid' || slide.layoutId === 'six-ideas-grid') {
-      const items = (slide.points && slide.points.length >= 4 ? slide.points : [
+      const items = (
+        (slide.cards && slide.cards.length >= 3 ? slide.cards : null) ||
+        (slide.points && slide.points.length >= 3 ? slide.points : null) || [
         'Validated core clinical hypothesis',
         'Demonstrated 94% benchmark compliance',
         'Streamlined multi-team handoff velocity',
@@ -627,7 +902,7 @@ export default function SlideCanvas({
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || (isCaseStudy ? 'CONCLUSIONS' : 'DELIVERABLES')}
+              {getCleanTag(slide.tag, isCaseStudy ? 'CONCLUSIONS' : 'DELIVERABLES')}
             </span>
             <h2 className={`${compact ? 'text-[14px]' : 'text-[17px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title}
@@ -670,7 +945,7 @@ export default function SlideCanvas({
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || 'SWOT'}
+              {getCleanTag(slide.tag, 'SWOT')}
             </span>
             <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title}
@@ -722,7 +997,7 @@ export default function SlideCanvas({
           <div className="flex items-start justify-between">
             <div>
               <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-                {slide.tag || (isCaseStudy ? 'STATISTICS' : 'GROWTH')}
+                {getCleanTag(slide.tag, isCaseStudy ? 'STATISTICS' : 'GROWTH')}
               </span>
               <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
                 {slide.title}
@@ -779,7 +1054,7 @@ export default function SlideCanvas({
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || 'INVESTMENT'}
+              {getCleanTag(slide.tag, 'INVESTMENT')}
             </span>
             <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title}
@@ -808,7 +1083,7 @@ export default function SlideCanvas({
       );
     }
 
-    // ─── Traction Metrics & KPI Velocity Metrics ───
+    // ─── Traction Metrics & KPI Performance Metrics ───
     if (
       slide.layoutId === 'traction-metrics' ||
       slide.layoutId === 'kpi-metrics-highlight' ||
@@ -816,38 +1091,45 @@ export default function SlideCanvas({
       slide.chartData?.type === 'metrics' ||
       (slide.metrics && slide.metrics.length > 0)
     ) {
+      const maxCount = isClientReview ? 6 : 3;
       const metrics = (slide.metrics || slide.chartData?.metrics || [
-        { primaryStat: '94%', secondaryPercentage: '+18%', label: 'Efficiency Benchmark', description: 'Validated in clinical & sprint testing' },
-        { primaryStat: '42 pts', secondaryPercentage: '+24%', label: 'Velocity Velocity', description: 'High throughput delivery rate' },
-        { primaryStat: '$1.4M', secondaryPercentage: 'On track', label: 'Value Generated', description: 'Measurable ROI acceleration' },
-      ]).slice(0, 3);
+        { primaryStat: '$5,000', secondaryPercentage: '+10%', label: 'Budget Adherence', description: 'On track with planned baseline' },
+        { primaryStat: '10%', secondaryPercentage: '+2%', label: 'Efficiency Gain', description: 'Reduced cycle latency' },
+        { primaryStat: '800', secondaryPercentage: '+18%', label: 'Volume Index', description: 'Measured delivery throughput' },
+        { primaryStat: '200', secondaryPercentage: 'Done', label: 'Milestones Resolved', description: 'Completed key objectives' },
+        { primaryStat: '+6,000', secondaryPercentage: '+24%', label: 'Active Users', description: 'Expanded user adoption' },
+        { primaryStat: '7,000', secondaryPercentage: '99.9%', label: 'Target Benchmark', description: 'Validated stability metric' },
+      ]).slice(0, maxCount);
+
+      const isMultiRow = metrics.length > 3;
+
       return (
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || (isCaseStudy ? 'CLINICAL METRICS' : isClientReview ? 'SPRINT VELOCITY' : 'TRACTION')}
+              {getCleanTag(slide.tag, isCaseStudy ? 'CLINICAL METRICS' : 'TRACTION')}
             </span>
-            <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
+            <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight ${isClientDark ? 'text-white' : isClientReview ? 'text-[#1E1B4B]' : ''}`}>
               {slide.title}
             </h2>
           </div>
-          <div className="grid grid-cols-3 gap-2 mt-2.5">
+          <div className={`grid ${isMultiRow ? 'grid-cols-3 gap-2 mt-2' : 'grid-cols-3 gap-2 mt-2.5'}`}>
             {metrics.map((m, mIdx) => (
               <div
                 key={mIdx}
-                className={`rounded-xl p-2.5 border shadow-2xs flex flex-col justify-between ${cardBgClass}`}
+                className={`rounded-xl ${isMultiRow ? 'p-2' : 'p-2.5'} border shadow-2xs flex flex-col justify-between ${cardBgClass}`}
               >
                 <div className="flex items-baseline justify-between gap-1">
-                  <span className={`text-[16px] font-black leading-none ${accentColorClass}`}>{m.primaryStat}</span>
+                  <span className={`${isMultiRow ? 'text-[14px]' : 'text-[16px]'} font-black leading-none ${accentColorClass}`}>{m.primaryStat}</span>
                   {m.secondaryPercentage && (
-                    <span className="text-[8.5px] font-bold text-emerald-500 bg-emerald-500/10 px-1 rounded">
+                    <span className="text-[8px] font-bold text-emerald-500 bg-emerald-500/10 px-1 rounded">
                       {m.secondaryPercentage}
                     </span>
                   )}
                 </div>
-                <div className="mt-1.5">
-                  <div className="text-[10px] font-bold truncate">{m.label}</div>
-                  {m.description && <div className={`text-[8px] line-clamp-1 ${subtitleClass}`}>{m.description}</div>}
+                <div className="mt-1">
+                  <div className="text-[9.5px] font-bold truncate">{m.label}</div>
+                  {m.description && <div className={`text-[7.5px] line-clamp-1 ${subtitleClass}`}>{m.description}</div>}
                 </div>
               </div>
             ))}
@@ -865,16 +1147,16 @@ export default function SlideCanvas({
       (slide.milestones && slide.milestones.length > 0)
     ) {
       const milestones = (slide.milestones || slide.diagramData?.milestones || [
-        { timeframe: isClientReview ? 'Sprint 1' : 'Phase 1', title: 'Discovery', description: 'Baseline requirements' },
-        { timeframe: isClientReview ? 'Sprint 2' : 'Phase 2', title: 'Design', description: 'Iterative prototypes' },
-        { timeframe: isClientReview ? 'Sprint 3' : 'Phase 3', title: 'Execution', description: 'Core sprint rollout' },
-        { timeframe: isClientReview ? 'Sprint 4' : 'Phase 4', title: 'Outcome', description: 'Verification & review' },
+        { timeframe: 'Phase 1', title: 'Discovery', description: 'Baseline requirements' },
+        { timeframe: 'Phase 2', title: 'Design', description: 'Iterative prototypes' },
+        { timeframe: 'Phase 3', title: 'Execution', description: 'Core strategic rollout' },
+        { timeframe: 'Phase 4', title: 'Outcome', description: 'Verification & review' },
       ]).slice(0, 5);
       return (
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag || (isCaseStudy ? 'CLINICAL TIMELINE' : isClientReview ? 'SPRINT ROADMAP' : 'TIMING')}
+              {getCleanTag(slide.tag, isCaseStudy ? 'CLINICAL TIMELINE' : isClientReview ? 'ROADMAP' : 'TIMING')}
             </span>
             <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title}
@@ -897,12 +1179,15 @@ export default function SlideCanvas({
     }
 
     if (layout === 'title-only') {
-      const isThankYou = slide.tag === 'THANK YOU' || /thank\s*you/i.test(slide.title);
+      const isThankYou = (slide.tag && slide.tag.toUpperCase() === 'THANK YOU') || /thank\s*you/i.test(slide.title);
+      const cleanTitleOnlyTag = getCleanTag(slide.tag, isThankYou ? 'THANK YOU' : '');
       return (
         <div className="relative z-10 w-full flex flex-col items-center text-center px-4 max-w-[94%]">
-          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-2 ${tagClass}`}>
-            {slide.tag}
-          </span>
+          {cleanTitleOnlyTag && (
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-2 ${tagClass}`}>
+              {cleanTitleOnlyTag}
+            </span>
+          )}
           <h2 className={`${compact ? 'text-[18px]' : 'text-[22px]'} font-extrabold leading-[1.15] tracking-tight whitespace-pre-line`}>
             {slide.title}
           </h2>
@@ -940,7 +1225,36 @@ export default function SlideCanvas({
       );
     }
 
-    if (layout === 'quote') {
+    if (slide.layoutId === 'quote-highlight' || layout === 'quote') {
+      const quoteText = slide.quote || slide.subtitle || slide.description || slide.title;
+      const authorText = slide.author ? `— ${slide.author}` : (slide.authorRole ? `— ${slide.authorRole}` : '— Someone Famous');
+
+      if (isClientReview) {
+        return (
+          <div className="relative z-10 w-full flex items-center justify-between gap-4 px-2">
+            <div className="w-[60%] flex flex-col justify-center">
+              <span className={`text-[36px] leading-none font-black ${accentColorClass}`}>“</span>
+              <p className={`${compact ? 'text-[13.5px]' : 'text-[16px]'} font-bold leading-snug tracking-tight ${isClientDark ? 'text-white' : 'text-[#1E1B4B]'}`}>
+                {quoteText}
+              </p>
+              <div className={`mt-2.5 text-[11px] font-bold ${subtitleClass}`}>
+                {authorText}
+              </div>
+            </div>
+            <div className={`w-[36%] rounded-2xl p-3 shadow-sm flex flex-col justify-between ${cardBgClass}`}>
+              <div className="flex items-center justify-between pb-1 border-b border-current border-opacity-20">
+                <span className="text-[8.5px] font-black uppercase">Key Perspective</span>
+                <span className="text-[10px]">💬</span>
+              </div>
+              <p className={`text-[8px] leading-tight my-1.5 ${subtitleClass}`}>
+                Authoritative perspective and verified evaluation from key stakeholders.
+              </p>
+              <div className={`text-[7.5px] font-bold text-right ${accentColorClass}`}>Endorsed</div>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div className="relative z-10 w-full flex flex-col items-center text-center px-5">
           <span className="text-[32px] leading-none font-black text-[#7C3AED]/70 mb-1">“</span>
@@ -948,7 +1262,7 @@ export default function SlideCanvas({
             {slide.subtitle || slide.description || slide.title}
           </h2>
           <span className={`mt-2 text-[10px] font-bold tracking-wide uppercase ${tagClass} px-2 py-0.5 rounded-full`}>
-            {slide.title ? slide.title.replace('\n', ' ') : slide.tag}
+            {slide.title ? slide.title.replace('\n', ' ') : getCleanTag(slide.tag, 'TESTIMONIAL')}
           </span>
         </div>
       );
@@ -961,9 +1275,11 @@ export default function SlideCanvas({
         return (
           <div className="relative z-10 w-full flex items-center justify-between gap-3">
             <div className="w-[53%] flex flex-col items-start">
-              <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${tagClass}`}>
-                {slide.tag}
-              </span>
+              {getCleanTag(slide.tag, 'PROCESS') && (
+                <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${tagClass}`}>
+                  {getCleanTag(slide.tag, 'PROCESS')}
+                </span>
+              )}
               <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
                 {slide.title.replace('\n', ' ')}
               </h2>
@@ -1006,9 +1322,11 @@ export default function SlideCanvas({
       return (
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
-            <span className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag}
-            </span>
+            {getCleanTag(slide.tag, 'PROCESS') && (
+              <span className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
+                {getCleanTag(slide.tag, 'PROCESS')}
+              </span>
+            )}
             <h2 className={`${compact ? 'text-[16px]' : 'text-[19px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title.replace('\n', ' ')}
             </h2>
@@ -1051,9 +1369,11 @@ export default function SlideCanvas({
       return (
         <div className="relative z-10 w-full flex flex-col justify-center">
           <div>
-            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {slide.tag}
-            </span>
+            {getCleanTag(slide.tag, layout === 'three-column' ? 'PILLARS' : 'COMPARISON') && (
+              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
+                {getCleanTag(slide.tag, layout === 'three-column' ? 'PILLARS' : 'COMPARISON')}
+              </span>
+            )}
             <h2 className={`${compact ? 'text-[16px]' : 'text-[19px]'} font-extrabold leading-tight tracking-tight`}>
               {slide.title.replace('\n', ' ')}
             </h2>
@@ -1093,9 +1413,11 @@ export default function SlideCanvas({
         return (
           <div className="relative z-10 w-full flex items-center justify-between gap-3">
             <div className="w-[53%] flex flex-col items-start">
-              <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${tagClass}`}>
-                {slide.tag}
-              </span>
+              {getCleanTag(slide.tag, 'HIGHLIGHTS') && (
+                <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${tagClass}`}>
+                  {getCleanTag(slide.tag, 'HIGHLIGHTS')}
+                </span>
+              )}
               <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight`}>
                 {slide.title.replace('\n', ' ')}
               </h2>
@@ -1136,9 +1458,11 @@ export default function SlideCanvas({
       return (
         <div className="relative z-10 w-full flex items-center justify-between gap-3">
           <div className="w-[50%]">
-            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${tagClass}`}>
-              {slide.tag}
-            </span>
+            {getCleanTag(slide.tag, 'HIGHLIGHTS') && (
+              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${tagClass}`}>
+                {getCleanTag(slide.tag, 'HIGHLIGHTS')}
+              </span>
+            )}
             <h2 className={`${compact ? 'text-[16px]' : 'text-[19px]'} font-extrabold leading-[1.15] whitespace-pre-line`}>
               {slide.title}
             </h2>
@@ -1184,9 +1508,11 @@ export default function SlideCanvas({
         }`}
       >
         <div className="w-[53%] flex flex-col items-start">
-          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-1.5 ${tagClass}`}>
-            {slide.tag}
-          </span>
+          {getCleanTag(slide.tag, 'OVERVIEW') && (
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold mb-1.5 ${tagClass}`}>
+              {getCleanTag(slide.tag, 'OVERVIEW')}
+            </span>
+          )}
           <h2
             className={`${
               compact ? 'text-[17px]' : 'text-[20px]'
@@ -1300,12 +1626,16 @@ export default function SlideCanvas({
 
       {isClientReview && (
         <>
-          {/* Client Review: Soft Lilac & Sprint Circles */}
-          <div className="pointer-events-none absolute right-0 top-0 w-44 h-44 bg-gradient-to-bl from-[#C4B5FD]/35 via-[#A78BFA]/15 to-transparent rounded-bl-full" />
-          <div className="pointer-events-none absolute left-4 bottom-3 flex items-center gap-1 opacity-50">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
-            <span className="w-1.5 h-1.5 rounded-full bg-[#A78BFA]" />
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C4B5FD]" />
+          {/* Client Review: Hand-drawn / Doodle Scrum Accents matching Client Review.pptx */}
+          <div className="pointer-events-none absolute right-4 top-4 flex items-center gap-1.5 opacity-70">
+            <span className="w-2 h-2 rounded-full border border-[#1E1B4B] bg-[#A694FF]" />
+            <span className="w-2 h-2 rounded-full border border-[#1E1B4B] bg-white" />
+            <span className="w-2 h-2 rounded-full border border-[#1E1B4B] bg-[#1E1B4B]" />
+          </div>
+          {/* Subtle Post-it doodle sticker in bottom-left */}
+          <div className="pointer-events-none absolute left-3 bottom-2.5 opacity-60 flex items-center gap-1">
+            <div className="w-4 h-4 bg-[#FEF08A] border border-[#1E1B4B]/40 rounded-xs -rotate-6 shadow-2xs" />
+            <div className="w-4 h-4 bg-[#DDD6FE] border border-[#1E1B4B]/40 rounded-xs rotate-3 shadow-2xs" />
           </div>
         </>
       )}

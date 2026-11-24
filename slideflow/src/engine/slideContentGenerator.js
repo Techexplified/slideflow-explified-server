@@ -14,7 +14,7 @@ import { processVisualDecision } from './visualDecisionEngine.js';
 export const SlideContentObjectSchema = z.object({
   slideIndex: z.union([z.number(), z.string()]).transform(v => typeof v === 'number' ? v : parseInt(v, 10) || 1).optional().default(1),
   layoutId: z.string().optional().default('cover-title'),
-  tag: z.string().optional().default('SLIDE'),
+  tag: z.string().optional().default(''),
   title: z.string().optional().default('Overview'),
   subtitle: z.string().optional().default(''),
   description: z.string().optional().default(''),
@@ -131,17 +131,53 @@ export const GeneratedDeckSchema = z.object({
 });
 
 /**
+ * Derives a clean, professional category badge from layoutId and slide purpose.
+ * Avoids redundant/generic placeholders like "SLIDE" or "PAGE".
+ */
+export function deriveSlideTag(layoutId = '', title = '', isFirst = false, isLast = false) {
+  if (isFirst || layoutId === 'cover-title') return '';
+  if (isLast || layoutId === 'closing-thanks') return 'THANK YOU';
+
+  const normLayout = (layoutId || '').toLowerCase();
+  if (normLayout.includes('swot')) return 'SWOT ANALYSIS';
+  if (normLayout.includes('growth') || normLayout.includes('bar-chart')) return 'GROWTH';
+  if (normLayout.includes('traction') || normLayout.includes('metric') || normLayout.includes('kpi')) return 'TRACTION';
+  if (normLayout.includes('investment') || normLayout.includes('pie')) return 'FINANCIALS';
+  if (normLayout.includes('timing') || normLayout.includes('roadmap') || normLayout.includes('timeline')) return 'ROADMAP';
+  if (normLayout.includes('problem')) return 'PROBLEM';
+  if (normLayout.includes('solution')) return 'SOLUTION';
+  if (normLayout.includes('product')) return 'PRODUCT';
+  if (normLayout.includes('pricing') || normLayout.includes('plan')) return 'PRICING';
+  if (normLayout.includes('team')) return 'OUR TEAM';
+  if (normLayout.includes('agenda')) return 'AGENDA';
+  if (normLayout.includes('two-column') || normLayout.includes('comparison')) return 'ANALYSIS';
+  if (normLayout.includes('three-column') || normLayout.includes('three-ideas')) return 'CORE PILLARS';
+  if (normLayout.includes('process')) return 'PROCESS';
+  if (normLayout.includes('list')) return 'KEY TAKEAWAYS';
+  if (normLayout.includes('quote')) return 'TESTIMONIAL';
+  if (normLayout.includes('case-presentation') || normLayout.includes('case-study')) return 'CASE STUDY';
+  if (normLayout.includes('diagnostic')) return 'DIAGNOSTIC WORKUP';
+  if (normLayout.includes('deliverables') || normLayout.includes('conclusion')) return 'CONCLUSION';
+
+  if (normLayout && normLayout !== 'default' && normLayout !== 'title-image') {
+    const cleaned = normLayout
+      .replace(/-(statement|overview|highlight|grid|pillars|plans|infographic)/g, '')
+      .replace(/-/g, ' ')
+      .trim();
+    if (cleaned) return cleaned.toUpperCase();
+  }
+
+  return 'KEY INSIGHT';
+}
+
+/**
  * Creates fallback content conforming to the plan.
  */
 function createFallbackContent(plan, topic) {
   return plan.map((p, idx) => {
     const isFirst = idx === 0;
     const isLast = idx === plan.length - 1;
-    let tag = isFirst ? 'COVER' : isLast ? 'THANK YOU' : 'KEY INSIGHT';
-    if (p.layoutId.includes('swot')) tag = 'SWOT';
-    if (p.layoutId.includes('growth')) tag = 'GROWTH';
-    if (p.layoutId.includes('metric') || p.layoutId.includes('traction')) tag = 'TRACTION';
-    if (p.layoutId.includes('timing') || p.layoutId.includes('roadmap')) tag = 'ROADMAP';
+    const tag = deriveSlideTag(p.layoutId, p.title, isFirst, isLast);
 
     const baseSlide = {
       id: idx + 1,
@@ -175,6 +211,7 @@ export async function generateSlideContent({
   topic,
   theme = 'auto',
   instructions = '',
+  documentContent = '',
 }) {
   const planItems = plan.plan || [];
   const slideCount = planItems.length;
@@ -188,6 +225,7 @@ export async function generateSlideContent({
 
   const systemPrompt = `You are a world-class presentation copywriter, brand consultant, and information designer.
 Your job is to generate rich, concrete, factually grounded presentation slide content based on a provided Presentation Plan.
+${documentContent ? 'CRITICAL: Ground all slide titles, bullet points, statistics, metrics, and statements strictly in the facts and data provided in the SOURCE DOCUMENT.' : ''}
 
 CONTENT CONSTRAINTS:
 1. Strict Layout Adherence:
@@ -196,7 +234,7 @@ CONTENT CONSTRAINTS:
    - For "swot-analysis": "title", "quadrants" (array of exactly 4 objects: letter S/W/O/T, label, description max 90 chars).
    - For "expected-growth": "title", "chart" (bars with 5 numeric values and periods), "kpis" (2 key metric badges).
    - For "investment-pie-chart": "title", "slices" (array of exactly 3 slices with label, percentage summing to 100, amount).
-   - For "traction-metrics": "title", "metrics" (array of 3 items with primaryStat, secondaryPercentage, label, description).
+   - For "traction-metrics" or "kpi-metrics-highlight": "title", "metrics" (array of 3 items with primaryStat, secondaryPercentage, label, description).
    - For "timing-roadmap": "title", "milestones" (array of 5 chronological steps with stepNumber 01-05, timeframe, title, description).
    - For "closing-thanks": "title" (e.g. "Thank You"), "subtitle" (collaborative parting thought).
 2. Backward Compatibility:
@@ -205,13 +243,16 @@ CONTENT CONSTRAINTS:
    Ground all statements directly in the user's topic: "${topic}". Avoid generic placeholder text or repetitive boilerplate.
 4. Visual Prompts:
    For slides where visualType is "image", write a vivid, photorealistic "imagePrompt" (corporate editorial photography, architectural style, 3:2 aspect ratio). For other visualTypes, leave imagePrompt as "".
+5. Semantic Section Tags:
+   For each slide, output a concise 1-2 word uppercase "tag" describing its topical category (e.g. "PROBLEM", "SOLUTION", "MARKET", "ARCHITECTURE", "TRACTION", "PRODUCT", "GROWTH", "ROADMAP", "KEY TAKEAWAYS"). NEVER output the generic word "SLIDE" or "PAGE". For cover slide, leave tag empty "".
 
 Generate an array of exactly ${slideCount} slide objects corresponding to the plan.`;
 
   const userPrompt = `[TOPIC]: "${topic}"
 [TARGET AUDIENCE]: "${plan.targetAudience || 'Decision Makers'}"
 [TONE]: "${plan.tone || 'Professional & Crisp'}"
-${instructions ? `[USER INSTRUCTIONS]: "${instructions}"` : ''}
+${instructions ? `[USER INSTRUCTIONS & FOCUS]: "${instructions}"` : ''}
+${documentContent ? `\n[SOURCE DOCUMENT KNOWLEDGE BASE]:\n"""\n${documentContent.substring(0, 35000)}\n"""\nIMPORTANT: Use concrete facts, product features, and metrics from the SOURCE DOCUMENT above to write all slide content.` : ''}
 
 [PLANNED SLIDES]:
 ${planSummary}
@@ -244,7 +285,17 @@ Generate the complete JSON object containing the "slides" array now.`;
     const processedSlides = planItems.map((plannedItem, index) => {
       const generated = generatedSlides[index] || {};
       const layoutSpec = getLayout(plannedItem.layoutId) || {};
-      const isCover = plannedItem.layoutId === 'cover-title';
+      const isCover = plannedItem.layoutId === 'cover-title' || index === 0;
+      const isLast = index === planItems.length - 1;
+      const rawTag = (generated.tag || '').trim();
+      let slideTag = '';
+      if (!isCover) {
+        if (!rawTag || rawTag.toUpperCase() === 'SLIDE' || rawTag.toUpperCase() === 'COVER') {
+          slideTag = isLast ? 'THANK YOU' : deriveSlideTag(plannedItem.layoutId, plannedItem.title, false, isLast);
+        } else {
+          slideTag = rawTag.toUpperCase();
+        }
+      }
 
       const merged = {
         ...generated,
@@ -252,7 +303,7 @@ Generate the complete JSON object containing the "slides" array now.`;
         slideIndex: index + 1,
         layoutId: plannedItem.layoutId,
         layout: mapTemplateLayoutToGeneric(plannedItem.layoutId),
-        tag: isCover ? '' : (generated.tag || (index === planItems.length - 1 ? 'THANK YOU' : 'KEY INSIGHT')),
+        tag: slideTag,
         title: (generated.title || plannedItem.title || `${topic} - Slide ${index + 1}`).trim(),
         subtitle: (generated.subtitle || '').trim(),
         description: isCover ? '' : (generated.description || generated.body || plannedItem.purpose || '').trim(),
@@ -264,6 +315,24 @@ Generate the complete JSON object containing the "slides" array now.`;
         imagePrompt: generated.imagePrompt || '',
         visualConfig: layoutSpec.visualConfig || null,
         // Template Schema Compatibility Normalization
+        metrics: generated.metrics && Array.isArray(generated.metrics) && generated.metrics.length > 0
+          ? generated.metrics
+          : (plannedItem.layoutId === 'kpi-metrics-highlight' || plannedItem.layoutId === 'traction-metrics') && Array.isArray(generated.points) && generated.points.length > 0
+            ? generated.points.slice(0, 3).map((pt, i) => {
+                const parts = pt.split(/[:\-–]/);
+                return {
+                  primaryStat: parts[1] ? parts[1].trim() : String(pt).trim(),
+                  secondaryPercentage: '+15%',
+                  label: parts[0] ? parts[0].trim() : `Metric 0${i + 1}`,
+                  description: String(pt).trim(),
+                };
+              })
+            : null,
+        chart: generated.chart || null,
+        kpis: generated.kpis || null,
+        slices: generated.slices || null,
+        quadrants: generated.quadrants || null,
+        milestones: generated.milestones || null,
         sections: generated.sections || generated.points || generated.pillars || null,
         columns: generated.columns || generated.points || null,
         items: generated.items || generated.quadrants || generated.points || null,
@@ -283,7 +352,7 @@ Generate the complete JSON object containing the "slides" array now.`;
 }
 
 /**
- * Maps freesia-pitch-deck layout IDs to closest generic layout strings
+ * Maps template layout IDs (freesia, case study, client review) to closest generic layout strings
  * for backwards compatibility with SlideCanvas.jsx and code.ts.
  */
 function mapTemplateLayoutToGeneric(layoutId) {
@@ -293,16 +362,47 @@ function mapTemplateLayoutToGeneric(layoutId) {
   if (layoutId === 'quote-highlight') {
     return 'quote';
   }
-  if (layoutId === 'timing-roadmap') {
+  if (layoutId === 'timing-roadmap' || layoutId === 'roadmap-infographic' || layoutId === 'milestones-timeline') {
     return 'process';
   }
-  if (layoutId === 'swot-analysis' || layoutId === 'case-study-pillars' || layoutId === 'business-model') {
+  if (
+    layoutId === 'swot-analysis' ||
+    layoutId === 'case-study-pillars' ||
+    layoutId === 'business-model' ||
+    layoutId === 'three-ideas-grid' ||
+    layoutId === 'three-column-case-overview' ||
+    layoutId === 'six-ideas-grid' ||
+    layoutId === 'six-card-conclusion-grid'
+  ) {
     return 'three-column';
   }
-  if (layoutId === 'expected-growth' || layoutId === 'investment-pie-chart' || layoutId === 'traction-metrics') {
+  if (
+    layoutId === 'expected-growth' ||
+    layoutId === 'investment-pie-chart' ||
+    layoutId === 'traction-metrics' ||
+    layoutId === 'two-column-overview' ||
+    layoutId === 'four-ideas-grid' ||
+    layoutId === 'four-quadrant-discussion'
+  ) {
     return 'two-column';
   }
-  if (layoutId === 'introduction-split' || layoutId === 'problem-statement' || layoutId === 'solution-statement') {
+  if (layoutId === 'table-of-contents' || layoutId === 'one-column-list') {
+    return 'list';
+  }
+  if (
+    layoutId === 'kpi-metrics-highlight' ||
+    layoutId === 'big-number-highlight' ||
+    layoutId === 'single-percentage-highlight' ||
+    layoutId === 'three-metrics-portrait'
+  ) {
+    return 'stats-metric';
+  }
+  if (
+    layoutId === 'introduction-split' ||
+    layoutId === 'problem-statement' ||
+    layoutId === 'solution-statement' ||
+    layoutId === 'photo-showcase'
+  ) {
     return 'image-right';
   }
   if (layoutId === 'product-overview' || layoutId === 'ui-ux-close-view' || layoutId === 'team-showcase') {

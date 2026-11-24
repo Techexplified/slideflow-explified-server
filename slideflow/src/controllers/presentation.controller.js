@@ -56,6 +56,21 @@ export async function generatePresentation(req, res, next) {
       frames = [],
     } = req.body;
 
+    console.log('======================================================');
+    console.log('[PresentationController] 📥 INPUT RECEIVED:');
+    console.log(JSON.stringify({
+      topic,
+      description,
+      prompt,
+      presentationType,
+      slideCount,
+      frameCount,
+      layout,
+      theme,
+      hasDocument: Boolean(document),
+      framesCount: frames?.length || 0,
+    }, null, 2));
+
     // If a document was provided directly in generate payload, extract its text
     let documentText = '';
     if (document && document.base64) {
@@ -131,7 +146,7 @@ export async function generatePresentation(req, res, next) {
       : normalizedSlides;
 
     // 4. Return the complete, enriched deck in one response
-    return res.status(200).json({
+    const outputPayload = {
       success: true,
       presentationType,
       theme,
@@ -141,7 +156,22 @@ export async function generatePresentation(req, res, next) {
       result: {
         slides: slidesWithImages,
       },
-    });
+    };
+
+    console.log('======================================================');
+    console.log(`[PresentationController] 📤 OUTPUT GENERATED (${outputPayload.totalSlides} slides):`);
+    console.log(JSON.stringify(outputPayload, (key, value) => {
+      if (key === 'imageBytes' && Array.isArray(value)) {
+        return `[Binary Image Data: ${value.length} bytes]`;
+      }
+      if ((key === 'imageUrl' || key === 'base64' || key === 'imageBytes') && typeof value === 'string' && value.length > 80) {
+        return value.substring(0, 40) + `... [${value.length} chars]`;
+      }
+      return value;
+    }, 2));
+    console.log('======================================================');
+
+    return res.status(200).json(outputPayload);
   } catch (error) {
     console.error('[PresentationController] Error:', error);
     next(error);

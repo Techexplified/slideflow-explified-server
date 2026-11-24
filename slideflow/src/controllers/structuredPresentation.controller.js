@@ -54,33 +54,85 @@ export async function generateStructuredPresentation(req, res, next) {
     }
 
     console.log('======================================================');
-    console.log('[StructuredPresentationController] Received generate request');
-    console.log(`[InputSource]: "${inputSource}" | [Template]: "${resolvedTemplateId}" (isTemplate: ${isTemplateSource}) | [Theme]: "${theme}" | [SlideCount]: ${slideCount || 'auto'}`);
+    console.log('[StructuredPresentationController] 📥 INPUT RECEIVED:');
+    console.log(JSON.stringify({
+      inputSource,
+      templateId: templateId || null,
+      resolvedTemplateId,
+      isTemplatePresentation: isTemplateSource,
+      theme,
+      slideCount: slideCount || 'auto',
+      topic: topic || null,
+      description: description || null,
+      prompt: prompt || null,
+      instructions: instructions || null,
+      extraInstructions: extraInstructions || null,
+      deckFramePreset: deckFramePreset || null,
+      document: document ? {
+        filename: document.filename || document.name || 'document',
+        type: document.type || null,
+        mimeType: document.mimeType || null,
+        textLength: document.text ? document.text.length : 0,
+        textPreview: document.text ? document.text.substring(0, 150) + '...' : null,
+        hasBase64: Boolean(document.base64),
+      } : null,
+    }, null, 2));
 
     // Step 1: Ingest and resolve document/topic
     let documentText = '';
-    if (document && document.base64) {
-      try {
-        console.log(`[StructuredPresentationController] Parsing attached document...`);
-        const docResult = await parseDocumentPayload(document);
-        documentText = docResult.text;
-      } catch (docErr) {
-        console.warn('[StructuredPresentationController] Could not parse inline document:', docErr.message);
+    if (document) {
+      if (typeof document.text === 'string' && document.text.trim()) {
+        documentText = document.text.trim();
+        console.log(`[StructuredPresentationController] Using extracted document text (${documentText.split(/\s+/).filter(Boolean).length} words)...`);
+      } else if (document.base64) {
+        try {
+          console.log(`[StructuredPresentationController] Parsing attached document "${document.filename || document.name || 'document'}"...`);
+          const docResult = await parseDocumentPayload(document);
+          documentText = docResult.text || '';
+        } catch (docErr) {
+          console.warn('[StructuredPresentationController] Could not parse inline document:', docErr.message);
+        }
       }
     }
 
-    let resolvedTopic =
-      (topic && topic !== 'Modern Digital Product' && topic !== 'Product Design Showcase & Feature Walkthrough' ? topic : '') ||
-      (description && description !== 'Modern Digital Product' ? description : '') ||
-      prompt ||
-      (documentText ? documentText.substring(0, 1500) : '') ||
-      'Executive Strategy & Innovation Showcase';
+    const isDocumentSource = inputSource === 'document' || Boolean(documentText);
+    let resolvedTopic = '';
+    let documentContent = '';
 
-    const combinedInstructions = [instructions, extraInstructions].filter(Boolean).join('. ');
+    if (isDocumentSource && documentText) {
+      documentContent = documentText;
+      // Extract document title from document text (first prominent line) or filename
+      const lines = documentText.split('\n').map(l => l.replace(/^[#* \t-]+/, '').trim()).filter(Boolean);
+      const docHeading = lines.find(l => l.length > 3 && l.length < 80);
+      const filenameClean = (document?.filename || document?.name) ? (document.filename || document.name).replace(/\.[^/.]+$/, '') : '';
+      
+      const userPromptText = (prompt || topic || description || '').trim();
+      const isGenericInstruction = !userPromptText || /generate|pitch|deck|ppt|presentation|create|make/i.test(userPromptText);
+      
+      if (!isGenericInstruction && userPromptText && userPromptText.length < 60) {
+        resolvedTopic = userPromptText;
+      } else {
+        resolvedTopic = docHeading || filenameClean || 'Executive Presentation';
+      }
+    } else {
+      resolvedTopic =
+        (topic && topic !== 'Modern Digital Product' && topic !== 'Product Design Showcase & Feature Walkthrough' ? topic : '') ||
+        (description && description !== 'Modern Digital Product' ? description : '') ||
+        prompt ||
+        'Executive Strategy & Innovation Showcase';
+    }
+
+    const userPrompt = (prompt || '').trim();
+    const combinedInstructions = [
+      userPrompt ? `User Focus: "${userPrompt}"` : '',
+      instructions,
+      extraInstructions,
+    ].filter(Boolean).join('. ');
+
     const resolvedSlideCount = Math.max(3, Math.min(parseInt(slideCount, 10) || 6, 20));
 
     console.log(`[StructuredPresentationController] Resolved Topic: "${resolvedTopic.substring(0, 70)}..."`);
-    console.log(`[StructuredPresentationController] Planning ${resolvedSlideCount} slides for template "${resolvedTemplateId}"...`);
+    console.log(`[StructuredPresentationController] Planning ${resolvedSlideCount} slides for template "${resolvedTemplateId}" (document content: ${documentContent ? `${documentContent.length} chars` : 'none'})...`);
 
     // Step 2: Presentation Planning Agent
     const plan = await planPresentation({
@@ -91,6 +143,7 @@ export async function generateStructuredPresentation(req, res, next) {
       theme,
       instructions: combinedInstructions,
       deckFramePreset,
+      documentContent,
     });
 
     // Steps 3, 4 & 5: Template-Aware Layout Selection, Content Generation & Visual Decisions
@@ -99,6 +152,7 @@ export async function generateStructuredPresentation(req, res, next) {
       topic: resolvedTopic,
       theme,
       instructions: combinedInstructions,
+      documentContent,
     });
 
     // Step 6: Targeted Image Generation (only runs for visualType === 'image')
@@ -117,6 +171,18 @@ export async function generateStructuredPresentation(req, res, next) {
       topic: resolvedTopic,
     });
 
+    console.log('======================================================');
+    console.log(`[StructuredPresentationController] 📤 OUTPUT GENERATED (${responsePayload.totalSlides} slides):`);
+    console.log(JSON.stringify(responsePayload, (key, value) => {
+      // Truncate raw byte arrays and long base64 image strings so terminal output stays clean & fast
+      if (key === 'imageBytes' && Array.isArray(value)) {
+        return `[Binary Image Data: ${value.length} bytes]`;
+      }
+      if ((key === 'imageUrl' || key === 'base64' || key === 'imageBytes') && typeof value === 'string' && value.length > 80) {
+        return value.substring(0, 40) + `... [${value.length} chars]`;
+      }
+      return value;
+    }, 2));
     console.log(`[StructuredPresentationController] ✅ Successfully assembled ${responsePayload.totalSlides} slides for "${resolvedTopic.substring(0, 40)}"`);
     console.log('======================================================');
 

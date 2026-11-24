@@ -11,7 +11,7 @@ import { z } from 'zod';
 const require = createRequire(import.meta.url);
 const pdfModule = require('pdf-parse');
 
-const TOKEN_WORD_THRESHOLD = 1200; // ~1600-2000 tokens
+const TOKEN_WORD_THRESHOLD = 8000; // Documents up to 8,000 words stay verbatim
 
 export async function extractTextFromDocx(buffer) {
   try {
@@ -110,8 +110,17 @@ export async function summarizeDocumentIfLarge(rawText, filename = '') {
 
   console.log(`[DocumentService] Document "${filename}" has ${words.length} words. Triggering fast semantic compression...`);
 
-  // Take top chunks up to first 4,000 words
-  const sample = words.slice(0, 4000).join(' ');
+  // Sample representative chunks across beginning, middle, and end
+  const sample =
+    words.length > 8000
+      ? [
+          ...words.slice(0, 3000),
+          '\n\n[... Core Sections ...]\n\n',
+          ...words.slice(Math.floor(words.length / 2) - 1500, Math.floor(words.length / 2) + 1500),
+          '\n\n[... Results, Metrics & Conclusions ...]\n\n',
+          ...words.slice(words.length - 2500),
+        ].join(' ')
+      : words.join(' ');
 
   try {
     const messages = [

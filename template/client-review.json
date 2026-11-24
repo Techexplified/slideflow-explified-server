@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "templateId": "client-review",
-  "templateName": "Scrum Client Review",
+  "templateName": "Client Review & Showcase",
   "sourceFile": "Client Review.pptx",
-  "description": "Agile scrum implementation and client sprint review presentation featuring sprint goals, roadmap milestones, org hierarchy, velocity metrics, and deliverable reviews.",
-  "category": "client-sprint-review",
+  "description": "A clean, lilac-themed presentation featuring structured cards, milestone roadmaps, core pillars, key metrics, and deliverable showcases.",
+  "category": "client-review",
   "supportedThemes": ["lilac-purple-light", "violet-indigo-dark"],
   "supportedSlideLayouts": [
     "cover-title",
@@ -31,7 +31,7 @@
     {
       "layoutId": "cover-title",
       "layoutName": "Cover Title Slide",
-      "purpose": "Introduce sprint review meeting or project implementation.",
+      "purpose": "Introduce the topic, deck title, and core theme.",
       "requiredFields": ["title"],
       "optionalFields": ["subtitle"],
       "supportedVisualTypes": ["none"]
@@ -39,84 +39,84 @@
     {
       "layoutId": "table-of-contents",
       "layoutName": "Agenda & Table of Contents",
-      "purpose": "Outline sprint agenda and milestone review acts.",
+      "purpose": "Outline presentation agenda and key discussion areas.",
       "requiredFields": ["title", "sections"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "one-column-list",
-      "layoutName": "Sprint Key Highlights",
-      "purpose": "Sprint priorities and key accomplishments.",
+      "layoutName": "Key Highlights & Takeaways",
+      "purpose": "Core priorities, key insights, and itemized highlights.",
       "requiredFields": ["title", "points"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "two-column-overview",
-      "layoutName": "Two Column Comparison",
-      "purpose": "Compare planned vs delivered sprint scope.",
+      "layoutName": "Two Column Overview",
+      "purpose": "Compare two perspectives, key areas, or distinct dimensions.",
       "requiredFields": ["title", "points"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "three-ideas-grid",
       "layoutName": "Three Pillars of Impact",
-      "purpose": "Highlight 3 key technical or customer deliverables.",
+      "purpose": "Highlight 3 core pillars, categories, or key takeaways.",
       "requiredFields": ["title", "points"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "four-ideas-grid",
-      "layoutName": "Four Sprint Goals",
-      "purpose": "Review 4 major functional workstreams.",
+      "layoutName": "Four Key Areas",
+      "purpose": "Review 4 major aspects, categories, or focus areas.",
       "requiredFields": ["title", "points"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "six-ideas-grid",
-      "layoutName": "Six Deliverables Grid",
-      "purpose": "Sprint backlog completions.",
+      "layoutName": "Six Key Points Grid",
+      "purpose": "Six structured points or itemized highlights.",
       "requiredFields": ["title", "points"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "quote-highlight",
-      "layoutName": "Client Feedback Quote",
-      "purpose": "Stakeholder testimonial or sprint retrospective reflection.",
+      "layoutName": "Key Quote & Feedback",
+      "purpose": "Stakeholder testimonial, key quotation, or notable reflection.",
       "requiredFields": ["quote", "author"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "kpi-metrics-highlight",
-      "layoutName": "Velocity & Budget Metrics",
-      "purpose": "Budget adherence, velocity points, and sprint burn-down.",
+      "layoutName": "Key Performance Metrics",
+      "purpose": "Key numerical metrics, performance statistics, and quantitative impact.",
       "requiredFields": ["title", "metrics"],
       "supportedVisualTypes": ["chart"]
     },
     {
       "layoutId": "big-number-highlight",
       "layoutName": "Big Number Impact",
-      "purpose": "Single massive outcome number (e.g. 80,000 users or 99.9% uptime).",
+      "purpose": "Single massive outcome number (e.g. 80,000 or 99.9%).",
       "requiredFields": ["number", "caption"],
       "supportedVisualTypes": ["none"]
     },
     {
       "layoutId": "roadmap-infographic",
-      "layoutName": "Monthly Roadmap Infographic",
-      "purpose": "Month-by-month release and sprint trajectory.",
+      "layoutName": "Roadmap & Milestones",
+      "purpose": "Chronological trajectory, phased timeline, and key milestones.",
       "requiredFields": ["title", "milestones"],
       "supportedVisualTypes": ["diagram"]
     },
     {
       "layoutId": "photo-showcase",
-      "layoutName": "Deliverable Showcase",
-      "purpose": "UI screenshot or sprint deliverable photo.",
+      "layoutName": "Visual Showcase",
+      "purpose": "High-impact visual showcase, photo, or feature graphic.",
       "requiredFields": ["title", "image"],
       "supportedVisualTypes": ["image"]
     },
     {
       "layoutId": "closing-thanks",
-      "layoutName": "Closing & Next Sprint Planning",
-      "purpose": "Closing slide with QA, contact details, and next sprint date.",
+      "layoutName": "Closing & Discussion",
+      "purpose": "Closing slide with summary, contact details, and open questions.",
       "requiredFields": ["title"],
       "supportedVisualTypes": ["none"]
     }
