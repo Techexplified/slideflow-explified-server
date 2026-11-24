@@ -46,7 +46,7 @@ export async function generatePresentation(req, res, next) {
       description,
       prompt,
       document,
-      presentationType = 'pitch',
+      presentationType = '',
       slideCount,
       frameCount,
       layout = 'auto',
