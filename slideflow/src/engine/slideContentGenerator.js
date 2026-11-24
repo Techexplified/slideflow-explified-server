@@ -245,10 +245,12 @@ CONTENT CONSTRAINTS:
    For slides where visualType is "image", write a vivid, photorealistic "imagePrompt" (corporate editorial photography, architectural style, 3:2 aspect ratio). For other visualTypes, leave imagePrompt as "".
 5. Semantic Section Tags:
    For each slide, output a concise 1-2 word uppercase "tag" describing its topical category (e.g. "PROBLEM", "SOLUTION", "MARKET", "ARCHITECTURE", "TRACTION", "PRODUCT", "GROWTH", "ROADMAP", "KEY TAKEAWAYS"). NEVER output the generic word "SLIDE" or "PAGE". For cover slide, leave tag empty "".
+6. Clean Presentation Language:
+   Write informative, domain-specific content directly on the core subject. NEVER output prompt meta-instructions (e.g. "Create A PPT", "Make a presentation", "Why pitch...", "Pitch Framework", "Create slides") in slide titles, subtitles, or body text.
 
 Generate an array of exactly ${slideCount} slide objects corresponding to the plan.`;
 
-  const userPrompt = `[TOPIC]: "${topic}"
+  const userPrompt = `[USER PROMPT / TOPIC]: "${topic}"
 [TARGET AUDIENCE]: "${plan.targetAudience || 'Decision Makers'}"
 [TONE]: "${plan.tone || 'Professional & Crisp'}"
 ${instructions ? `[USER INSTRUCTIONS & FOCUS]: "${instructions}"` : ''}
@@ -304,7 +306,7 @@ Generate the complete JSON object containing the "slides" array now.`;
         layoutId: plannedItem.layoutId,
         layout: mapTemplateLayoutToGeneric(plannedItem.layoutId),
         tag: slideTag,
-        title: (generated.title || plannedItem.title || `${topic} - Slide ${index + 1}`).trim(),
+        title: (generated.title || plannedItem.title || `Slide ${index + 1}`).trim(),
         subtitle: (generated.subtitle || '').trim(),
         description: isCover ? '' : (generated.description || generated.body || plannedItem.purpose || '').trim(),
         body: (generated.body || generated.description || '').trim(),

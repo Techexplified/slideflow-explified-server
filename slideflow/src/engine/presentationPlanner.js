@@ -163,10 +163,15 @@ ${layoutMenu}
    - "chart": numeric data visualizations (kpi metrics, expected growth, investment).
    - "diagram": structural diagrams (roadmap, swot, timelines).
 5. Ground all slide titles and purposes directly in the user's specific subject matter.
+6. Topic & Title Synthesis from User Prompt:
+   - The user input is a PROMPT / REQUEST (e.g. "Create A PPT To pitch java", "Petri Net model", "Make a presentation on renewable energy").
+   - You MUST analyze the prompt to deduce the core subject matter, target audience, and communicative intent.
+   - Synthesize a polished, professional, executive presentation title for "deckTitle" and Slide 1 (e.g. "Java Enterprise Platform", "Petri Nets: Concurrency & State Modeling").
+   - NEVER copy command meta-instructions (e.g. "Create A PPT", "Make a presentation", "Why pitch...", "Pitch Framework", "Create slides") into slide titles or deckTitle.
 
 Return a valid JSON object matching this structure:
 {
-  "deckTitle": "${topic.substring(0, 40)}",
+  "deckTitle": "Executive Presentation Title",
   "deckSubtitle": "Strategic Overview & Delivery Trajectory",
   "targetAudience": "Decision Makers",
   "tone": "Professional & Crisp",
@@ -175,14 +180,14 @@ Return a valid JSON object matching this structure:
     {
       "slideIndex": 1,
       "layoutId": "cover-title",
-      "title": "${topic.substring(0, 30)}",
+      "title": "Starting Title Page",
       "purpose": "Deck Opener and Title",
       "visualType": "none"
     }
   ]
 }`;
 
-  const userPrompt = `[TOPIC]: "${topic}"
+  const userPrompt = `[USER PROMPT / REQUEST]: "${topic}"
 [TEMPLATE]: "${tpl.templateName || effectiveTemplateId}" (ID: ${effectiveTemplateId})
 [SLIDE COUNT]: ${count}
 [THEME]: "${theme}"
@@ -190,7 +195,7 @@ ${instructions ? `[USER INSTRUCTIONS & FOCUS]: "${instructions}"` : ''}
 ${documentContent ? `\n[SOURCE DOCUMENT KNOWLEDGE BASE]:\n"""\n${documentContent.substring(0, 35000)}\n"""\nIMPORTANT: The presentation MUST be planned directly from the content, data, and structure of the source document above.` : ''}
 ${deckFramePreset ? `[DECK PRESET]: "${deckFramePreset}"` : ''}
 
-Plan the complete ${count}-slide presentation now.`;
+Plan the complete ${count}-slide presentation now. Remember: The user input is a prompt; deduce the real subject matter and synthesize an authoritative, professional presentation title.`;
 
   const messages = [
     { role: 'system', content: systemPrompt },
