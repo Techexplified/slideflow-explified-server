@@ -13,7 +13,7 @@ router.post('/parse-document', parseDocument);
 router.post('/generate-v2', generateStructuredPresentation);
 router.post('/generate', generatePresentation);
 router.post('/generate-from-frames', generateFromFrames);
-router.post('/genrateChangeLayoutContent', changeLayoutContent);
+// router.post('/genrateChangeLayoutContent', changeLayoutContent);
 router.post('/generateChangeLayoutContent', changeLayoutContent);
 router.post('/', generatePresentation);
 

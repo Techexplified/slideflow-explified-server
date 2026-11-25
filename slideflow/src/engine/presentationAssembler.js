@@ -56,7 +56,7 @@ export function assemblePresentationDeck({
     let description = (slide.description || slide.body || '').trim();
 
     if (!subtitle && description) {
-      const firstSentence = description.split(/\.\s+/)[0];
+      const firstSentence = description.split(/\.\s+/)[0]?.replace(/\.+$/, '').trim();
       subtitle = firstSentence ? `${firstSentence}.` : 'Strategic overview and core value architecture.';
     }
 
@@ -121,11 +121,19 @@ export function assemblePresentationDeck({
       needsImage: isQuote ? false : slide.visualType === 'image',
       imagePrompt: isQuote ? '' : slide.imagePrompt || '',
       imageUrl: slide.imageUrl || '',
+      fallbackImageUrl: slide.fallbackImageUrl || '',
       imageBytes: slide.imageBytes || null,
       chartData: slide.chartData || null,
       diagramData: slide.diagramData || null,
       mockupClass,
       // Pass-through structured layout fields
+      sectionNumber: slide.sectionNumber || null,
+      questionPrompt: slide.questionPrompt || null,
+      startLabel: slide.startLabel || null,
+      outcomes: slide.outcomes || null,
+      subsections: slide.subsections || null,
+      columnHeaders: slide.columnHeaders || null,
+      rows: slide.rows || null,
       cards: isQuote ? null : slide.cards || null,
       columns: isQuote ? null : slide.columns || null,
       sections: isQuote ? null : slide.sections || null,

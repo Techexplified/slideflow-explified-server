@@ -1,4 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+const CURATED_SLIDE_PHOTOS = [
+  'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1000&q=80',
+];
+
+function getCuratedSlidePhoto(seedText = '') {
+  const str = String(seedText || 'slideflow');
+  let hash = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    hash = (hash * 31 + str.charCodeAt(i)) | 0;
+  }
+  return CURATED_SLIDE_PHOTOS[Math.abs(hash) % CURATED_SLIDE_PHOTOS.length];
+}
 
 export function VisualArtwork({
   visual = 'ui-card',
@@ -11,11 +29,17 @@ export function VisualArtwork({
   const [primaryFailed, setPrimaryFailed] = useState(false);
   const [fallbackFailed, setFallbackFailed] = useState(false);
 
-  // Priority: custom > imageUrl (Recraft data URI) > fallbackImageUrl (Pollinations CDN)
-  const primaryUrl = customImageUrl || imageUrl;
-  const activeUrl = primaryFailed ? fallbackImageUrl : primaryUrl;
+  // Reset failure states whenever slide image sources change
+  useEffect(() => {
+    setPrimaryFailed(false);
+    setFallbackFailed(false);
+  }, [customImageUrl, imageUrl, fallbackImageUrl]);
 
-  if (activeUrl && !(primaryFailed && fallbackFailed)) {
+  // Priority: custom > imageUrl (Recraft / inline data URI) > fallbackImageUrl (Pollinations / Curated)
+  const primaryUrl = customImageUrl || imageUrl;
+  const activeUrl = !primaryFailed && primaryUrl ? primaryUrl : fallbackImageUrl;
+
+  if (activeUrl && !(primaryFailed && fallbackFailed) && (!primaryFailed || (fallbackImageUrl && !fallbackFailed))) {
     return (
       <div className="w-full h-full rounded-xl overflow-hidden border border-white/60 shadow-md bg-white/10 relative">
         <img
@@ -24,7 +48,7 @@ export function VisualArtwork({
           loading={activeUrl?.startsWith('data:') ? 'eager' : 'lazy'}
           className="w-full h-full object-cover"
           onError={() => {
-            if (!primaryFailed) {
+            if (!primaryFailed && primaryUrl && activeUrl === primaryUrl) {
               setPrimaryFailed(true);
               if (onImageError) onImageError();
             } else {
@@ -235,6 +259,128 @@ export function truncateText(text, maxLength = 100) {
   return cleanCut + '...';
 }
 
+/**
+ * Derives structured metric card objects from plain-text bullet points when
+ * structured `metrics` was omitted on KPI/metrics layouts.
+ */
+export function deriveMetricsFromPoints(rawPoints = [], maxCount = 3) {
+  if (!Array.isArray(rawPoints) || rawPoints.length === 0) return [];
+  return rawPoints
+    .slice(0, maxCount)
+    .map((pt, idx) => {
+      const text =
+        typeof pt === 'string'
+          ? pt.trim()
+          : String(pt?.title || pt?.label || pt?.text || '').trim();
+      if (!text) return null;
+      const leadingStatMatch = text.match(
+        /^\s*([+\-~≈]?\s*[$€£₹]?\s*\d+(?:[.,]\d+)?(?:\s?(?:%|×|x|X|K|M|B|ms|s|hrs?|days?|yrs?|\+))?)\s+(.+)$/
+      );
+      if (leadingStatMatch) {
+        const rest = leadingStatMatch[2].trim();
+        return {
+          primaryStat: leadingStatMatch[1].trim(),
+          secondaryPercentage: '',
+          label: rest.charAt(0).toUpperCase() + rest.slice(1),
+          description: '',
+        };
+      }
+      const splitMatch = text.split(/\s*[:\-–]\s*/);
+      if (splitMatch.length >= 2) {
+        const firstHasNum = /\d/.test(splitMatch[0]);
+        return {
+          primaryStat: (firstHasNum ? splitMatch[0] : splitMatch[1]).trim(),
+          secondaryPercentage: '',
+          label: (firstHasNum ? splitMatch.slice(1).join(' - ') : splitMatch[0]).trim(),
+          description: '',
+        };
+      }
+      return {
+        primaryStat: `#${idx + 1}`,
+        secondaryPercentage: '',
+        label: text,
+        description: '',
+      };
+    })
+    .filter(Boolean);
+}
+
+const NON_VISUAL_LAYOUT_IDS = new Set([
+  'cover-title',
+  'cover',
+  'closing-thanks',
+  'table-of-contents',
+  'agenda',
+  'section-divider',
+  'quote-highlight',
+  'two-column-overview',
+  'three-column-case-overview',
+  'three-ideas-grid',
+  'four-ideas-grid',
+  'four-quadrant-discussion',
+  'six-ideas-grid',
+  'six-card-conclusion-grid',
+  'swot-analysis',
+  'expected-growth',
+  'bar-chart-statistics',
+  'investment-pie-chart',
+  'traction-metrics',
+  'kpi-metrics-highlight',
+  'timing-roadmap',
+  'milestones-timeline',
+  'roadmap-infographic',
+  'outcomes-recommendations-tree',
+  'single-percentage-highlight',
+  'big-number-highlight',
+]);
+
+const NON_VISUAL_LAYOUTS = new Set([
+  'cover',
+  'closing',
+  'quote',
+  'title-only',
+  'two-column',
+  'three-column',
+  'comparison',
+]);
+
+/**
+ * Returns true only when the active slide renders a visual container and currently has an image present.
+ */
+export function slideHasReplaceableVisual(slide) {
+  if (!slide || typeof slide !== 'object') return false;
+  const layout = String(slide.layout || '').toLowerCase();
+  const layoutId = String(slide.layoutId || '').toLowerCase();
+  const tag = String(slide.tag || '').toUpperCase();
+
+  if (
+    NON_VISUAL_LAYOUT_IDS.has(layoutId) ||
+    NON_VISUAL_LAYOUTS.has(layout) ||
+    tag === 'THANK YOU' ||
+    tag === 'AGENDA' ||
+    /thank\s*you/i.test(slide.title || '') ||
+    Boolean(slide.percentage) ||
+    (Boolean(slide.number) && !layoutId.includes('timing')) ||
+    slide.chartData?.type === 'vertical-bar' ||
+    slide.chartData?.type === 'pie' ||
+    slide.chartData?.type === 'metrics' ||
+    slide.diagramData?.type === 'roadmap' ||
+    Boolean(slide.chart?.bars) ||
+    (Array.isArray(slide.slices) && slide.slices.length > 0) ||
+    (Array.isArray(slide.milestones) && slide.milestones.length > 0) ||
+    (Array.isArray(slide.quadrants) && slide.quadrants.length === 4)
+  ) {
+    return false;
+  }
+
+  return Boolean(
+    (typeof slide.customImageUrl === 'string' && slide.customImageUrl.trim()) ||
+      (typeof slide.imageUrl === 'string' && slide.imageUrl.trim()) ||
+      (typeof slide.fallbackImageUrl === 'string' && slide.fallbackImageUrl.trim()) ||
+      slide.visualReplaced
+  );
+}
+
 export default function SlideCanvas({
   slide,
   theme = 'auto',
@@ -245,7 +391,9 @@ export default function SlideCanvas({
   const isDark = theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
   const isMinimal = theme === 'minimal';
   const layout = slide.layout || 'title-image';
-  const hasVisual = Boolean(slide.imageUrl || slide.customImageUrl);
+  const resolvedFallbackUrl =
+    slide.fallbackImageUrl || getCuratedSlidePhoto(slide.imagePrompt || slide.title || String(slide.id || '1'));
+  const hasVisual = Boolean(slide.imageUrl || slide.customImageUrl || slide.fallbackImageUrl);
 
   // Template Identification
   // ONLY activate custom template preview if the user generated WITH the template feature
@@ -269,10 +417,15 @@ export default function SlideCanvas({
   let stageBgClass = '';
   let tagClass = '';
   let subtitleClass = '';
+  let accentSubtitleClass = '';
   let cardBgClass = '';
   let accentColorClass = '';
   let cardBadgeClass = '';
   let cardBorderClass = '';
+  let bulletDotClass = '';
+  let stepBadgeClass = '';
+  let quoteMarkClass = '';
+  let pillChipClass = '';
 
   if (isPitchDeck) {
     // Pitch Deck.pptx (When template feature is active)
@@ -284,10 +437,17 @@ export default function SlideCanvas({
 
     tagClass = 'bg-[#F52572] text-white shadow-xs font-bold';
     subtitleClass = isDark ? 'text-[#FFCEE1]/85' : 'text-[#5B6B6E]';
+    accentSubtitleClass = isDark ? 'text-[#FFCEE1]' : 'text-[#F52572]';
     cardBgClass = isDark ? 'bg-[#0D3B40]/85 border-[#F52572]/35 text-white' : 'bg-white/95 border-[#F52572]/25 text-[#09363C] shadow-xs';
     accentColorClass = 'text-[#F52572]';
     cardBadgeClass = 'bg-[#F52572] text-white';
     cardBorderClass = 'border-[#F52572]/30';
+    bulletDotClass = 'bg-[#F52572]';
+    stepBadgeClass = 'bg-[#F52572] text-white';
+    quoteMarkClass = 'text-[#F52572]/75';
+    pillChipClass = isDark
+      ? 'bg-[#0D3B40]/90 border-[#F52572]/35 text-[#FFCEE1]'
+      : 'bg-white/90 border-[#F52572]/25 text-[#09363C]';
   } else if (isCaseStudy) {
     // Case study.pptx (When template feature is active)
     stageBgClass = isDark
@@ -298,10 +458,17 @@ export default function SlideCanvas({
 
     tagClass = 'bg-[#0D9488] text-white shadow-xs font-bold';
     subtitleClass = isDark ? 'text-slate-300' : 'text-[#64748B]';
+    accentSubtitleClass = isDark ? 'text-teal-300' : 'text-[#0D9488]';
     cardBgClass = isDark ? 'bg-[#1E293B]/85 border-[#0D9488]/40 text-slate-100' : 'bg-white/95 border-[#90C4E1]/50 text-[#1E293B] shadow-xs';
     accentColorClass = 'text-[#0D9488]';
     cardBadgeClass = 'bg-[#0D9488] text-white';
     cardBorderClass = 'border-[#90C4E1]/40';
+    bulletDotClass = 'bg-[#0D9488]';
+    stepBadgeClass = 'bg-[#0D9488] text-white';
+    quoteMarkClass = 'text-[#0D9488]/75';
+    pillChipClass = isDark
+      ? 'bg-[#1E293B]/90 border-[#0D9488]/40 text-teal-200'
+      : 'bg-white/90 border-[#90C4E1]/50 text-[#1E293B]';
   } else if (isClientReview) {
     // Client Review.pptx: Original Signature Agile Soft Lilac (#C6BFEA) & Comic Outline Aesthetic
     stageBgClass = isClientDark
@@ -314,6 +481,7 @@ export default function SlideCanvas({
       ? 'bg-[#C6BFEA] text-[#1E1B4B] font-bold shadow-xs'
       : 'bg-[#1E1B4B] text-white font-bold shadow-xs';
     subtitleClass = isClientDark ? 'text-[#DDD6FE]' : 'text-[#434343]';
+    accentSubtitleClass = isClientDark ? 'text-[#DDD6FE]' : 'text-[#1E1B4B]';
     cardBgClass = isClientDark
       ? 'bg-[#2D2862]/90 border border-[#C6BFEA]/40 text-white shadow-sm'
       : 'bg-white/95 border-2 border-[#1E1B4B]/20 text-[#1E1B4B] shadow-sm';
@@ -322,6 +490,12 @@ export default function SlideCanvas({
       ? 'bg-[#C6BFEA] text-[#1E1B4B] font-bold'
       : 'bg-[#A694FF] text-[#1E1B4B] font-bold border border-[#1E1B4B]/30';
     cardBorderClass = isClientDark ? 'border-[#C6BFEA]/40' : 'border-[#1E1B4B]/25';
+    bulletDotClass = isClientDark ? 'bg-[#C6BFEA]' : 'bg-[#1E1B4B]';
+    stepBadgeClass = isClientDark ? 'bg-[#C6BFEA] text-[#1E1B4B]' : 'bg-[#1E1B4B] text-white';
+    quoteMarkClass = isClientDark ? 'text-[#C6BFEA]/80' : 'text-[#1E1B4B]/75';
+    pillChipClass = isClientDark
+      ? 'bg-[#2D2862]/90 border-[#C6BFEA]/40 text-[#F3F0FF]'
+      : 'bg-white/90 border-[#1E1B4B]/25 text-[#1E1B4B]';
   } else {
     // ─── DEFAULT SLIDEFLOW PREVIEW (Used for all normal/non-template generations) ───
     stageBgClass = isDark
@@ -343,12 +517,19 @@ export default function SlideCanvas({
       : 'bg-[#E2E8F0] text-[#334155]';
 
     subtitleClass = isDark ? 'text-[#DDD6FE]/80' : 'text-[#4B5563]';
+    accentSubtitleClass = isDark ? 'text-violet-300' : 'text-violet-700';
     cardBgClass = isDark
       ? 'bg-white/10 border-white/15 text-white'
       : 'bg-white/95 border-[#DDD6FE] text-[#1F2937] shadow-xs';
     accentColorClass = 'text-violet-500';
     cardBadgeClass = 'bg-violet-600 text-white';
     cardBorderClass = 'border-[#DDD6FE]';
+    bulletDotClass = 'bg-[#7C3AED]';
+    stepBadgeClass = 'bg-gradient-to-r from-[#7C3AED] to-[#6366F1] text-white';
+    quoteMarkClass = 'text-[#7C3AED]/70';
+    pillChipClass = isDark
+      ? 'bg-white/10 border-white/15 text-white/90'
+      : 'bg-white/80 border-[#EDE9FE] text-[#4C1D95]';
   }
 
   const renderBody = () => {
@@ -453,7 +634,7 @@ export default function SlideCanvas({
             {slide.title}
           </h1>
           {slide.subtitle && (
-            <p className={`mt-2 text-[12px] font-bold w-full max-w-[80%] line-clamp-2 break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+            <p className={`mt-2 text-[12px] font-bold w-full max-w-[80%] line-clamp-2 break-words ${accentSubtitleClass}`}>
               {slide.subtitle}
             </p>
           )}
@@ -514,7 +695,7 @@ export default function SlideCanvas({
             {slide.title || 'THANK YOU'}
           </h1>
           {slide.subtitle && (
-            <p className={`mt-2 text-[12px] font-bold w-full max-w-[85%] leading-snug line-clamp-2 break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+            <p className={`mt-2 text-[12px] font-bold w-full max-w-[85%] leading-snug line-clamp-2 break-words ${accentSubtitleClass}`}>
               {slide.subtitle}
             </p>
           )}
@@ -654,7 +835,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10.5px] font-bold leading-snug mb-1 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${isClientDark ? 'text-violet-300' : 'text-[#1E1B4B]'}`}>
+              <p className={`text-[10.5px] font-bold leading-snug mb-1 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -693,7 +874,7 @@ export default function SlideCanvas({
                 visual={slide.visual}
                 customImageUrl={slide.customImageUrl}
                 imageUrl={slide.imageUrl}
-                fallbackImageUrl={slide.fallbackImageUrl}
+                fallbackImageUrl={resolvedFallbackUrl}
                 compact={compact}
               />
             ) : (
@@ -727,7 +908,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[11px] font-bold leading-snug mb-1 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${isClientDark ? 'text-violet-300' : 'text-[#1E1B4B]'}`}>
+              <p className={`text-[11px] font-bold leading-snug mb-1 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -759,7 +940,7 @@ export default function SlideCanvas({
               visual={slide.visual}
               customImageUrl={slide.customImageUrl}
               imageUrl={slide.imageUrl}
-              fallbackImageUrl={slide.fallbackImageUrl}
+              fallbackImageUrl={resolvedFallbackUrl}
               compact={compact}
             />
           </div>
@@ -783,7 +964,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentColorClass || subtitleClass}`}>
+              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass || subtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -808,9 +989,9 @@ export default function SlideCanvas({
                     </span>
                     <span className="text-[10.5px] font-bold truncate">{data.title}</span>
                   </div>
-                  <p className={`text-[9px] leading-relaxed line-clamp-3 ${subtitleClass}`}>
+                  {/* <p className={`text-[9px] leading-relaxed line-clamp-3 ${subtitleClass}`}>
                     {data.detail || 'Core architectural assessment and strategic execution factor.'}
-                  </p>
+                  </p> */}
                 </div>
               );
             })}
@@ -836,7 +1017,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentColorClass || subtitleClass}`}>
+              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass || subtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -906,31 +1087,33 @@ export default function SlideCanvas({
     if (
       slide.layoutId === 'four-quadrant-discussion' ||
       slide.layoutId === 'four-ideas-grid' ||
-      (slide.layoutId === 'swot-analysis' && !slide.quadrants)
+      (slide.layoutId === 'swot-analysis' && (!Array.isArray(slide.quadrants) || slide.quadrants.length === 0))
     ) {
-      const quads = (Array.isArray(slide.quadrants) && slide.quadrants.length > 0)
-        ? slide.quadrants
-        : (Array.isArray(slide.cards) && slide.cards.length > 0)
-        ? slide.cards.map((c, idx) => ({
-            letter: `0${idx + 1}`,
-            label: c.title || `Item 0${idx + 1}`,
-            description: c.description || c.detail || '',
-          }))
-        : (Array.isArray(slide.points) && slide.points.length > 0)
-        ? slide.points.map((pt, idx) => {
-            const p = parsePoint(pt);
-            return {
-              letter: `0${idx + 1}`,
-              label: p.title || `Item 0${idx + 1}`,
-              description: p.detail || '',
-            };
-          })
-        : [
-            { letter: '01', label: 'Primary Assessment', description: 'Baseline diagnostic and research parameters' },
-            { letter: '02', label: 'System Architecture', description: 'Execution framework and core mechanics' },
-            { letter: '03', label: 'Operational Impact', description: 'Measurable productivity and risk reduction' },
-            { letter: '04', label: 'Strategic Rollout', description: 'Phased deployment and long-term scaling' },
-          ];
+      const cardOrPointList =
+        Array.isArray(slide.cards) && slide.cards.length > 0
+          ? slide.cards
+          : Array.isArray(slide.points) && slide.points.length > 0
+          ? slide.points
+          : null;
+
+      const quads =
+        Array.isArray(slide.quadrants) && slide.quadrants.length > 0
+          ? slide.quadrants
+          : cardOrPointList
+          ? cardOrPointList.map((item, idx) => {
+              const p = parsePoint(item);
+              return {
+                letter: (typeof item === 'object' && item?.letter) || `0${idx + 1}`,
+                label: p.title || `Item 0${idx + 1}`,
+                description: p.detail || '',
+              };
+            })
+          : [
+              { letter: '01', label: 'Primary Assessment', description: 'Baseline diagnostic and research parameters' },
+              { letter: '02', label: 'System Architecture', description: 'Execution framework and core mechanics' },
+              { letter: '03', label: 'Operational Impact', description: 'Measurable productivity and risk reduction' },
+              { letter: '04', label: 'Strategic Rollout', description: 'Phased deployment and long-term scaling' },
+            ];
       return (
         <div className="relative z-10 w-full flex flex-col justify-center min-w-0">
           <div className="min-w-0">
@@ -941,7 +1124,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentColorClass || subtitleClass}`}>
+              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass || subtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -980,8 +1163,8 @@ export default function SlideCanvas({
     // ─── Six Card Conclusion / Deliverables Grid ───
     if (slide.layoutId === 'six-card-conclusion-grid' || slide.layoutId === 'six-ideas-grid') {
       const items = (
-        (slide.cards && slide.cards.length >= 3 ? slide.cards : null) ||
-        (slide.points && slide.points.length >= 3 ? slide.points : null) || [
+        (Array.isArray(slide.cards) && slide.cards.length > 0 ? slide.cards : null) ||
+        (Array.isArray(slide.points) && slide.points.length > 0 ? slide.points : null) || [
         'Validated core clinical hypothesis',
         'Demonstrated 94% benchmark compliance',
         'Streamlined multi-team handoff velocity',
@@ -1042,7 +1225,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentColorClass || subtitleClass}`}>
+              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass || subtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -1162,7 +1345,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentColorClass || subtitleClass}`}>
+              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass || subtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -1202,50 +1385,156 @@ export default function SlideCanvas({
       slide.layoutId === 'kpi-metrics-highlight' ||
       slide.layoutId === 'three-metrics-portrait' ||
       slide.chartData?.type === 'metrics' ||
-      (slide.metrics && slide.metrics.length > 0)
+      (Array.isArray(slide.metrics) && slide.metrics.length > 0)
     ) {
-      const maxCount = isClientReview ? 6 : 3;
-      const metrics = (slide.metrics || slide.chartData?.metrics || [
-        { primaryStat: '$5,000', secondaryPercentage: '+10%', label: 'Budget Adherence', description: 'On track with planned baseline' },
-        { primaryStat: '10%', secondaryPercentage: '+2%', label: 'Efficiency Gain', description: 'Reduced cycle latency' },
-        { primaryStat: '800', secondaryPercentage: '+18%', label: 'Volume Index', description: 'Measured delivery throughput' },
-        { primaryStat: '200', secondaryPercentage: 'Done', label: 'Milestones Resolved', description: 'Completed key objectives' },
-        { primaryStat: '+6,000', secondaryPercentage: '+24%', label: 'Active Users', description: 'Expanded user adoption' },
-        { primaryStat: '7,000', secondaryPercentage: '99.9%', label: 'Target Benchmark', description: 'Validated stability metric' },
-      ]).slice(0, maxCount);
+      const maxCount = isClientReview && slide.layoutId === 'kpi-metrics-highlight' ? 6 : 3;
+      const isExplicitEmpty = Array.isArray(slide.metrics) && slide.metrics.length === 0;
+      const rawPointList =
+        (Array.isArray(slide.points) && slide.points.length > 0 && slide.points) ||
+        (Array.isArray(slide.cards) && slide.cards.length > 0 && slide.cards) ||
+        [];
+
+      const derivedFromPoints = deriveMetricsFromPoints(rawPointList, maxCount);
+
+      const sourceMetrics = isExplicitEmpty
+        ? []
+        : Array.isArray(slide.metrics) && slide.metrics.length > 0
+        ? slide.metrics
+        : Array.isArray(slide.chartData?.metrics) && slide.chartData.metrics.length > 0
+        ? slide.chartData.metrics
+        : derivedFromPoints.length > 0
+        ? derivedFromPoints
+        : [
+            { primaryStat: '$5,000', secondaryPercentage: '+10%', label: 'Budget Adherence', description: 'On track with planned baseline' },
+            { primaryStat: '10%', secondaryPercentage: '+2%', label: 'Efficiency Gain', description: 'Reduced cycle latency' },
+            { primaryStat: '800', secondaryPercentage: '+18%', label: 'Volume Index', description: 'Measured delivery throughput' },
+          ];
+
+      const metrics = sourceMetrics.slice(0, maxCount).map((m) => ({
+        primaryStat: m.primaryStat || m.value || m.stat || '',
+        secondaryPercentage: m.secondaryPercentage || '',
+        label: m.label || '',
+        description: m.description || '',
+      }));
 
       const isMultiRow = metrics.length > 3;
+      const isThreeMetricsPortrait = slide.layoutId === 'three-metrics-portrait' && hasVisual;
+      const deltaBadgeClass = isDark || isClientDark
+        ? 'text-emerald-300 bg-emerald-500/15 border border-emerald-400/25'
+        : isClientReview
+        ? 'text-[#1E1B4B] bg-[#DDD6FE]/70 border border-[#1E1B4B]/20'
+        : 'text-emerald-700 bg-emerald-500/12 border border-emerald-600/20';
+
+      if (isThreeMetricsPortrait) {
+        return (
+          <div className="relative z-10 w-full flex items-stretch gap-3 min-w-0">
+            <div className="flex-1 min-w-0 flex flex-col justify-center">
+              <span className={`inline-block self-start px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
+                {getCleanTag(slide.tag, isCaseStudy ? 'CLINICAL METRICS' : 'TRACTION')}
+              </span>
+              <h2 className={`${compact ? 'text-[14px]' : 'text-[17px]'} font-extrabold leading-tight tracking-tight w-full line-clamp-1 break-words mb-1.5 ${isClientDark ? 'text-white' : isClientReview ? 'text-[#1E1B4B]' : ''}`}>
+                {slide.title}
+              </h2>
+              <div className="space-y-1.5">
+                {metrics.map((m, mIdx) => (
+                  <div
+                    key={mIdx}
+                    className={`rounded-lg px-2.5 py-1.5 border shadow-2xs flex items-center gap-2.5 min-w-0 ${cardBgClass}`}
+                  >
+                    <span className={`${compact ? 'text-[13px]' : 'text-[15px]'} font-black leading-none shrink-0 ${accentColorClass}`}>
+                      {m.primaryStat || `#${mIdx + 1}`}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[9px] font-bold leading-tight truncate">{m.label}</div>
+                      {m.description && (
+                        <div className={`text-[7.5px] leading-tight line-clamp-1 ${subtitleClass}`}>{m.description}</div>
+                      )}
+                    </div>
+                    {m.secondaryPercentage && (
+                      <span className={`text-[7.5px] font-bold px-1.5 py-0.5 rounded-full shrink-0 max-w-[72px] truncate ${deltaBadgeClass}`}>
+                        {m.secondaryPercentage}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="w-[34%] shrink-0">
+              <VisualArtwork
+                visual={slide.visual}
+                customImageUrl={slide.customImageUrl}
+                imageUrl={slide.imageUrl}
+                fallbackImageUrl={resolvedFallbackUrl}
+                compact={compact}
+              />
+            </div>
+          </div>
+        );
+      }
+
+      const gridColsClass =
+        metrics.length === 1
+          ? 'grid-cols-1'
+          : metrics.length === 2 || metrics.length === 4
+          ? 'grid-cols-2'
+          : 'grid-cols-3';
 
       return (
         <div className="relative z-10 w-full flex flex-col justify-center min-w-0">
           <div className="min-w-0">
             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
-              {getCleanTag(slide.tag, isCaseStudy ? 'CLINICAL METRICS' : 'TRACTION')}
+              {getCleanTag(slide.tag, isCaseStudy ? 'CLINICAL METRICS' : isClientReview ? 'METRICS' : 'TRACTION')}
             </span>
             <h2 className={`${compact ? 'text-[15px]' : 'text-[18px]'} font-extrabold leading-tight tracking-tight w-full line-clamp-2 break-words ${isClientDark ? 'text-white' : isClientReview ? 'text-[#1E1B4B]' : ''}`}>
               {slide.title}
             </h2>
           </div>
-          <div className={`grid ${isMultiRow ? 'grid-cols-3 gap-2 mt-2' : 'grid-cols-3 gap-2 mt-2.5'}`}>
-            {metrics.map((m, mIdx) => (
-              <div
-                key={mIdx}
-                className={`rounded-xl ${isMultiRow ? 'p-2' : 'p-2.5'} border shadow-2xs flex flex-col justify-between ${cardBgClass}`}
-              >
-                <div className="flex items-baseline justify-between gap-1">
-                  <span className={`${isMultiRow ? 'text-[14px]' : 'text-[16px]'} font-black leading-none ${accentColorClass}`}>{m.primaryStat}</span>
-                  {m.secondaryPercentage && (
-                    <span className="text-[8px] font-bold text-emerald-500 bg-emerald-500/10 px-1 rounded">
-                      {m.secondaryPercentage}
-                    </span>
-                  )}
+          <div className={`grid ${gridColsClass} ${isMultiRow ? 'gap-1.5 mt-2' : 'gap-2 mt-2.5'} min-w-0`}>
+            {metrics.map((m, mIdx) => {
+              const stackDelta =
+                Boolean(m.secondaryPercentage) &&
+                (m.secondaryPercentage.length > 7 || m.primaryStat.length > 6 || metrics.length >= 3);
+              return (
+                <div
+                  key={mIdx}
+                  className={`min-w-0 overflow-hidden rounded-xl ${isMultiRow ? 'p-1.5' : 'p-2.5'} border shadow-2xs flex flex-col justify-between ${cardBgClass}`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <span
+                        className={`${isMultiRow ? 'text-[13px]' : compact ? 'text-[15px]' : 'text-[17px]'} font-black leading-none truncate min-w-0 ${accentColorClass}`}
+                      >
+                        {m.primaryStat}
+                      </span>
+                      {m.secondaryPercentage && !stackDelta && (
+                        <span
+                          className={`text-[7.5px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap truncate max-w-[55%] shrink-0 ${deltaBadgeClass}`}
+                        >
+                          {m.secondaryPercentage}
+                        </span>
+                      )}
+                    </div>
+                    {m.secondaryPercentage && stackDelta && (
+                      <div className="mt-1 min-w-0">
+                        <span
+                          className={`inline-block text-[7.5px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap truncate max-w-full leading-tight ${deltaBadgeClass}`}
+                        >
+                          {m.secondaryPercentage}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-1.5 min-w-0">
+                    <div className="text-[9.5px] font-bold line-clamp-1 leading-tight">{m.label}</div>
+                    {m.description && (
+                      <div className={`text-[7.5px] ${isMultiRow ? 'line-clamp-1' : 'line-clamp-2'} leading-tight mt-0.5 ${subtitleClass}`}>
+                        {m.description}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="mt-1">
-                  <div className="text-[9.5px] font-bold truncate">{m.label}</div>
-                  {m.description && <div className={`text-[7.5px] line-clamp-1 ${subtitleClass}`}>{m.description}</div>}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       );
@@ -1284,6 +1573,50 @@ export default function SlideCanvas({
                 <div className={`text-[8px] font-black ${accentColorClass}`}>{m.timeframe || `Phase ${mIdx + 1}`}</div>
                 <div className="text-[9px] font-bold truncate mt-0.5">{m.title}</div>
                 <div className={`text-[7.5px] leading-tight line-clamp-2 mt-0.5 ${subtitleClass}`}>{m.description}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Outcomes & Recommendations Branching Diagram (Case Study) ───
+    const outcomesList =
+      (Array.isArray(slide.outcomes) && slide.outcomes.length > 0 && slide.outcomes) ||
+      (Array.isArray(slide.diagramData?.outcomes) && slide.diagramData.outcomes.length > 0 && slide.diagramData.outcomes) ||
+      null;
+    if (slide.layoutId === 'outcomes-recommendations-tree' && outcomesList) {
+      return (
+        <div className="relative z-10 w-full flex flex-col justify-center min-w-0">
+          <div className="min-w-0">
+            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[9.5px] font-bold mb-1 ${tagClass}`}>
+              {getCleanTag(slide.tag, 'RECOMMENDATIONS')}
+            </span>
+            <h2 className={`${compact ? 'text-[14px]' : 'text-[17px]'} font-extrabold leading-tight tracking-tight w-full line-clamp-1 break-words`}>
+              {slide.title}
+            </h2>
+          </div>
+          <div className="grid grid-cols-3 gap-2 mt-2">
+            {outcomesList.slice(0, 3).map((outcome, oIdx) => (
+              <div
+                key={oIdx}
+                className={`rounded-xl p-2 border shadow-2xs flex flex-col justify-between min-w-0 ${cardBgClass}`}
+              >
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span className={`w-4 h-4 rounded-full ${cardBadgeClass} text-[8px] font-black flex items-center justify-center shrink-0`}>
+                    {outcome.index || oIdx + 1}
+                  </span>
+                  <span className="text-[9.5px] font-bold truncate">
+                    {outcome.outcomeTitle || `Scenario ${oIdx + 1}`}
+                  </span>
+                </div>
+                <div className="space-y-0.5">
+                  {(outcome.recommendations || []).slice(0, 3).map((rec, rIdx) => (
+                    <div key={rIdx} className={`text-[7.5px] leading-tight line-clamp-1 ${subtitleClass}`}>
+                      • {typeof rec === 'string' ? rec : rec?.text || ''}
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
@@ -1370,7 +1703,7 @@ export default function SlideCanvas({
 
       return (
         <div className="relative z-10 w-full flex flex-col items-center text-center px-5 min-w-0">
-          <span className="text-[32px] leading-none font-black text-[#7C3AED]/70 mb-1">“</span>
+          <span className={`text-[32px] leading-none font-black ${quoteMarkClass} mb-1`}>“</span>
           <h2 className={`${compact ? 'text-[14px]' : 'text-[16px]'} font-extrabold leading-[1.3] tracking-tight w-full max-w-[92%] line-clamp-4 break-words`}>
             {quoteText}
           </h2>
@@ -1402,7 +1735,7 @@ export default function SlideCanvas({
                 {slide.title}
               </h2>
               {slide.subtitle && slide.subtitle !== slide.description && (
-                <p className={`text-[9.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+                <p className={`text-[9.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass}`}>
                   {slide.subtitle}
                 </p>
               )}
@@ -1420,7 +1753,7 @@ export default function SlideCanvas({
                   const data = parsePoint(step);
                   return (
                     <div key={i} className="flex items-start gap-2 min-w-0">
-                      <div className="w-4.5 h-4.5 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#6366F1] text-white text-[8.5px] font-bold flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
+                      <div className={`w-4.5 h-4.5 rounded-full ${stepBadgeClass} text-[8.5px] font-bold flex items-center justify-center shrink-0 shadow-2xs mt-0.5`}>
                         {i + 1}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -1443,7 +1776,7 @@ export default function SlideCanvas({
                 visual={slide.visual}
                 customImageUrl={slide.customImageUrl}
                 imageUrl={slide.imageUrl}
-                fallbackImageUrl={slide.fallbackImageUrl}
+                fallbackImageUrl={resolvedFallbackUrl}
                 compact={compact}
               />
             </div>
@@ -1464,7 +1797,7 @@ export default function SlideCanvas({
               {(slide.title || '').replace(/\n/g, ' ')}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10px] font-bold leading-snug mt-0.5 w-full max-w-[92%] ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+              <p className={`text-[10px] font-bold leading-snug mt-0.5 w-full max-w-[92%] ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -1524,7 +1857,7 @@ export default function SlideCanvas({
               {(slide.title || '').replace(/\n/g, ' ')}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+              <p className={`text-[10.5px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -1579,7 +1912,7 @@ export default function SlideCanvas({
                 {(slide.title || '').replace(/\n/g, ' ')}
               </h2>
               {slide.subtitle && slide.subtitle !== slide.description && (
-                <p className={`text-[10px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+                <p className={`text-[10px] font-bold leading-snug mt-0.5 w-full ${slide.description ? 'line-clamp-1' : 'line-clamp-2'} break-words ${accentSubtitleClass}`}>
                   {slide.subtitle}
                 </p>
               )}
@@ -1598,11 +1931,9 @@ export default function SlideCanvas({
                   return (
                     <div
                       key={i}
-                      className={`rounded-lg px-2 py-1 text-[9px] font-semibold flex items-center gap-1.5 shadow-2xs ${
-                        isDark ? 'bg-white/10 text-white border border-white/15' : 'bg-white/95 text-[#1F2937] border border-[#EDE9FE]'
-                      }`}
+                      className={`rounded-lg px-2 py-1 text-[9px] font-semibold flex items-center gap-1.5 shadow-2xs border ${cardBgClass}`}
                     >
-                      <span className="w-2 h-2 rounded-full bg-[#7C3AED] shrink-0" />
+                      <span className={`w-2 h-2 rounded-full ${bulletDotClass} shrink-0`} />
                       <span className="truncate">{data.title}</span>
                     </div>
                   );
@@ -1614,7 +1945,7 @@ export default function SlideCanvas({
                 visual={slide.visual}
                 customImageUrl={slide.customImageUrl}
                 imageUrl={slide.imageUrl}
-                fallbackImageUrl={slide.fallbackImageUrl}
+                fallbackImageUrl={resolvedFallbackUrl}
                 compact={compact}
               />
             </div>
@@ -1635,7 +1966,7 @@ export default function SlideCanvas({
               {slide.title}
             </h2>
             {slide.subtitle && slide.subtitle !== slide.description && (
-              <p className={`text-[11px] font-bold leading-snug mt-1 w-full ${slide.description ? 'line-clamp-2' : 'line-clamp-2'} break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+              <p className={`text-[11px] font-bold leading-snug mt-1 w-full ${slide.description ? 'line-clamp-2' : 'line-clamp-2'} break-words ${accentSubtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
@@ -1655,14 +1986,10 @@ export default function SlideCanvas({
               return (
                 <div
                   key={i}
-                  className={`rounded-xl px-2.5 py-1.5 text-[9px] font-semibold flex flex-col gap-0.5 shadow-2xs border ${
-                    isDark
-                      ? 'bg-white/10 text-white border-white/15'
-                      : 'bg-white/95 text-[#1F2937] border-[#EDE9FE]'
-                  }`}
+                  className={`rounded-xl px-2.5 py-1.5 text-[9px] font-semibold flex flex-col gap-0.5 shadow-2xs border ${cardBgClass}`}
                 >
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#7C3AED] shrink-0" />
+                    <span className={`w-2 h-2 rounded-full ${bulletDotClass} shrink-0`} />
                     <span className="font-bold truncate">{data.title}</span>
                   </div>
                   {data.detail && (
@@ -1700,7 +2027,7 @@ export default function SlideCanvas({
             {slide.title}
           </h2>
           {slide.subtitle && slide.subtitle !== slide.description && (
-            <p className={`text-[11px] font-bold leading-snug mt-1 w-full line-clamp-2 break-words ${isDark ? 'text-violet-300' : 'text-violet-700'}`}>
+            <p className={`text-[11px] font-bold leading-snug mt-1 w-full line-clamp-2 break-words ${accentSubtitleClass}`}>
               {slide.subtitle}
             </p>
           )}
@@ -1720,11 +2047,9 @@ export default function SlideCanvas({
                 return (
                   <span
                     key={i}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8.5px] font-semibold border ${
-                      isDark ? 'bg-white/10 border-white/15 text-white/90' : 'bg-white/80 border-[#EDE9FE] text-[#4C1D95]'
-                    }`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8.5px] font-semibold border ${pillChipClass}`}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
+                    <span className={`w-1.5 h-1.5 rounded-full ${bulletDotClass}`} />
                     <span className="truncate max-w-[130px]">{data.title}</span>
                   </span>
                 );
@@ -1738,7 +2063,7 @@ export default function SlideCanvas({
             visual={slide.visual}
             customImageUrl={slide.customImageUrl}
             imageUrl={slide.imageUrl}
-            fallbackImageUrl={slide.fallbackImageUrl}
+            fallbackImageUrl={resolvedFallbackUrl}
             compact={compact}
           />
         </div>

@@ -16,7 +16,7 @@ import {
   TrashIcon,
 } from './Icons';
 import CustomSelect from './CustomSelect';
-import SlideCanvas from './preview/SlideCanvas';
+import SlideCanvas, { slideHasReplaceableVisual } from './preview/SlideCanvas';
 
 const THEME_OPTIONS = [
   {
@@ -239,6 +239,7 @@ export default function PreviewTab({
   }, [exportMenuOpen]);
 
   const currentSlide = slides[activeSlideIndex] || slides[0];
+  const hasReplaceableVisual = slideHasReplaceableVisual(currentSlide);
 
   const actionRows = [
     {
@@ -259,9 +260,14 @@ export default function PreviewTab({
     {
       id: 'replace-visuals',
       title: 'Replace Visuals',
-      subtitle: 'Update images, icons, or illustrations',
+      subtitle: hasReplaceableVisual
+        ? 'Update images, icons, or illustrations'
+        : 'No image present on this slide',
       icon: ImageIcon,
-      iconColor: 'text-[var(--sf-text-muted)]',
+      iconColor: hasReplaceableVisual
+        ? 'text-[var(--sf-text-muted)]'
+        : 'text-[var(--sf-text-faint)]',
+      disabled: !hasReplaceableVisual,
     },
     {
       id: 'design-match',
@@ -405,11 +411,15 @@ export default function PreviewTab({
               <button
                 key={row.id}
                 type="button"
-                onClick={() => onOpenSubView(row.id)}
-                className={`w-full px-3.5 py-3 rounded-2xl border flex items-center justify-between text-left transition-all cursor-pointer ${
-                  row.featured
-                    ? 'bg-[var(--sf-surface-active)] border-[var(--sf-border-hover)] hover:border-[var(--sf-accent)]'
-                    : 'bg-[var(--sf-surface)] border-[var(--sf-border)] hover:border-[var(--sf-border-hover)] hover:bg-[var(--sf-surface-hover)]'
+                disabled={row.disabled}
+                onClick={() => !row.disabled && onOpenSubView(row.id)}
+                title={row.disabled ? row.subtitle : undefined}
+                className={`w-full px-3.5 py-3 rounded-2xl border flex items-center justify-between text-left transition-all ${
+                  row.disabled
+                    ? 'bg-[var(--sf-surface)] border-[var(--sf-border)] opacity-45 cursor-not-allowed'
+                    : row.featured
+                    ? 'bg-[var(--sf-surface-active)] border-[var(--sf-border-hover)] hover:border-[var(--sf-accent)] cursor-pointer'
+                    : 'bg-[var(--sf-surface)] border-[var(--sf-border)] hover:border-[var(--sf-border-hover)] hover:bg-[var(--sf-surface-hover)] cursor-pointer'
                 }`}
               >
                 <div className="flex items-center gap-3">

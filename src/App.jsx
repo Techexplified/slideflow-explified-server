@@ -364,11 +364,10 @@ export default function App() {
 
         {activeTab === 'preview' && previewSubView === 'replace-visuals' && (
           <ReplaceVisualsView
-            currentVisual={currentSlide.visual}
-            currentCustomImageUrl={currentSlide.customImageUrl}
-            onReplaceVisual={({ visual, customImageUrl }) =>
-              handleUpdateSlide(currentSlide.id, { visual, customImageUrl })
-            }
+            currentSlide={currentSlide}
+            theme={theme}
+            topic={prompt}
+            onReplaceVisual={(patch) => handleUpdateSlide(currentSlide.id, patch)}
             onBack={() => setPreviewSubView(null)}
           />
         )}

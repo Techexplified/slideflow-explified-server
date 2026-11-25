@@ -9,6 +9,8 @@
 import { z } from 'zod';
 import { invokeMultiProviderAi } from '../services/llm.js';
 import { generateImagesForSlides } from '../services/ai.service.js';
+import { fetchImageWithFallbacks, buildPollinationsUrl } from '../services/image.service.js';
+import { formatPayloadForLog } from '../utils/logFormatter.js';
 
 // Schema for non-quote layouts (excludes quote fields so LLM never hallucinates quotes)
 const standardLayoutSlideSchema = z.object({
@@ -201,33 +203,6 @@ function generateFallbackContent(slide, targetLayout) {
 }
 
 /**
- * Formats request/response payloads for terminal logging without dumping huge base64 image strings.
- */
-function formatPayloadForLog(payload) {
-  return JSON.stringify(
-    payload,
-    (key, value) => {
-      if (key === 'imageBytes' && Array.isArray(value)) {
-        return `[Binary Image Data: ${value.length} bytes]`;
-      }
-      if (
-        (key === 'imageUrl' ||
-          key === 'customImageUrl' ||
-          key === 'fallbackImageUrl' ||
-          key === 'base64' ||
-          key === 'imageBytes') &&
-        typeof value === 'string' &&
-        value.length > 80
-      ) {
-        return value.substring(0, 40) + `... [${value.length} chars]`;
-      }
-      return value;
-    },
-    2
-  );
-}
-
-/**
  * Express controller for POST /api/genrateChangeLayoutContent
  */
 export async function changeLayoutContent(req, res, next) {
@@ -339,6 +314,7 @@ Target Layout: "${resolvedLayout}"`,
     let updatedSlide = isQuoteTarget
       ? {
           ...slide,
+          layoutId: resolvedLayout,
           layout: resolvedLayout,
           tag: '',
           title: '',
@@ -362,6 +338,7 @@ Target Layout: "${resolvedLayout}"`,
         }
       : {
           ...slide,
+          layoutId: resolvedLayout,
           layout: resolvedLayout,
           tag: (generated.tag || slide.tag || '').toUpperCase(),
           title: (generated.title || slide.title || '').replace(/\n/g, ' '),
@@ -395,6 +372,37 @@ Target Layout: "${resolvedLayout}"`,
         }
       } catch (imgErr) {
         console.warn('[ChangeLayoutController] Image generation error:', imgErr.message);
+      }
+
+      // Ensure an inline dataUri or reliable fallback URL exists even if primary image failed
+      if (!updatedSlide.imageUrl || (!updatedSlide.imageUrl.startsWith('data:') && !updatedSlide.fallbackImageUrl)) {
+        const pollinationsUrl = updatedSlide.fallbackImageUrl || buildPollinationsUrl({
+          prompt: updatedSlide.imagePrompt,
+          theme,
+          seed: (updatedSlide.id || 1) * 100,
+        });
+        updatedSlide.fallbackImageUrl = updatedSlide.fallbackImageUrl || pollinationsUrl;
+
+        if (!updatedSlide.imageUrl || !updatedSlide.imageUrl.startsWith('data:')) {
+          try {
+            const fetched = await fetchImageWithFallbacks({
+              url: updatedSlide.imageUrl || pollinationsUrl,
+              prompt: updatedSlide.imagePrompt,
+              theme,
+              fallbackUrl: pollinationsUrl,
+            });
+            if (fetched?.buffer?.length > 0) {
+              const mime = fetched.contentType || 'image/jpeg';
+              updatedSlide.imageUrl = `data:${mime};base64,${fetched.buffer.toString('base64')}`;
+            } else if (!updatedSlide.imageUrl) {
+              updatedSlide.imageUrl = pollinationsUrl;
+            }
+          } catch {
+            if (!updatedSlide.imageUrl) {
+              updatedSlide.imageUrl = pollinationsUrl;
+            }
+          }
+        }
       }
     }
 

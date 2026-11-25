@@ -66,7 +66,7 @@ function createFallbackPlan(topic, slideCount = 6, templateId = 'pitch') {
   let layoutCycle;
   if (isCase) {
     layoutCycle = [
-      { layoutId: 'abstract-summary-split', visualType: 'none', purpose: 'Patient presentation, history, and initial clinical assessment' },
+      { layoutId: 'abstract-summary-split', visualType: 'image', purpose: 'Patient presentation, history, and initial clinical assessment' },
       { layoutId: 'three-column-case-overview', visualType: 'none', purpose: 'Diagnostic workup, lab findings, and clinical observations' },
       { layoutId: 'four-quadrant-discussion', visualType: 'diagram', purpose: 'Differential diagnosis, therapeutic options, and clinical evaluation' },
       { layoutId: 'single-percentage-highlight', visualType: 'none', purpose: 'Primary outcome benchmark and clinical efficacy metric' },

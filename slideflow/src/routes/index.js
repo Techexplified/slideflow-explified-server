@@ -6,6 +6,7 @@ import { generatePresentation, parseDocument } from '../controllers/presentation
 import { generateFromFrames } from '../controllers/framePresentation.controller.js';
 import { proxyImage } from '../controllers/proxy.controller.js';
 import { changeLayoutContent } from '../controllers/changeLayout.controller.js';
+import { changeImage } from '../controllers/changeImage.controller.js';
 
 const router = Router();
 
@@ -14,9 +15,10 @@ router.use('/api/health', healthRoutes);
 router.use('/api/presentation', presentationRoutes);
 router.use('/api/proxy', proxyRoutes);
 
-// Direct change layout endpoints
+// Direct slide customization endpoints
 router.post('/api/genrateChangeLayoutContent', changeLayoutContent);
 router.post('/api/generateChangeLayoutContent', changeLayoutContent);
+router.post('/api/changeImage', changeImage);
 
 // Root health check
 router.get('/', (req, res) => {

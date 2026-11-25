@@ -70,6 +70,8 @@ export const SlideContentObjectSchema = z.object({
     .array(
       z.object({
         primaryStat: z.string().optional().default(''),
+        value: z.string().optional(),
+        stat: z.string().optional(),
         secondaryPercentage: z.string().optional().default(''),
         label: z.string().optional().default(''),
         description: z.string().optional().default(''),
@@ -122,8 +124,37 @@ export const SlideContentObjectSchema = z.object({
   authorRole: z.string().optional(),
   number: z.union([z.number(), z.string()]).transform(v => String(v)).optional(),
   percentage: z.union([z.number(), z.string()]).transform(v => String(v)).optional(),
+  sectionNumber: z.union([z.number(), z.string()]).transform(v => String(v)).optional(),
   caption: z.string().optional(),
   label: z.string().optional(),
+  questionPrompt: z.string().optional(),
+  startLabel: z.string().optional(),
+  outcomes: z
+    .array(
+      z.object({
+        index: z.union([z.number(), z.string()]).optional(),
+        outcomeTitle: z.string().optional().default(''),
+        recommendations: z.array(z.string()).optional().default([]),
+      })
+    )
+    .optional(),
+  subsections: z
+    .array(
+      z.object({
+        subheading: z.string().optional().default(''),
+        bullets: z.array(z.string()).optional().default([]),
+      })
+    )
+    .optional(),
+  columnHeaders: z.array(z.string()).optional(),
+  rows: z
+    .array(
+      z.object({
+        rowLabel: z.string().optional().default(''),
+        cells: z.array(z.string()).optional().default([]),
+      })
+    )
+    .optional(),
 });
 
 export const GeneratedDeckSchema = z.object({
@@ -232,10 +263,11 @@ CONTENT CONSTRAINTS:
    - For "cover-title": "title" (2-4 bold words), "subtitle" (one compelling tagline).
    - For "problem-statement" or "solution-statement": "title", "body" (concise high-impact narrative, 180-240 chars).
    - For "swot-analysis": "title", "quadrants" (array of exactly 4 objects: letter S/W/O/T, label, description max 90 chars).
-   - For "expected-growth": "title", "chart" (bars with 5 numeric values and periods), "kpis" (2 key metric badges).
+   - For "expected-growth" or "bar-chart-statistics": "title", "chart" (bars with 5 numeric values and periods), "kpis" (2 key metric badges).
    - For "investment-pie-chart": "title", "slices" (array of exactly 3 slices with label, percentage summing to 100, amount).
-   - For "traction-metrics" or "kpi-metrics-highlight": "title", "metrics" (array of 3 items with primaryStat, secondaryPercentage, label, description).
-   - For "timing-roadmap": "title", "milestones" (array of 5 chronological steps with stepNumber 01-05, timeframe, title, description).
+   - For "traction-metrics", "kpi-metrics-highlight", or "three-metrics-portrait": "title", "metrics" (array of 3 items with primaryStat, secondaryPercentage, label, description).
+   - For "single-percentage-highlight" or "big-number-highlight": "title", "percentage" (headline number/percentage), "label", "description".
+   - For "timing-roadmap", "milestones-timeline", or "roadmap-infographic": "title", "milestones" (array of 5 chronological steps with stepNumber 01-05, timeframe, title, description).
    - For "closing-thanks": "title" (e.g. "Thank You"), "subtitle" (collaborative parting thought), "points": [] (closing thank you slide MUST NOT have bullet points).
 2. Backward Compatibility:
    Every content slide MUST include a valid "points" array of 2-3 concise summary bullets and a "description" string. For "cover-title" and "closing-thanks", set "points": [].
@@ -317,19 +349,7 @@ Generate the complete JSON object containing the "slides" array now.`;
         imagePrompt: generated.imagePrompt || '',
         visualConfig: layoutSpec.visualConfig || null,
         // Template Schema Compatibility Normalization
-        metrics: generated.metrics && Array.isArray(generated.metrics) && generated.metrics.length > 0
-          ? generated.metrics
-          : (plannedItem.layoutId === 'kpi-metrics-highlight' || plannedItem.layoutId === 'traction-metrics') && Array.isArray(generated.points) && generated.points.length > 0
-            ? generated.points.slice(0, 3).map((pt, i) => {
-                const parts = pt.split(/[:\-–]/);
-                return {
-                  primaryStat: parts[1] ? parts[1].trim() : String(pt).trim(),
-                  secondaryPercentage: '+15%',
-                  label: parts[0] ? parts[0].trim() : `Metric 0${i + 1}`,
-                  description: String(pt).trim(),
-                };
-              })
-            : null,
+        metrics: normalizeGeneratedMetrics(generated, plannedItem.layoutId),
         chart: generated.chart || null,
         kpis: generated.kpis || null,
         slices: generated.slices || null,
@@ -374,21 +394,26 @@ function mapTemplateLayoutToGeneric(layoutId) {
     layoutId === 'three-ideas-grid' ||
     layoutId === 'three-column-case-overview' ||
     layoutId === 'six-ideas-grid' ||
-    layoutId === 'six-card-conclusion-grid'
+    layoutId === 'six-card-conclusion-grid' ||
+    layoutId === 'outcomes-recommendations-tree' ||
+    layoutId === 'structured-discussion-narrative'
   ) {
     return 'three-column';
   }
   if (
     layoutId === 'expected-growth' ||
+    layoutId === 'bar-chart-statistics' ||
     layoutId === 'investment-pie-chart' ||
     layoutId === 'traction-metrics' ||
     layoutId === 'two-column-overview' ||
     layoutId === 'four-ideas-grid' ||
-    layoutId === 'four-quadrant-discussion'
+    layoutId === 'four-quadrant-discussion' ||
+    layoutId === 'patient-profile-findings' ||
+    layoutId === 'dual-photo-showcase'
   ) {
     return 'two-column';
   }
-  if (layoutId === 'table-of-contents' || layoutId === 'one-column-list') {
+  if (layoutId === 'table-of-contents' || layoutId === 'one-column-list' || layoutId === 'cohort-data-table') {
     return 'list';
   }
   if (
@@ -403,7 +428,9 @@ function mapTemplateLayoutToGeneric(layoutId) {
     layoutId === 'introduction-split' ||
     layoutId === 'problem-statement' ||
     layoutId === 'solution-statement' ||
-    layoutId === 'photo-showcase'
+    layoutId === 'photo-showcase' ||
+    layoutId === 'abstract-summary-split' ||
+    layoutId === 'feature-image-statement'
   ) {
     return 'image-right';
   }
@@ -413,11 +440,92 @@ function mapTemplateLayoutToGeneric(layoutId) {
   return 'title-image';
 }
 
+const METRICS_LAYOUT_IDS = new Set([
+  'kpi-metrics-highlight',
+  'traction-metrics',
+  'three-metrics-portrait',
+]);
+
+function normalizeMetricCard(m, idx = 0) {
+  if (!m) return null;
+  if (typeof m === 'string') {
+    const text = m.trim();
+    if (!text) return null;
+    const leadingMatch = text.match(
+      /^\s*([+\-~≈]?\s*[$€£₹]?\s*\d+(?:[.,]\d+)?(?:\s?(?:%|×|x|X|K|M|B|ms|s|hrs?|days?|yrs?|\+))?)\s+(.+)$/
+    );
+    if (leadingMatch) {
+      const rest = leadingMatch[2].trim();
+      return {
+        primaryStat: leadingMatch[1].trim(),
+        secondaryPercentage: '',
+        label: rest.charAt(0).toUpperCase() + rest.slice(1),
+        description: '',
+      };
+    }
+    const parts = text.split(/\s*[:\-–]\s*/);
+    if (parts.length >= 2) {
+      const firstHasNum = /\d/.test(parts[0]);
+      return {
+        primaryStat: (firstHasNum ? parts[0] : parts[1]).trim(),
+        secondaryPercentage: '',
+        label: (firstHasNum ? parts.slice(1).join(' - ') : parts[0]).trim(),
+        description: '',
+      };
+    }
+    return {
+      primaryStat: `#${idx + 1}`,
+      secondaryPercentage: '',
+      label: text,
+      description: '',
+    };
+  }
+  const primaryStat = String(m.primaryStat || m.value || m.stat || '').trim();
+  const label = String(m.label || '').trim();
+  const description = String(m.description || '').trim();
+  const secondaryPercentage = String(m.secondaryPercentage || '').trim();
+  if (!primaryStat && !label && !description) return null;
+  return {
+    primaryStat,
+    secondaryPercentage,
+    label,
+    description,
+  };
+}
+
+function normalizeGeneratedMetrics(generated, layoutId) {
+  if (Array.isArray(generated.metrics) && generated.metrics.length > 0) {
+    const normalized = generated.metrics.map((m, i) => normalizeMetricCard(m, i)).filter(Boolean);
+    if (normalized.length > 0) return normalized;
+  }
+  const isMetricsLayout =
+    METRICS_LAYOUT_IDS.has((layoutId || '').toLowerCase()) ||
+    generated.chartData?.type === 'metrics';
+  if (isMetricsLayout && Array.isArray(generated.points) && generated.points.length > 0) {
+    const limit = layoutId === 'kpi-metrics-highlight' ? 6 : 3;
+    const derived = generated.points
+      .slice(0, limit)
+      .map((pt, i) => normalizeMetricCard(pt, i))
+      .filter(Boolean);
+    if (derived.length > 0) return derived;
+  }
+  return null;
+}
+
 /**
  * Automatically creates fallback bullet points from layout-specific fields
  * if the LLM forgot to include points.
  */
 function extractPointsFromLayout(slide, layoutId) {
+  if (slide.outcomes && Array.isArray(slide.outcomes) && slide.outcomes.length > 0) {
+    return slide.outcomes.map((o) => {
+      const recs = Array.isArray(o.recommendations) ? o.recommendations.slice(0, 2).join('; ') : '';
+      return recs ? `${o.outcomeTitle || 'Outcome'}: ${recs}` : String(o.outcomeTitle || '');
+    }).filter(Boolean);
+  }
+  if (slide.subsections && Array.isArray(slide.subsections) && slide.subsections.length > 0) {
+    return slide.subsections.map((s) => `${s.subheading}: ${(s.bullets || []).slice(0, 2).join('; ')}`);
+  }
   if (slide.quadrants && Array.isArray(slide.quadrants)) {
     return slide.quadrants.map((q) => `${q.letter}: ${q.label} - ${q.description}`);
   }

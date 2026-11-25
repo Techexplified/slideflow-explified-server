@@ -10,12 +10,37 @@
  * - diagram: Formats structured diagrams (SWOT 4-quadrant, 5-step roadmap).
  */
 
+const IMAGE_REQUIRED_LAYOUTS = new Set([
+  'section-divider',
+  'abstract-summary-split',
+  'three-metrics-portrait',
+  'feature-image-statement',
+  'dual-photo-showcase',
+  'photo-showcase',
+  'introduction-split',
+  'problem-statement',
+  'solution-statement',
+  'product-overview',
+  'ui-ux-close-view',
+  'team-showcase',
+]);
+
+const IMAGE_GENERIC_LAYOUTS = new Set(['title-image', 'image-left', 'image-right']);
+
 export function processVisualDecision(slide) {
   const visualType = slide.visualType || 'none';
   const layoutId = slide.layoutId || '';
+  const layout = slide.layout || '';
 
   // 1. Chart Visuals
-  if (visualType === 'chart' || layoutId.includes('chart') || layoutId === 'expected-growth' || layoutId === 'traction-metrics') {
+  if (
+    visualType === 'chart' ||
+    layoutId.includes('chart') ||
+    layoutId === 'expected-growth' ||
+    layoutId === 'bar-chart-statistics' ||
+    layoutId === 'traction-metrics' ||
+    layoutId === 'kpi-metrics-highlight'
+  ) {
     slide.visualType = 'chart';
     slide.needsImage = false;
     slide.imagePrompt = '';
@@ -34,7 +59,7 @@ export function processVisualDecision(slide) {
         title: slide.title || 'Capital Allocation',
         slices: rawSlices,
       };
-    } else if (layoutId === 'expected-growth') {
+    } else if (layoutId === 'expected-growth' || layoutId === 'bar-chart-statistics') {
       const rawChart = slide.chart || {};
       const rawBars = Array.isArray(rawChart.bars) && rawChart.bars.length > 0
         ? rawChart.bars
@@ -51,7 +76,7 @@ export function processVisualDecision(slide) {
         bars: rawBars,
         kpis: Array.isArray(slide.kpis) ? slide.kpis : [{ label: '5-Yr CAGR', value: '130%' }],
       };
-    } else if (layoutId === 'traction-metrics') {
+    } else if (layoutId === 'traction-metrics' || layoutId === 'kpi-metrics-highlight') {
       const rawMetrics = Array.isArray(slide.metrics) && slide.metrics.length > 0
         ? slide.metrics
         : [
@@ -68,7 +93,14 @@ export function processVisualDecision(slide) {
   }
 
   // 2. Diagram Visuals
-  if (visualType === 'diagram' || layoutId === 'swot-analysis' || layoutId === 'timing-roadmap') {
+  if (
+    visualType === 'diagram' ||
+    layoutId === 'swot-analysis' ||
+    layoutId === 'timing-roadmap' ||
+    layoutId === 'milestones-timeline' ||
+    layoutId === 'roadmap-infographic' ||
+    layoutId === 'outcomes-recommendations-tree'
+  ) {
     slide.visualType = 'diagram';
     slide.needsImage = false;
     slide.imagePrompt = '';
@@ -87,7 +119,11 @@ export function processVisualDecision(slide) {
         type: 'swot',
         quadrants: rawQuadrants,
       };
-    } else if (layoutId === 'timing-roadmap') {
+    } else if (
+      layoutId === 'timing-roadmap' ||
+      layoutId === 'milestones-timeline' ||
+      layoutId === 'roadmap-infographic'
+    ) {
       const rawMilestones = Array.isArray(slide.milestones) && slide.milestones.length > 0
         ? slide.milestones
         : [
@@ -101,41 +137,40 @@ export function processVisualDecision(slide) {
         type: 'roadmap',
         milestones: rawMilestones,
       };
+    } else if (layoutId === 'outcomes-recommendations-tree') {
+      slide.diagramData = {
+        type: 'branching-tree',
+        startLabel: slide.startLabel || 'START',
+        outcomes: Array.isArray(slide.outcomes) ? slide.outcomes : [],
+      };
     }
     return slide;
   }
 
-  // 3. No Visual (Text-only, Quotes, Big Numbers, Closing, TOC)
+  // 3. Explicit Image-Backed Template Layouts & Image Content Layouts
   if (
-    visualType === 'none' ||
-    layoutId === 'cover-title' ||
-    layoutId === 'closing-thanks' ||
-    layoutId === 'table-of-contents' ||
-    layoutId === 'section-divider' ||
-    layoutId === 'quote-highlight' ||
-    layoutId === 'big-number-highlight' ||
-    layoutId === 'pricing-plans' ||
-    layoutId === 'business-model' ||
-    layoutId === 'case-study-pillars'
+    visualType === 'image' ||
+    IMAGE_REQUIRED_LAYOUTS.has(layoutId) ||
+    IMAGE_GENERIC_LAYOUTS.has(layout)
   ) {
-    slide.visualType = 'none';
-    slide.needsImage = false;
-    slide.imagePrompt = '';
-    slide.imageUrl = '';
-    slide.chartData = null;
-    slide.diagramData = null;
+    slide.visualType = 'image';
+    slide.needsImage = true;
+
+    if (!slide.imagePrompt || slide.imagePrompt.trim().length < 10) {
+      const context = slide.title || slide.purpose || 'Modern technology concept';
+      slide.imagePrompt = `High-end editorial photograph of ${context}, minimalist modern aesthetic, clean architectural composition, premium studio lighting, 8k resolution, cinematic atmosphere, 3:2 aspect ratio`;
+    }
+
     return slide;
   }
 
-  // 4. Image Visuals
-  slide.visualType = 'image';
-  slide.needsImage = true;
-
-  if (!slide.imagePrompt || slide.imagePrompt.trim().length < 10) {
-    const context = slide.title || slide.purpose || 'Modern technology concept';
-    slide.imagePrompt = `High-end editorial photograph of ${context}, minimalist modern aesthetic, clean architectural composition, premium studio lighting, 8k resolution, cinematic atmosphere, 3:2 aspect ratio`;
-  }
-
+  // 4. No Visual (Text-only, Quotes, Big Numbers, Closing, TOC)
+  slide.visualType = 'none';
+  slide.needsImage = false;
+  slide.imagePrompt = '';
+  slide.imageUrl = '';
+  slide.chartData = null;
+  slide.diagramData = null;
   return slide;
 }
 
