@@ -5,6 +5,7 @@ import proxyRoutes from './proxy.routes.js';
 import { generatePresentation, parseDocument } from '../controllers/presentation.controller.js';
 import { generateFromFrames } from '../controllers/framePresentation.controller.js';
 import { proxyImage } from '../controllers/proxy.controller.js';
+import { changeLayoutContent } from '../controllers/changeLayout.controller.js';
 
 const router = Router();
 
@@ -12,6 +13,10 @@ const router = Router();
 router.use('/api/health', healthRoutes);
 router.use('/api/presentation', presentationRoutes);
 router.use('/api/proxy', proxyRoutes);
+
+// Direct change layout endpoints
+router.post('/api/genrateChangeLayoutContent', changeLayoutContent);
+router.post('/api/generateChangeLayoutContent', changeLayoutContent);
 
 // Root health check
 router.get('/', (req, res) => {

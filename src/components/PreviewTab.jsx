@@ -162,16 +162,16 @@ function SlideMiniThumb({ slide, isLight }) {
           : 'bg-gradient-to-br from-[#231854] via-[#1B1342] to-[#4C1D95]'
       }`}
     >
-      <div className="w-[58%] space-y-1 z-10">
+      <div className="w-[58%] space-y-1 z-10 min-w-0">
         <div
           className={`w-7 h-1.5 rounded-full ${isLight ? 'bg-[#DDD6FE]' : 'bg-[#8B5CF6]/70'}`}
         />
         <div
-          className={`text-[7px] font-extrabold leading-[1.1] line-clamp-2 ${
+          className={`text-[7px] font-extrabold leading-[1.1] line-clamp-2 break-words ${
             isLight ? 'text-[#111827]' : 'text-white'
           }`}
         >
-          {slide.title.replace('\n', ' ')}
+          {(slide.title || '').replace('\n', ' ')}
         </div>
         <div className={`h-1 w-4/5 rounded-full ${barMuted}`} />
       </div>
@@ -316,7 +316,16 @@ export default function PreviewTab({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onOpenSubView('change-layout')}
+              className="h-8 px-2.5 rounded-xl bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center gap-1.5 text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] hover:text-[var(--sf-accent-text)] transition-colors cursor-pointer"
+              title="Change layout of this slide"
+            >
+              <LayoutIcon className="w-3.5 h-3.5" />
+              <span className="text-[11.5px] font-semibold">Change Layout</span>
+            </button>
             <button
               type="button"
               onClick={onDuplicateSlide}

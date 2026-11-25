@@ -342,10 +342,22 @@ export default function App() {
 
         {activeTab === 'preview' && previewSubView === 'change-layout' && (
           <ChangeLayoutView
+            currentSlide={currentSlide}
             currentLayout={currentSlide.layout}
-            onApplyLayout={(newLayout) =>
-              handleUpdateSlide(currentSlide.id, { layout: newLayout })
-            }
+            presentationType={presentationType === 'custom' ? customType : presentationType}
+            theme={theme}
+            topic={prompt}
+            isFirstSlide={activeSlideIndex === 0}
+            isLastSlide={activeSlideIndex === slides.length - 1}
+            onApplyLayout={(updated) => {
+              if (typeof updated === 'string') {
+                handleUpdateSlide(currentSlide.id, { layout: updated });
+              } else if (updated && updated.id) {
+                setSlides((prev) =>
+                  prev.map((s) => (s.id === updated.id ? updated : s))
+                );
+              }
+            }}
             onBack={() => setPreviewSubView(null)}
           />
         )}

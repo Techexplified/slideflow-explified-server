@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { CheckIcon } from '../Icons';
 import SubScreenHeader from './SubScreenHeader';
 
+const API_BASE_URL = 'http://localhost:3000';
+
 const CATEGORIES = [
   { id: 'all', label: 'All' },
   { id: 'text', label: 'Text' },
@@ -21,6 +23,16 @@ const LAYOUT_OPTIONS = [
   { id: 'process', label: 'Process', category: 'chart' },
   { id: 'comparison', label: 'Comparison', category: 'chart' },
 ];
+
+// Layouts restricted on first (cover) and last (closing/thank you) slides
+const RESTRICTED_LAYOUTS_FOR_COVER_AND_CLOSING = new Set([
+  'two-column',
+  'three-column',
+  'list',
+  'quote',
+  'process',
+  'comparison',
+]);
 
 function MiniMountainBox() {
   return (
@@ -156,17 +168,128 @@ function LayoutWireframe({ id }) {
   }
 }
 
-export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack }) {
+export default function ChangeLayoutView({
+  currentSlide,
+  currentLayout,
+  onApplyLayout,
+  onBack,
+  presentationType = 'pitch',
+  theme = 'auto',
+  topic = '',
+  isFirstSlide = false,
+  isLastSlide = false,
+}) {
   const [category, setCategory] = useState('all');
-  const [selectedLayout, setSelectedLayout] = useState(currentLayout || 'title-image');
+
+  const tagUpper = (currentSlide?.tag || '').trim().toUpperCase();
+  const isCover =
+    isFirstSlide ||
+    tagUpper === 'COVER' ||
+    currentSlide?.layoutId === 'cover' ||
+    (currentSlide?.id === 1 && !isLastSlide);
+  const isClosing =
+    isLastSlide ||
+    tagUpper === 'THANK YOU' ||
+    tagUpper === 'CLOSING' ||
+    tagUpper === 'QUESTIONS' ||
+    currentSlide?.layoutId === 'thank-you';
+  const isRestrictedSlide = isCover || isClosing;
+
+  const [selectedLayout, setSelectedLayout] = useState(() => {
+    const initial = currentLayout || currentSlide?.layout || 'title-image';
+    if (isRestrictedSlide && RESTRICTED_LAYOUTS_FOR_COVER_AND_CLOSING.has(initial)) {
+      return 'title-image';
+    }
+    return initial;
+  });
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
 
   const visibleLayouts =
     category === 'all'
       ? LAYOUT_OPTIONS
       : LAYOUT_OPTIONS.filter((item) => item.category === category);
 
-  const handleApply = () => {
-    onApplyLayout(selectedLayout);
+  const handleApply = async () => {
+    // Prevent applying restricted layouts on cover or closing slides
+    if (isRestrictedSlide && RESTRICTED_LAYOUTS_FOR_COVER_AND_CLOSING.has(selectedLayout)) {
+      setErrorMessage(
+        `The "${selectedLayout}" layout is not available for ${isCover ? 'cover' : 'closing'} slides. Please select a title or image layout.`
+      );
+      return;
+    }
+
+    // If layout didn't change, just go back
+    if (selectedLayout === currentLayout && selectedLayout === currentSlide?.layout) {
+      onBack();
+      return;
+    }
+
+    setIsGenerating(true);
+    setErrorMessage(null);
+
+    try {
+      const endpoint = `${API_BASE_URL}/api/genrateChangeLayoutContent`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          targetLayout: selectedLayout,
+          slide: currentSlide || { layout: currentLayout },
+          presentationType,
+          theme,
+          topic,
+        }),
+      });
+
+      if (!res.ok) {
+        let errText = `Server returned HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.error) errText = errJson.error;
+        } catch {
+          // ignore parsing error
+        }
+        throw new Error(errText);
+      }
+
+      const data = await res.json();
+
+      if (data && data.success && data.slide) {
+        onApplyLayout(data.slide);
+        onBack();
+      } else {
+        throw new Error(data?.error || 'Server did not return updated slide content.');
+      }
+    } catch (err) {
+      console.error('[ChangeLayoutView] Error generating layout content:', err);
+      setErrorMessage(
+        err.message ||
+          'Failed to regenerate content for this layout. Make sure the server is running on port 3000.'
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleApplyOffline = () => {
+    if (isRestrictedSlide && RESTRICTED_LAYOUTS_FOR_COVER_AND_CLOSING.has(selectedLayout)) {
+      setErrorMessage(
+        `The "${selectedLayout}" layout is not available for ${isCover ? 'cover' : 'closing'} slides.`
+      );
+      return;
+    }
+    // Fallback: apply just the layout structure without AI rewriting
+    if (currentSlide) {
+      onApplyLayout({
+        ...currentSlide,
+        layout: selectedLayout,
+      });
+    } else {
+      onApplyLayout(selectedLayout);
+    }
     onBack();
   };
 
@@ -175,6 +298,51 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
       <SubScreenHeader title="Change Layout" onBack={onBack} />
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 space-y-3.5">
+        {/* Notice for Cover & Closing slides */}
+        {isRestrictedSlide && (
+          <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-violet-500/10 border border-violet-500/25 text-violet-300 text-[11.5px] leading-snug">
+            <span className="shrink-0 text-[14px]">ℹ️</span>
+            <span>
+              {isCover
+                ? 'Cover slide: Multi-column, list, quote, process, and comparison layouts are disabled.'
+                : 'Closing slide: Multi-column, list, quote, process, and comparison layouts are disabled.'}
+            </span>
+          </div>
+        )}
+
+        {/* Error Banner with Graceful Options */}
+        {errorMessage && (
+          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-[12px] space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-semibold leading-snug">⚠️ {errorMessage}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="text-red-400/70 hover:text-red-300 font-bold shrink-0 text-[14px]"
+              >
+                ×
+              </button>
+            </div>
+            <div className="flex items-center gap-2 pt-1 border-t border-red-500/20">
+              <button
+                type="button"
+                onClick={handleApply}
+                disabled={isGenerating}
+                className="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-white font-bold text-[11px] transition-colors"
+              >
+                Try Again
+              </button>
+              <button
+                type="button"
+                onClick={handleApplyOffline}
+                className="px-2.5 py-1 rounded-lg bg-[var(--sf-surface-2)] hover:bg-[var(--sf-surface-hover)] text-[var(--sf-text-muted)] text-[11px] font-medium transition-colors"
+              >
+                Apply Layout Only
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Category Pills */}
         <div className="flex items-center gap-2">
           {CATEGORIES.map((cat) => {
@@ -184,10 +352,11 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
+                disabled={isGenerating}
                 className={`flex-1 py-1.5 rounded-full text-[12.5px] font-semibold transition-all cursor-pointer ${
                   active
                     ? 'bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white shadow-[0_4px_14px_rgba(124,58,237,0.38)]'
-                    : 'bg-[var(--sf-surface-2)] border border-[var(--sf-border)] text-[var(--sf-text-muted)] hover:border-[var(--sf-border-hover)] hover:text-[var(--sf-text)]'
+                    : 'bg-[var(--sf-surface-2)] border border-[var(--sf-border)] text-[var(--sf-text-muted)] hover:border-[var(--sf-border-hover)] hover:text-[var(--sf-text)] disabled:opacity-50'
                 }`}
               >
                 {cat.label}
@@ -200,17 +369,33 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
         <div className="grid grid-cols-2 gap-3">
           {visibleLayouts.map((item) => {
             const isSelected = selectedLayout === item.id;
+            const isRestricted =
+              isRestrictedSlide && RESTRICTED_LAYOUTS_FOR_COVER_AND_CLOSING.has(item.id);
+            const isDisabled = isGenerating || isRestricted;
+
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setSelectedLayout(item.id)}
-                className="flex flex-col items-center gap-1.5 group cursor-pointer"
+                disabled={isDisabled}
+                onClick={() => !isDisabled && setSelectedLayout(item.id)}
+                title={
+                  isRestricted
+                    ? `Not available on ${isCover ? 'cover' : 'closing'} slide`
+                    : item.label
+                }
+                className={`flex flex-col items-center gap-1.5 group transition-opacity ${
+                  isRestricted
+                    ? 'opacity-35 cursor-not-allowed select-none'
+                    : 'cursor-pointer disabled:opacity-50'
+                }`}
               >
                 <div
                   style={isSelected ? { boxShadow: 'var(--sf-shadow-active)' } : undefined}
                   className={`relative w-full py-2.5 rounded-2xl border transition-all ${
-                    isSelected
+                    isRestricted
+                      ? 'bg-[var(--sf-surface)] border-[var(--sf-border)] opacity-60'
+                      : isSelected
                       ? 'bg-[var(--sf-surface-active)] border-[var(--sf-accent)] border-[1.5px]'
                       : 'bg-[var(--sf-surface)] border-[var(--sf-border)] group-hover:border-[var(--sf-border-hover)] group-hover:bg-[var(--sf-surface-hover)]'
                   }`}
@@ -220,11 +405,20 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
                       <CheckIcon className="w-3 h-3" />
                     </span>
                   )}
+                  {isRestricted && (
+                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[8px] font-bold bg-zinc-800/90 text-zinc-400 border border-zinc-700/60 shadow-xs uppercase tracking-wider">
+                      Disabled
+                    </span>
+                  )}
                   <LayoutWireframe id={item.id} />
                 </div>
                 <span
                   className={`text-[12px] ${
-                    isSelected ? 'font-bold text-[var(--sf-text)]' : 'font-semibold text-[var(--sf-text-muted)]'
+                    isRestricted
+                      ? 'text-[var(--sf-text-muted)] opacity-60'
+                      : isSelected
+                      ? 'font-bold text-[var(--sf-text)]'
+                      : 'font-semibold text-[var(--sf-text-muted)]'
                   }`}
                 >
                   {item.label}
@@ -240,10 +434,23 @@ export default function ChangeLayoutView({ currentLayout, onApplyLayout, onBack 
         <button
           type="button"
           onClick={handleApply}
-          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer"
+          disabled={
+            isGenerating ||
+            (isRestrictedSlide && RESTRICTED_LAYOUTS_FOR_COVER_AND_CLOSING.has(selectedLayout))
+          }
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 disabled:opacity-75 disabled:cursor-not-allowed text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer"
         >
-          <CheckIcon className="w-4 h-4" />
-          <span>Apply Layout</span>
+          {isGenerating ? (
+            <>
+              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <span>Regenerating with AI...</span>
+            </>
+          ) : (
+            <>
+              <CheckIcon className="w-4 h-4" />
+              <span>Apply Layout</span>
+            </>
+          )}
         </button>
       </div>
     </div>
