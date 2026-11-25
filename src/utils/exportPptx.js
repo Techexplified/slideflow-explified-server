@@ -447,6 +447,13 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
     }
     // ── Layout: quote (Executive Quote / Highlight) ──────────────
     else if (layout === 'quote') {
+      const cleanQuote = (slide.quote || '').trim();
+      const quoteBody = cleanQuote || subtitle || slide.description || title;
+      const authorParts = [slide.author, slide.authorRole]
+        .map((v) => (v ? String(v).trim() : ''))
+        .filter(Boolean);
+      const quoteAttribution = authorParts.length > 0 ? authorParts.join(', ') : (subtitle || title);
+
       pSlide.addText('“', {
         x: 1.0,
         y: 1.2,
@@ -457,7 +464,7 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         color: colors.accent,
         fontFace: 'Georgia',
       });
-      pSlide.addText(title, {
+      pSlide.addText(quoteBody, {
         x: 1.2,
         y: 2.2,
         w: 10.93,
@@ -468,8 +475,8 @@ export async function downloadAsPptx(rawSlides, theme = 'dark', presentationType
         fontFace: fontFace,
         valign: 'middle',
       });
-      if (subtitle) {
-        pSlide.addText(`— ${subtitle}`, {
+      if (quoteAttribution) {
+        pSlide.addText(`— ${quoteAttribution}`, {
           x: 1.2,
           y: 5.2,
           w: 10.93,

@@ -1319,8 +1319,28 @@ export default function SlideCanvas({
     }
 
     if (slide.layoutId === 'quote-highlight' || layout === 'quote') {
-      const quoteText = slide.quote || slide.subtitle || slide.description || slide.title;
-      const authorText = slide.author ? `— ${slide.author}` : (slide.authorRole ? `— ${slide.authorRole}` : '— Someone Famous');
+      const cleanQuote = (slide.quote || '').trim();
+      const contentQuote =
+        !cleanQuote &&
+        slide.content?.type === 'quote' &&
+        Array.isArray(slide.content.items) &&
+        slide.content.items[0]
+          ? String(slide.content.items[0]).trim()
+          : '';
+      const quoteText = cleanQuote || contentQuote || slide.subtitle || slide.description || slide.title;
+      const cleanAuthor = (slide.author || '').trim();
+      const cleanRole = (slide.authorRole || '').trim();
+      const hasSpeaker = Boolean(cleanAuthor || cleanRole);
+      const clientAuthorText = hasSpeaker
+        ? `— ${[cleanAuthor, cleanRole].filter(Boolean).join(', ')}`
+        : '— Key Perspective';
+      const defaultAttribution = cleanAuthor
+        ? `— ${cleanAuthor}`
+        : cleanRole
+        ? `— ${cleanRole}`
+        : slide.title
+        ? slide.title.replace(/\n/g, ' ')
+        : getCleanTag(slide.tag, 'TESTIMONIAL');
 
       if (isClientReview) {
         return (
@@ -1331,7 +1351,7 @@ export default function SlideCanvas({
                 {quoteText}
               </p>
               <div className={`mt-2.5 text-[11px] font-bold truncate max-w-full ${subtitleClass}`}>
-                {authorText}
+                {clientAuthorText}
               </div>
             </div>
             <div className={`w-[36%] rounded-2xl p-3 shadow-sm flex flex-col justify-between ${cardBgClass}`}>
@@ -1351,12 +1371,17 @@ export default function SlideCanvas({
       return (
         <div className="relative z-10 w-full flex flex-col items-center text-center px-5 min-w-0">
           <span className="text-[32px] leading-none font-black text-[#7C3AED]/70 mb-1">“</span>
-          <h2 className={`${compact ? 'text-[14px]' : 'text-[16px]'} font-extrabold leading-[1.3] tracking-tight w-full max-w-[92%] line-clamp-3 break-words`}>
-            {slide.subtitle || slide.description || slide.title}
+          <h2 className={`${compact ? 'text-[14px]' : 'text-[16px]'} font-extrabold leading-[1.3] tracking-tight w-full max-w-[92%] line-clamp-4 break-words`}>
+            {quoteText}
           </h2>
-          <span className={`mt-2 text-[10px] font-bold tracking-wide uppercase ${tagClass} px-2 py-0.5 rounded-full max-w-[85%] truncate inline-block`}>
-            {slide.title ? slide.title.replace(/\n/g, ' ') : getCleanTag(slide.tag, 'TESTIMONIAL')}
+          <span className={`mt-2 text-[10px] font-bold tracking-wide uppercase ${tagClass} px-2.5 py-0.5 rounded-full max-w-[85%] truncate inline-block`}>
+            {defaultAttribution}
           </span>
+          {cleanAuthor && cleanRole && (
+            <p className={`mt-1 text-[9.5px] font-medium w-full max-w-[85%] line-clamp-1 break-words ${subtitleClass}`}>
+              {cleanRole}
+            </p>
+          )}
         </div>
       );
     }

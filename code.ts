@@ -11,6 +11,10 @@ interface SlideData {
   tag?: string;
   points?: string[];
   layout?: string;
+  layoutId?: string;
+  quote?: string;
+  author?: string;
+  authorRole?: string;
   imagePrompt?: string;
   imageUrl?: string;
   imageBytes?: Uint8Array | number[];
@@ -95,9 +99,14 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           else mockupClass = 'soft-purple-bg';
         }
 
-        const rawTitle = (s.title || s.type || `Slide ${idx + 1}`).replace(/\n/g, ' ');
-        let rawDesc = s.description || s.desc || '';
-        if (Array.isArray(s.points) && s.points.length > 0) {
+        const isQuoteSlide = s.layout === 'quote' || s.layoutId === 'quote-highlight';
+        const rawTitle = isQuoteSlide
+          ? (s.author ? `— ${s.author}` : (s.title || 'Quote').replace(/\n/g, ' '))
+          : (s.title || s.type || `Slide ${idx + 1}`).replace(/\n/g, ' ');
+        let rawDesc = isQuoteSlide
+          ? (s.quote ? `“${s.quote}”` : s.description || s.desc || '')
+          : s.description || s.desc || '';
+        if (!isQuoteSlide && Array.isArray(s.points) && s.points.length > 0) {
           const pointsFormatted = s.points.map((p: string) => `• ${p}`).join('\n');
           rawDesc = rawDesc ? `${rawDesc}\n\n${pointsFormatted}` : pointsFormatted;
         }
@@ -110,11 +119,17 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           type: rawTitle,
           title: rawTitle,
           desc: rawDesc,
-          subtitle: s.subtitle || '',
-          description: s.description || rawDesc,
-          tag: s.tag && s.tag.toUpperCase() !== 'SLIDE' && s.tag.toUpperCase() !== 'COVER' ? s.tag : (idx === 0 ? '' : 'KEY INSIGHT'),
+          subtitle: isQuoteSlide ? (s.authorRole || s.subtitle || '') : (s.subtitle || ''),
+          description: isQuoteSlide ? rawDesc : (s.description || rawDesc),
+          tag: isQuoteSlide
+            ? ''
+            : s.tag && s.tag.toUpperCase() !== 'SLIDE' && s.tag.toUpperCase() !== 'COVER'
+            ? s.tag
+            : idx === 0
+            ? ''
+            : 'KEY INSIGHT',
           layout: s.layout || (idx === 0 ? 'title-image' : 'two-column'),
-          points: s.points || [],
+          points: isQuoteSlide ? [] : s.points || [],
           imageBytes: s.imageBytes,
           mockupClass,
         };

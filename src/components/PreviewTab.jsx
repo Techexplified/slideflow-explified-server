@@ -88,6 +88,25 @@ function SlideMiniThumb({ slide, isLight }) {
   const barPrimary = isLight ? 'bg-[#CBD5E1]' : 'bg-[#DDD6FE]/70';
   const barMuted = isLight ? 'bg-[#E2E8F0]' : 'bg-white/25';
 
+  if (slide.layout === 'quote' || slide.layoutId === 'quote-highlight') {
+    const thumbQuote = slide.quote || slide.subtitle || slide.description || slide.title || 'Quote';
+    return (
+      <div
+        className={`w-full h-full ${thumbBg} p-1.5 flex flex-col items-center justify-center text-center gap-0.5`}
+      >
+        <span className="text-[10px] leading-none font-black text-[#8B5CF6]">“</span>
+        <div
+          className={`text-[6.5px] font-bold leading-[1.15] line-clamp-2 break-words w-full ${
+            isLight ? 'text-[#111827]' : 'text-white'
+          }`}
+        >
+          {thumbQuote}
+        </div>
+        <div className="h-1 w-1/2 rounded-full bg-[#8B5CF6]/70 mt-0.5" />
+      </div>
+    );
+  }
+
   if (slide.layout === 'list') {
     return (
       <div className={`w-full h-full ${thumbBg} p-1.5 flex flex-col justify-center gap-1.5`}>

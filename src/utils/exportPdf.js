@@ -184,6 +184,34 @@ export async function downloadAsPdf(rawSlides, theme = 'dark', presentationType 
           doc.text(wrappedPt, cx + 64, cardY + 44);
         });
       }
+    } else if (slide.layout === 'quote' || slide.layoutId === 'quote-highlight') {
+      // Quote Slide Layout
+      const cleanQuote = (slide.quote || '').trim();
+      const quoteBody = cleanQuote || slide.subtitle || slide.description || slide.title || '';
+      const authorParts = [slide.author, slide.authorRole]
+        .map((v) => (v ? String(v).trim() : ''))
+        .filter(Boolean);
+      const quoteAuthor =
+        authorParts.length > 0 ? `— ${authorParts.join(', ')}` : (slide.title || '');
+
+      doc.setFontSize(96);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...palette.accent);
+      doc.text('“', 960, 260, { align: 'center' });
+
+      doc.setFontSize(40);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...palette.title);
+      const wrappedQuote = doc.splitTextToSize(quoteBody, 1440);
+      doc.text(wrappedQuote, 960, 390, { align: 'center' });
+
+      if (quoteAuthor) {
+        const afterQuoteY = 390 + wrappedQuote.length * 52 + 50;
+        doc.setFontSize(22);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(...palette.accent);
+        doc.text(quoteAuthor, 960, Math.min(afterQuoteY, 820), { align: 'center' });
+      }
     } else {
       // 4. Content Slide Layout
       const tag = slide.tag || `SLIDE ${idx + 1}`;

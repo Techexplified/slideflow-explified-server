@@ -98,33 +98,38 @@ export function assemblePresentationDeck({
       }
     }
 
+    const isQuote = slide.layout === 'quote' || layoutId === 'quote-highlight';
+    const quoteText = isQuote
+      ? (slide.quote || '').trim() || subtitle || description || slide.title || ''
+      : slide.quote || null;
+
     return {
       id: slideId,
       slideIndex: slideId,
       templateId: isTemplatePresentation ? templateId : 'default',
       isTemplatePresentation: Boolean(isTemplatePresentation),
-      tag,
+      tag: isQuote ? '' : tag,
       layoutId,
       layout: slide.layout || 'title-image',
-      title: (slide.title || `Slide ${slideId}`).trim(),
-      subtitle,
-      description,
-      body: slide.body || description,
-      points,
+      title: isQuote ? '' : (slide.title || `Slide ${slideId}`).trim(),
+      subtitle: isQuote ? '' : subtitle,
+      description: isQuote ? '' : description,
+      body: isQuote ? '' : slide.body || description,
+      points: isQuote ? [] : points,
       visualType: slide.visualType || 'none',
       visualConfig: layoutSpec?.visualConfig || null,
-      needsImage: slide.visualType === 'image',
-      imagePrompt: slide.imagePrompt || '',
+      needsImage: isQuote ? false : slide.visualType === 'image',
+      imagePrompt: isQuote ? '' : slide.imagePrompt || '',
       imageUrl: slide.imageUrl || '',
       imageBytes: slide.imageBytes || null,
       chartData: slide.chartData || null,
       diagramData: slide.diagramData || null,
       mockupClass,
       // Pass-through structured layout fields
-      cards: slide.cards || null,
-      columns: slide.columns || null,
-      sections: slide.sections || null,
-      quote: slide.quote || null,
+      cards: isQuote ? null : slide.cards || null,
+      columns: isQuote ? null : slide.columns || null,
+      sections: isQuote ? null : slide.sections || null,
+      quote: quoteText,
       author: slide.author || null,
       authorRole: slide.authorRole || null,
       email: slide.email || null,

@@ -10,18 +10,22 @@ import { z } from 'zod';
 import { invokeMultiProviderAi } from '../services/llm.js';
 import { generateImagesForSlides } from '../services/ai.service.js';
 
-// Schema for the regenerated slide content
-const changeLayoutSlideSchema = z.object({
+// Schema for non-quote layouts (excludes quote fields so LLM never hallucinates quotes)
+const standardLayoutSlideSchema = z.object({
   tag: z.string().optional().default(''),
   title: z.string().describe('Slide title adapted to the new layout'),
   subtitle: z.string().optional().default(''),
   description: z.string().optional().default(''),
   points: z.array(z.string()).optional().default([]),
-  quote: z.string().optional().default(''),
-  author: z.string().optional().default(''),
-  authorRole: z.string().optional().default(''),
   imagePrompt: z.string().optional().default(''),
   visual: z.string().optional().default(''),
+});
+
+// Schema specifically for "quote" layout (no tag, title, subtitle, description, or points)
+const quoteLayoutSlideSchema = z.object({
+  quote: z.string().describe('Memorable, authoritative quotation relevant to the slide topic'),
+  author: z.string().describe('Credible speaker or industry figure name'),
+  authorRole: z.string().optional().default('').describe('Speaker title or role'),
 });
 
 /**
@@ -57,11 +61,11 @@ function getLayoutSpecificInstructions(targetLayout) {
 
     case 'quote':
       return `Target Layout is "quote":
+- ONLY generate "quote", "author", and "authorRole".
+- Do NOT generate category ("tag"), "title", "subtitle", "description", or "points".
 - "quote" MUST contain a memorable, authoritative quotation relevant to the slide's topic.
 - "author" MUST contain a credible speaker or industry executive name (e.g. "Sarah Chen", "Dr. Alex Rivera").
-- "authorRole" MUST contain their professional title (e.g. "Chief Technology Officer", "Lead Architect").
-- "points" MUST be [] (empty array).
-- "title" or "subtitle" should provide context for the quotation.`;
+- "authorRole" MUST contain their professional title (e.g. "Chief Technology Officer", "Lead Architect").`;
 
     case 'title-only':
       return `Target Layout is "title-only":
@@ -115,24 +119,22 @@ function generateFallbackContent(slide, targetLayout) {
   }
 
   if (targetLayout === 'quote') {
+    const contextTitle = (slide.title || slide.topic || 'the next phase').replace(/\n/g, ' ');
     return {
-      title: slide.title,
-      subtitle: slide.subtitle,
-      description: existingDesc,
-      tag: 'PERSPECTIVE',
-      points: [],
-      quote: existingDesc.length > 20 ? existingDesc : `The transition to ${slide.title.replace('\n', ' ')} represents an essential strategic priority.`,
+      quote:
+        existingDesc.length > 20
+          ? existingDesc
+          : `The transition to ${contextTitle} represents an essential strategic priority.`,
       author: slide.author || 'Sarah Chen',
       authorRole: slide.authorRole || 'Industry Leader',
-      visual: 'waves',
     };
   }
 
   if (targetLayout === 'title-only') {
     return {
-      title: slide.title,
+      title: slide.title || slide.author || 'Strategic Overview',
       subtitle: slide.subtitle || 'Strategic Overview & Direction',
-      description: existingDesc || slide.title,
+      description: existingDesc || slide.quote || slide.title || '',
       tag: slide.tag || 'OVERVIEW',
       points: [],
       visual: 'ui-card',
@@ -141,9 +143,9 @@ function generateFallbackContent(slide, targetLayout) {
 
   if (targetLayout === 'two-column') {
     return {
-      title: slide.title,
-      subtitle: slide.subtitle,
-      description: existingDesc,
+      title: slide.title || 'Core Perspectives',
+      subtitle: slide.subtitle || '',
+      description: existingDesc || slide.quote || '',
       tag: slide.tag || 'ANALYSIS',
       points: existingPoints.length >= 2 ? existingPoints.slice(0, 2) : [
         existingPoints[0] || 'Core Foundation & Principles',
@@ -155,9 +157,9 @@ function generateFallbackContent(slide, targetLayout) {
 
   if (targetLayout === 'three-column') {
     return {
-      title: slide.title,
-      subtitle: slide.subtitle,
-      description: existingDesc,
+      title: slide.title || 'Core Pillars',
+      subtitle: slide.subtitle || '',
+      description: existingDesc || slide.quote || '',
       tag: slide.tag || 'FRAMEWORK',
       points: existingPoints.length >= 3 ? existingPoints.slice(0, 3) : [
         existingPoints[0] || 'Strategic Alignment',
@@ -170,9 +172,9 @@ function generateFallbackContent(slide, targetLayout) {
 
   if (targetLayout === 'comparison') {
     return {
-      title: slide.title,
-      subtitle: slide.subtitle,
-      description: existingDesc,
+      title: slide.title || 'Comparative Analysis',
+      subtitle: slide.subtitle || '',
+      description: existingDesc || slide.quote || '',
       tag: 'COMPARISON',
       points: existingPoints.length >= 2 ? existingPoints.slice(0, 2) : [
         'Baseline Approach: Standard operational model with conventional turnaround',
@@ -184,18 +186,45 @@ function generateFallbackContent(slide, targetLayout) {
 
   // Standard fallback (image-left, image-right, title-image, list)
   return {
-    title: slide.title,
-    subtitle: slide.subtitle,
-    description: existingDesc,
+    title: slide.title || 'Key Highlights',
+    subtitle: slide.subtitle || '',
+    description: existingDesc || slide.quote || '',
     tag: slide.tag || 'OVERVIEW',
     points: existingPoints.length > 0 ? existingPoints : [
       'Accelerated execution workflow',
       'Data-driven strategic precision',
       'Scalable cross-functional impact',
     ],
-    imagePrompt: slide.imagePrompt || `${slide.title}, modern clean corporate photography`,
+    imagePrompt: slide.imagePrompt || `${(slide.title || slide.quote || 'Business Presentation').replace(/\n/g, ' ')}, modern clean corporate photography`,
     visual: slide.visual || 'workspace',
   };
+}
+
+/**
+ * Formats request/response payloads for terminal logging without dumping huge base64 image strings.
+ */
+function formatPayloadForLog(payload) {
+  return JSON.stringify(
+    payload,
+    (key, value) => {
+      if (key === 'imageBytes' && Array.isArray(value)) {
+        return `[Binary Image Data: ${value.length} bytes]`;
+      }
+      if (
+        (key === 'imageUrl' ||
+          key === 'customImageUrl' ||
+          key === 'fallbackImageUrl' ||
+          key === 'base64' ||
+          key === 'imageBytes') &&
+        typeof value === 'string' &&
+        value.length > 80
+      ) {
+        return value.substring(0, 40) + `... [${value.length} chars]`;
+      }
+      return value;
+    },
+    2
+  );
 }
 
 /**
@@ -203,6 +232,11 @@ function generateFallbackContent(slide, targetLayout) {
  */
 export async function changeLayoutContent(req, res, next) {
   try {
+    console.log('======================================================');
+    console.log('[ChangeLayoutController] 📥 INPUT RECEIVED (POST /api/genrateChangeLayoutContent):');
+    console.log(formatPayloadForLog(req.body || {}));
+    console.log('======================================================');
+
     const {
       targetLayout,
       layout,
@@ -215,23 +249,32 @@ export async function changeLayoutContent(req, res, next) {
     const resolvedLayout = targetLayout || layout;
 
     if (!resolvedLayout) {
-      return res.status(400).json({
+      const errPayload = {
         success: false,
         error: 'Missing required field: "targetLayout" (or "layout").',
-      });
+      };
+      console.log('[ChangeLayoutController] 📤 OUTPUT (400):', formatPayloadForLog(errPayload));
+      return res.status(400).json(errPayload);
     }
 
     if (!slide || typeof slide !== 'object') {
-      return res.status(400).json({
+      const errPayload = {
         success: false,
         error: 'Missing required field: "slide" object.',
-      });
+      };
+      console.log('[ChangeLayoutController] 📤 OUTPUT (400):', formatPayloadForLog(errPayload));
+      return res.status(400).json(errPayload);
     }
 
     console.log(`[ChangeLayoutController] 🔄 Adapting slide #${slide.id || slide.slideIndex || 1} from "${slide.layout || 'unknown'}" to "${resolvedLayout}"...`);
 
     // 1. Prepare LLM prompt
+    const isQuoteTarget = resolvedLayout === 'quote';
+    const isImageTarget = ['image-left', 'image-right', 'title-image'].includes(resolvedLayout);
+    const targetSchema = isQuoteTarget ? quoteLayoutSlideSchema : standardLayoutSlideSchema;
+
     const layoutInstructions = getLayoutSpecificInstructions(resolvedLayout);
+    const contextDesc = slide.description || slide.body || (!isQuoteTarget && slide.quote ? slide.quote : '');
     const messages = [
       {
         role: 'system',
@@ -244,7 +287,11 @@ ${layoutInstructions}
 CRITICAL RULES:
 - Output valid JSON strictly conforming to the requested schema.
 - Do NOT output generic placeholder boilerplate (e.g. "Lorem ipsum", "Title here"). Ground the text strictly in the slide's existing topic.
-- Return executive-level, publication-quality copy.`,
+- Return executive-level, publication-quality copy.${
+          isQuoteTarget
+            ? ''
+            : '\n- Do NOT generate quotes or speaker attributions for this layout.'
+        }`,
       },
       {
         role: 'user',
@@ -253,10 +300,12 @@ CRITICAL RULES:
 - Current Tag: ${slide.tag || ''}
 - Current Title: ${slide.title || ''}
 - Current Subtitle: ${slide.subtitle || ''}
-- Current Description: ${slide.description || slide.body || ''}
-- Current Points: ${JSON.stringify(slide.points || [])}
-- Current Quote: ${slide.quote || ''}
-- Current Author: ${slide.author || ''}
+- Current Description: ${contextDesc}
+- Current Points: ${JSON.stringify(slide.points || [])}${
+          isQuoteTarget
+            ? `\n- Current Quote: ${slide.quote || ''}\n- Current Author: ${slide.author || ''}`
+            : ''
+        }
 
 Target Layout: "${resolvedLayout}"`,
       },
@@ -267,7 +316,7 @@ Target Layout: "${resolvedLayout}"`,
     let generated;
     try {
       generated = await invokeMultiProviderAi(
-        changeLayoutSlideSchema,
+        targetSchema,
         messages,
         'ChangeLayoutContent',
         fallbackContent
@@ -278,32 +327,64 @@ Target Layout: "${resolvedLayout}"`,
     }
 
     // 2. Assemble updated slide
-    const isImageTarget = ['image-left', 'image-right', 'title-image'].includes(resolvedLayout);
     const cleanPoints = Array.isArray(generated.points)
       ? generated.points.map((p) => String(p).trim()).filter(Boolean)
       : [];
+    const contentType = isQuoteTarget
+      ? 'quote'
+      : resolvedLayout === 'process'
+      ? 'steps'
+      : 'bullets';
 
-    let updatedSlide = {
-      ...slide,
-      layout: resolvedLayout,
-      tag: (generated.tag || slide.tag || '').toUpperCase(),
-      title: (generated.title || slide.title || '').replace(/\n/g, ' '),
-      subtitle: generated.subtitle || '',
-      description: generated.description || slide.description || '',
-      body: generated.description || slide.description || '',
-      points: cleanPoints,
-      cards: cleanPoints,
-      columns: cleanPoints,
-      sections: cleanPoints,
-      quote: generated.quote || '',
-      author: generated.author || '',
-      authorRole: generated.authorRole || '',
-      needsImage: isImageTarget,
-      imagePrompt: isImageTarget
-        ? (generated.imagePrompt || slide.imagePrompt || `${slide.title}, modern business visual`)
-        : '',
-      visual: generated.visual || slide.visual || (isImageTarget ? 'ui-card' : 'workspace'),
-    };
+    let updatedSlide = isQuoteTarget
+      ? {
+          ...slide,
+          layout: resolvedLayout,
+          tag: '',
+          title: '',
+          subtitle: '',
+          description: '',
+          body: '',
+          content: {
+            type: 'quote',
+            items: generated.quote ? [generated.quote] : [],
+          },
+          points: [],
+          cards: [],
+          columns: [],
+          sections: [],
+          quote: generated.quote || '',
+          author: generated.author || '',
+          authorRole: generated.authorRole || '',
+          needsImage: false,
+          imagePrompt: '',
+          visual: 'waves',
+        }
+      : {
+          ...slide,
+          layout: resolvedLayout,
+          tag: (generated.tag || slide.tag || '').toUpperCase(),
+          title: (generated.title || slide.title || '').replace(/\n/g, ' '),
+          subtitle: generated.subtitle || '',
+          description: generated.description || slide.description || '',
+          body: generated.description || slide.description || '',
+          content: {
+            type: contentType,
+            items: cleanPoints,
+          },
+          points: cleanPoints,
+          cards: cleanPoints,
+          columns: cleanPoints,
+          sections: cleanPoints,
+          quote: '',
+          author: '',
+          authorRole: '',
+          needsImage: isImageTarget,
+          imagePrompt: isImageTarget
+            ? (generated.imagePrompt || slide.imagePrompt || `${(slide.title || slide.quote || 'Slide').replace(/\n/g, ' ')}, modern business visual`)
+            : '',
+          visual: generated.visual || slide.visual || (isImageTarget ? 'ui-card' : 'workspace'),
+        };
 
     // 3. Image generation if switching to an image layout and no image exists
     if (isImageTarget && !updatedSlide.imageUrl && updatedSlide.imagePrompt) {
@@ -317,12 +398,18 @@ Target Layout: "${resolvedLayout}"`,
       }
     }
 
-    console.log(`[ChangeLayoutController] ✅ Slide adapted successfully to "${resolvedLayout}"`);
-
-    return res.status(200).json({
+    const outputPayload = {
       success: true,
       slide: updatedSlide,
-    });
+    };
+
+    console.log(`[ChangeLayoutController] ✅ Slide adapted successfully to "${resolvedLayout}"`);
+    console.log('======================================================');
+    console.log(`[ChangeLayoutController] 📤 OUTPUT GENERATED (POST /api/genrateChangeLayoutContent -> "${resolvedLayout}"):`);
+    console.log(formatPayloadForLog(outputPayload));
+    console.log('======================================================');
+
+    return res.status(200).json(outputPayload);
   } catch (error) {
     console.error('[ChangeLayoutController] Error adapting layout:', error);
     next(error);

@@ -130,7 +130,7 @@ export async function generateFromFrames(req, res, next) {
       ? await generateImagesForSlides(normalizedSlides, theme)
       : normalizedSlides;
 
-    // Ensure Thank You slide does not contain bullet points
+    // Ensure Thank You slides contain no bullet points and Quote slides omit category/title/subtitle/description
     const finalSlides = slidesWithImages.map((s, idx) => {
       const isThankYou =
         (s.tag && s.tag.toUpperCase() === 'THANK YOU') ||
@@ -145,6 +145,33 @@ export async function generateFromFrames(req, res, next) {
           cards: [],
           columns: [],
           sections: [],
+        };
+      }
+      const isQuote = s.layout === 'quote' || s.layoutId === 'quote-highlight';
+      if (isQuote) {
+        const cleanQuote =
+          (s.quote || '').trim() ||
+          (s.content?.type === 'quote' && Array.isArray(s.content.items) ? s.content.items[0] : '') ||
+          s.subtitle ||
+          s.description ||
+          s.title ||
+          '';
+        return {
+          ...s,
+          layout: 'quote',
+          tag: '',
+          title: '',
+          subtitle: '',
+          description: '',
+          body: '',
+          points: [],
+          content: { type: 'quote', items: cleanQuote ? [cleanQuote] : [] },
+          cards: [],
+          columns: [],
+          sections: [],
+          quote: cleanQuote,
+          author: s.author || '',
+          authorRole: s.authorRole || '',
         };
       }
       return s;

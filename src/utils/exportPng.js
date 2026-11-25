@@ -204,6 +204,35 @@ export async function renderSlideToCanvas(slide, theme = 'dark', slideIdx = 0, t
         ptLines.forEach((l, lIdx) => ctx.fillText(l, cx + 70, cy + 50 + lIdx * 26));
       });
     }
+  } else if (slide.layout === 'quote' || slide.layoutId === 'quote-highlight') {
+    const cleanQuote = (slide.quote || '').trim();
+    const quoteBody = cleanQuote || slide.subtitle || slide.description || slide.title || '';
+    const authorParts = [slide.author, slide.authorRole]
+      .map((v) => (v ? String(v).trim() : ''))
+      .filter(Boolean);
+    const quoteAuthor =
+      authorParts.length > 0 ? `— ${authorParts.join(', ')}` : (slide.title || '');
+
+    ctx.fillStyle = style.accent;
+    ctx.font = 'bold 96px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('“', 960, 300);
+
+    ctx.fillStyle = style.title;
+    ctx.font = 'bold 42px Inter, system-ui, sans-serif';
+    const qLines = wrapText(ctx, quoteBody, 1440);
+    let currentY = 410;
+    qLines.slice(0, 5).forEach((line) => {
+      ctx.fillText(line, 960, currentY);
+      currentY += 56;
+    });
+
+    if (quoteAuthor) {
+      ctx.fillStyle = style.accent;
+      ctx.font = 'bold 24px Inter, system-ui, sans-serif';
+      ctx.fillText(quoteAuthor, 960, Math.min(currentY + 45, 840));
+    }
+    ctx.textAlign = 'left';
   } else {
     // Content Slide
     const tag = (slide.tag || 'CONTENT').toUpperCase();

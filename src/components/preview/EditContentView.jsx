@@ -39,17 +39,29 @@ function getLayoutMeta(slide) {
     return {
       type: 'cover-or-title',
       label: isClosing ? 'Closing / Thank You' : 'Cover / Title Slide',
+      showTag: true,
+      showTitle: true,
+      showSubtitle: true,
+      showDescription: true,
       showPoints: false,
       showQuote: false,
       showMetric: false,
     };
   }
 
-  // 2. Quote & Testimonials
-  if (l === 'quote' || lid === 'quote-highlight' || Boolean(slide.quote)) {
+  // 2. Quote & Testimonials (only when layout is quote/quote-highlight, or untyped/title-only with a quote)
+  if (
+    l === 'quote' ||
+    lid === 'quote-highlight' ||
+    ((!l || l === 'title-only') && Boolean(slide.quote))
+  ) {
     return {
       type: 'quote',
       label: 'Quote & Testimonial',
+      showTag: false,
+      showTitle: false,
+      showSubtitle: false,
+      showDescription: false,
       showPoints: false,
       showQuote: true,
       showMetric: false,
@@ -68,6 +80,10 @@ function getLayoutMeta(slide) {
     return {
       type: 'metric',
       label: 'Metric & KPI Highlight',
+      showTag: true,
+      showTitle: true,
+      showSubtitle: true,
+      showDescription: true,
       showPoints: true,
       showQuote: false,
       showMetric: true,
@@ -87,6 +103,10 @@ function getLayoutMeta(slide) {
     return {
       type: 'process',
       label: 'Process & Timeline',
+      showTag: true,
+      showTitle: true,
+      showSubtitle: true,
+      showDescription: true,
       showPoints: true,
       showQuote: false,
       showMetric: false,
@@ -111,6 +131,10 @@ function getLayoutMeta(slide) {
     return {
       type: 'columns-or-grid',
       label: l === 'comparison' ? 'Comparison Layout' : 'Multi-Column / Grid',
+      showTag: true,
+      showTitle: true,
+      showSubtitle: true,
+      showDescription: true,
       showPoints: true,
       showQuote: false,
       showMetric: false,
@@ -125,6 +149,10 @@ function getLayoutMeta(slide) {
     return {
       type: 'agenda',
       label: 'Agenda & Table of Contents',
+      showTag: true,
+      showTitle: true,
+      showSubtitle: true,
+      showDescription: true,
       showPoints: true,
       showQuote: false,
       showMetric: false,
@@ -141,6 +169,10 @@ function getLayoutMeta(slide) {
       l === 'image-left' || l === 'image-right' || l === 'title-image'
         ? 'Image & Content'
         : 'List & Content',
+    showTag: true,
+    showTitle: true,
+    showSubtitle: true,
+    showDescription: true,
     showPoints: true,
     showQuote: false,
     showMetric: false,
@@ -226,6 +258,27 @@ export default function EditContentView({
 
   const getCleanUpdates = () => {
     const cleanPoints = points.map((p) => sanitizePoint(p).trim()).filter(Boolean);
+    if (layoutMeta.type === 'quote') {
+      const cleanQuote = quote.trim();
+      return {
+        tag: '',
+        title: '',
+        subtitle: '',
+        description: '',
+        body: '',
+        points: [],
+        cards: [],
+        columns: [],
+        sections: [],
+        quote: cleanQuote,
+        author: author.trim(),
+        authorRole: authorRole.trim(),
+        content: {
+          type: 'quote',
+          items: cleanQuote ? [cleanQuote] : [],
+        },
+      };
+    }
     return {
       title: title.trim() || slide.title,
       tag: tag.trim(),
@@ -408,88 +461,96 @@ export default function EditContentView({
         )}
 
         {/* Category Tag */}
-        <div>
-          <label htmlFor="editSlideTag" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-            Category Tag <span className="text-[11px] font-normal text-[var(--sf-text-muted)]">(pill badge at top)</span>
-          </label>
-          <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
-            <input
-              id="editSlideTag"
-              type="text"
-              maxLength={40}
-              value={tag}
-              onChange={(e) => setTag(e.target.value.toUpperCase())}
-              placeholder="e.g. OVERVIEW, OPPORTUNITY, SOLUTION..."
-              className="w-full bg-transparent px-3.5 pt-2.5 pb-6 text-[12.5px] font-semibold uppercase tracking-wider text-[var(--sf-accent-text)] placeholder:text-[var(--sf-placeholder)] placeholder:normal-case placeholder:font-normal focus:outline-none"
-            />
-            <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
-              {tag.length} / 40
-            </span>
+        {layoutMeta.showTag !== false && (
+          <div>
+            <label htmlFor="editSlideTag" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
+              Category Tag <span className="text-[11px] font-normal text-[var(--sf-text-muted)]">(pill badge at top)</span>
+            </label>
+            <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
+              <input
+                id="editSlideTag"
+                type="text"
+                maxLength={40}
+                value={tag}
+                onChange={(e) => setTag(e.target.value.toUpperCase())}
+                placeholder="e.g. OVERVIEW, OPPORTUNITY, SOLUTION..."
+                className="w-full bg-transparent px-3.5 pt-2.5 pb-6 text-[12.5px] font-semibold uppercase tracking-wider text-[var(--sf-accent-text)] placeholder:text-[var(--sf-placeholder)] placeholder:normal-case placeholder:font-normal focus:outline-none"
+              />
+              <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
+                {tag.length} / 40
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Slide Title */}
-        <div>
-          <label htmlFor="editSlideTitle" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-            {layoutMeta.type === 'cover-or-title' ? 'Deck Title / Main Headline' : 'Slide Title'}
-          </label>
-          <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
-            <input
-              id="editSlideTitle"
-              type="text"
-              maxLength={80}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter slide title..."
-              className="w-full bg-transparent px-3.5 pt-2.5 pb-6 text-[13px] font-medium text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
-            />
-            <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
-              {title.length} / 80
-            </span>
+        {layoutMeta.showTitle !== false && (
+          <div>
+            <label htmlFor="editSlideTitle" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
+              {layoutMeta.type === 'cover-or-title' ? 'Deck Title / Main Headline' : 'Slide Title'}
+            </label>
+            <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
+              <input
+                id="editSlideTitle"
+                type="text"
+                maxLength={80}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Enter slide title..."
+                className="w-full bg-transparent px-3.5 pt-2.5 pb-6 text-[13px] font-medium text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
+              />
+              <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
+                {title.length} / 80
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Subtitle / Tagline */}
-        <div>
-          <label htmlFor="editSlideSubtitle" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-            {layoutMeta.type === 'cover-or-title' ? 'Deck Subtitle' : 'Subtitle / Tagline'}
-          </label>
-          <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
-            <textarea
-              id="editSlideSubtitle"
-              rows={2}
-              maxLength={160}
-              value={subtitle}
-              onChange={(e) => setSubtitle(e.target.value)}
-              placeholder="Enter slide subtitle or tagline..."
-              className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-6 text-[13px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
-            />
-            <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
-              {subtitle.length} / 160
-            </span>
+        {layoutMeta.showSubtitle !== false && (
+          <div>
+            <label htmlFor="editSlideSubtitle" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
+              {layoutMeta.type === 'cover-or-title' ? 'Deck Subtitle' : 'Subtitle / Tagline'}
+            </label>
+            <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
+              <textarea
+                id="editSlideSubtitle"
+                rows={2}
+                maxLength={160}
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+                placeholder="Enter slide subtitle or tagline..."
+                className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-6 text-[13px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
+              />
+              <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
+                {subtitle.length} / 160
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Description / Detailed Narrative */}
-        <div>
-          <label htmlFor="editSlideDescription" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
-            Description / Narrative <span className="text-[11px] font-normal text-[var(--sf-text-muted)]">(paragraph text)</span>
-          </label>
-          <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
-            <textarea
-              id="editSlideDescription"
-              rows={4}
-              maxLength={800}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Enter detailed narrative or explanatory text for this slide..."
-              className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-6 text-[13px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
-            />
-            <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
-              {description.length} / 800
-            </span>
+        {layoutMeta.showDescription !== false && (
+          <div>
+            <label htmlFor="editSlideDescription" className="block text-[13px] font-bold text-[var(--sf-text)] mb-1.5">
+              Description / Narrative <span className="text-[11px] font-normal text-[var(--sf-text-muted)]">(paragraph text)</span>
+            </label>
+            <div className="relative rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface)] focus-within:border-[var(--sf-accent)] focus-within:ring-2 focus-within:ring-[#8B5CF6]/20 transition-all">
+              <textarea
+                id="editSlideDescription"
+                rows={4}
+                maxLength={800}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Enter detailed narrative or explanatory text for this slide..."
+                className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-6 text-[13px] leading-[1.45] text-[var(--sf-text)] placeholder:text-[var(--sf-placeholder)] focus:outline-none"
+              />
+              <span className="absolute right-3 bottom-1.5 text-[11px] font-medium text-[var(--sf-text-faint)]">
+                {description.length} / 800
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* ─── 3. DYNAMIC ITEMS: Points / Steps / Columns / Agenda (Only for layouts that support items) ─── */}
         {layoutMeta.showPoints && (
