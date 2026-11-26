@@ -16,6 +16,7 @@
     "watch": "npm run build && node -e \"const { spawn } = require('child_process'); spawn('npm', ['run', 'watch:code'], { stdio: 'inherit', shell: true }); spawn('npm', ['run', 'watch:ui'], { stdio: 'inherit', shell: true });\""
   },
   "dependencies": {
+    "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",
     "pptxgenjs": "^4.0.1",
     "react": "^19.3.1",

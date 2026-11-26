@@ -390,6 +390,7 @@ export default function App() {
             uiMode={uiMode}
             slides={slides}
             theme={theme}
+            designMatch={v2Features.designMatch}
             slideLayout={slideLayout}
             presentationType={presentationType}
             selectedExport={selectedExport}

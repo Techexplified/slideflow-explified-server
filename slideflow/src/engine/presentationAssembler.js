@@ -8,7 +8,7 @@
  */
 
 import { validateSlideAgainstLayout, getLayout } from './templateResolver.js';
-import { deriveSlideTag } from './slideContentGenerator.js';
+import { deriveSlideTag, resolveSubtitleAndDescription } from './slideContentGenerator.js';
 
 export function assemblePresentationDeck({
   slides,
@@ -51,20 +51,21 @@ export function assemblePresentationDeck({
       mockupClass = theme === 'dark' || theme === 'auto' ? 'purple-bg' : theme === 'minimal' ? 'minimal-bg' : 'soft-purple-bg';
     }
 
-    // 3. Fallback Subtitle & Description safety
-    let subtitle = (slide.subtitle || '').trim();
-    let description = (slide.description || slide.body || '').trim();
-
-    if (!subtitle && description) {
-      const firstSentence = description.split(/\.\s+/)[0]?.replace(/\.+$/, '').trim();
-      subtitle = firstSentence ? `${firstSentence}.` : 'Strategic overview and core value architecture.';
-    }
-
-    // 4. Points safety (Cover and Closing slides have no bullet points)
+    // 3. Points safety (Cover and Closing slides have no bullet points)
     const isFirst = index === 0;
     const isLast = index === slides.length - 1;
     const isClosing = isLast || layoutId === 'closing-thanks' || (slide.tag && slide.tag.toUpperCase() === 'THANK YOU');
     const isCover = isFirst || layoutId === 'cover-title';
+
+    // 4. Distinct Subtitle & Description safety (never duplicate or use meta-purpose copy)
+    const resolvedCopy = resolveSubtitleAndDescription({
+      subtitle: slide.subtitle,
+      description: slide.description,
+      body: slide.body,
+      isCover,
+    });
+    const subtitle = resolvedCopy.subtitle;
+    const description = resolvedCopy.description;
 
     let points = [];
     if (!isClosing && !isCover) {
@@ -114,7 +115,7 @@ export function assemblePresentationDeck({
       title: isQuote ? '' : (slide.title || `Slide ${slideId}`).trim(),
       subtitle: isQuote ? '' : subtitle,
       description: isQuote ? '' : description,
-      body: isQuote ? '' : slide.body || description,
+      body: isQuote ? '' : resolvedCopy.body,
       points: isQuote ? [] : points,
       visualType: slide.visualType || 'none',
       visualConfig: layoutSpec?.visualConfig || null,

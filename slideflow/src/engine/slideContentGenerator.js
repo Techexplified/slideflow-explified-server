@@ -161,6 +161,77 @@ export const GeneratedDeckSchema = z.object({
   slides: z.array(SlideContentObjectSchema),
 });
 
+const META_PURPOSE_REGEX =
+  /^(?:this slide\s+(?:outlines|covers|presents|highlights|focuses|examines|explores|showcases|introduces|discusses)|(?:outlines|showcases|highlights|demonstrates|introduces|presents|explores)\s+(?:how|the|what|why)\b)/i;
+
+function isMetaCopy(text = '') {
+  return META_PURPOSE_REGEX.test(String(text || '').trim());
+}
+
+function normalizeCompare(text = '') {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Resolves distinct, non-repetitive `subtitle`, `description`, and `body` strings.
+ * Prefers substantive narrative body copy over planner meta-summaries and ensures
+ * `subtitle` never duplicates `description` verbatim.
+ */
+export function resolveSubtitleAndDescription({
+  subtitle = '',
+  description = '',
+  body = '',
+  purpose = '',
+  isCover = false,
+} = {}) {
+  const rawSub = String(subtitle || '').trim();
+  const rawDesc = String(description || '').trim();
+  const rawBody = String(body || '').trim();
+  const rawPurpose = String(purpose || '').trim();
+
+  // Pick richer, non-meta narrative between description & body
+  let finalDesc = '';
+  if (rawDesc && !isMetaCopy(rawDesc) && rawBody && !isMetaCopy(rawBody)) {
+    finalDesc = rawBody.length > rawDesc.length + 12 ? rawBody : rawDesc;
+  } else if (rawBody && !isMetaCopy(rawBody)) {
+    finalDesc = rawBody;
+  } else if (rawDesc && !isMetaCopy(rawDesc)) {
+    finalDesc = rawDesc;
+  } else {
+    finalDesc = rawDesc || rawBody || (isCover ? '' : rawPurpose);
+  }
+
+  let finalSub = isMetaCopy(rawSub) ? '' : rawSub;
+
+  // Prevent subtitle and description from being identical
+  if (finalDesc && (!finalSub || normalizeCompare(finalSub) === normalizeCompare(finalDesc))) {
+    const sentences = finalDesc
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (sentences.length >= 2 && sentences[0].length <= 145) {
+      const remaining = sentences.slice(1).join(' ').trim();
+      if (remaining.length >= 30) {
+        finalSub = sentences[0];
+        finalDesc = remaining;
+      } else if (normalizeCompare(finalSub) === normalizeCompare(finalDesc)) {
+        finalSub = '';
+      }
+    } else if (normalizeCompare(finalSub) === normalizeCompare(finalDesc)) {
+      finalSub = '';
+    }
+  }
+
+  return {
+    subtitle: finalSub,
+    description: finalDesc,
+    body: finalDesc,
+  };
+}
+
 /**
  * Derives a clean, professional category badge from layoutId and slide purpose.
  * Avoids redundant/generic placeholders like "SLIDE" or "PAGE".
@@ -260,8 +331,8 @@ ${documentContent ? 'CRITICAL: Ground all slide titles, bullet points, statistic
 
 CONTENT CONSTRAINTS:
 1. Strict Layout Adherence:
-   - For "cover-title": "title" (2-4 bold words), "subtitle" (one compelling tagline).
-   - For "problem-statement" or "solution-statement": "title", "body" (concise high-impact narrative, 180-240 chars).
+   - For "cover-title": "title" (2-4 bold words), "subtitle" (one compelling tagline), "description" (1 concise executive hook sentence distinct from subtitle).
+   - For "problem-statement" or "solution-statement": "title", "subtitle" (concise 6-12 word takeaway headline), "description" (and "body": 2 concrete impact sentences distinct from subtitle).
    - For "swot-analysis": "title", "quadrants" (array of exactly 4 objects: letter S/W/O/T, label, description max 90 chars).
    - For "expected-growth" or "bar-chart-statistics": "title", "chart" (bars with 5 numeric values and periods), "kpis" (2 key metric badges).
    - For "investment-pie-chart": "title", "slices" (array of exactly 3 slices with label, percentage summing to 100, amount).
@@ -269,8 +340,11 @@ CONTENT CONSTRAINTS:
    - For "single-percentage-highlight" or "big-number-highlight": "title", "percentage" (headline number/percentage), "label", "description".
    - For "timing-roadmap", "milestones-timeline", or "roadmap-infographic": "title", "milestones" (array of 5 chronological steps with stepNumber 01-05, timeframe, title, description).
    - For "closing-thanks": "title" (e.g. "Thank You"), "subtitle" (collaborative parting thought), "points": [] (closing thank you slide MUST NOT have bullet points).
-2. Backward Compatibility:
-   Every content slide MUST include a valid "points" array of 2-3 concise summary bullets and a "description" string. For "cover-title" and "closing-thanks", set "points": [].
+2. Distinct Subtitle & Description (CRITICAL):
+   - Every content slide MUST have BOTH a short, punchy "subtitle" (6-12 words) AND a deeper "description" (1-2 factual sentences).
+   - NEVER make "subtitle" and "description" identical or near-identical.
+   - NEVER copy plan meta-descriptions like "This slide outlines...", "Showcases how...", or "Highlights..." into "subtitle" or "description". Always write direct, domain-specific presentation copy.
+   - Every content slide MUST include a valid "points" array of 2-3 concise summary bullets. For "cover-title" and "closing-thanks", set "points": [].
 3. Factual Integrity:
    Ground all statements directly in the user's topic: "${topic}". Avoid generic placeholder text or repetitive boilerplate.
 4. Visual Prompts:
@@ -331,6 +405,14 @@ Generate the complete JSON object containing the "slides" array now.`;
         }
       }
 
+      const copy = resolveSubtitleAndDescription({
+        subtitle: generated.subtitle,
+        description: generated.description,
+        body: generated.body,
+        purpose: plannedItem.purpose,
+        isCover,
+      });
+
       const merged = {
         ...generated,
         id: index + 1,
@@ -339,9 +421,9 @@ Generate the complete JSON object containing the "slides" array now.`;
         layout: mapTemplateLayoutToGeneric(plannedItem.layoutId),
         tag: slideTag,
         title: (generated.title || plannedItem.title || `Slide ${index + 1}`).trim(),
-        subtitle: (generated.subtitle || '').trim(),
-        description: isCover ? '' : (generated.description || generated.body || plannedItem.purpose || '').trim(),
-        body: (generated.body || generated.description || '').trim(),
+        subtitle: copy.subtitle,
+        description: copy.description,
+        body: copy.body,
         points: Array.isArray(generated.points) && generated.points.length > 0
           ? generated.points.map((p) => String(p).trim()).filter(Boolean)
           : extractPointsFromLayout(generated, plannedItem.layoutId),

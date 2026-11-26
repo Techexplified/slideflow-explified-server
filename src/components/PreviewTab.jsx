@@ -272,7 +272,7 @@ export default function PreviewTab({
     {
       id: 'design-match',
       title: 'Design Match',
-      subtitle: 'Apply your Figma styles (colors, fonts, components)',
+      subtitle: 'Apply your Figma styles (colors, typography)',
       icon: SparklesIcon,
       iconColor: 'text-[var(--sf-accent-text)]',
       badge: 'New',

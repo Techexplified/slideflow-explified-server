@@ -13,6 +13,12 @@ import { downloadAsPptx } from '../utils/exportPptx';
 import { downloadAsPdf } from '../utils/exportPdf';
 import { downloadAsPng } from '../utils/exportPng';
 import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from '../utils/imageDegradation';
+import {
+  ensureFigmaCompatibleImageBytes,
+  getCuratedSlidePhoto,
+  shouldSlideUseCuratedVisual,
+} from '../utils/exportSlideHelpers';
+import SlideCanvas from './preview/SlideCanvas';
 
 const EXPORT_OPTIONS = [
   {
@@ -49,6 +55,7 @@ export default function ExportTab({
   uiMode,
   slides,
   theme,
+  designMatch = true,
   slideLayout = 'auto',
   presentationType,
   selectedExport,
@@ -70,26 +77,56 @@ export default function ExportTab({
 
     try {
       if (selectedExport === 'figma') {
-        // Pre-fetch image bytes with 3.5s timeout & auto layout degradation
+        // Pre-fetch and transcode visuals (including WebP -> PNG/JPEG) since figma.createImage supports PNG/JPEG/GIF only
         const processedSlides = await Promise.all(
           slides.map(async (rawSlide) => {
-            const activeUrl = rawSlide.customImageUrl || rawSlide.imageUrl;
-            if (!activeUrl) return rawSlide;
+            const candidateUrls = [
+              rawSlide.customImageUrl,
+              rawSlide.imageUrl,
+              rawSlide.fallbackImageUrl,
+            ].filter((u) => typeof u === 'string' && u.trim());
 
-            try {
-              const bytes = await fetchProxyImageBytes(activeUrl, 3500);
-              if (bytes && bytes.length > 0) {
-                return {
-                  ...rawSlide,
-                  imageBytes: Array.from(bytes),
-                };
-              }
-            } catch (err) {
-              console.warn(`[FigmaExport] Image fetch failed for "${rawSlide.title}":`, err.message);
+            const allowCurated = candidateUrls.length === 0 && shouldSlideUseCuratedVisual(rawSlide);
+            if (allowCurated) {
+              candidateUrls.push(
+                getCuratedSlidePhoto(rawSlide.imagePrompt || rawSlide.title || String(rawSlide.id || '1'))
+              );
             }
 
-            // Image timed out or failed: auto-degrade layout
-            return degradeSlideLayoutIfImageFails(rawSlide);
+            const hadExplicitUrl = Boolean(rawSlide.customImageUrl || rawSlide.imageUrl || rawSlide.fallbackImageUrl);
+            if (candidateUrls.length === 0 && !rawSlide.imageBytes) {
+              return rawSlide;
+            }
+
+            for (const url of candidateUrls) {
+              try {
+                const rawBytes = await fetchProxyImageBytes(url, 4500);
+                const safeBytes = await ensureFigmaCompatibleImageBytes(rawBytes);
+                if (safeBytes && safeBytes.byteLength > 0) {
+                  return {
+                    ...rawSlide,
+                    imageBytes: Array.from(safeBytes),
+                  };
+                }
+              } catch (err) {
+                console.warn(`[FigmaExport] Image fetch/transcode failed for "${rawSlide.title}":`, err.message);
+              }
+            }
+
+            if (rawSlide.imageBytes && !rawSlide.customImageUrl) {
+              const existingSafe = await ensureFigmaCompatibleImageBytes(rawSlide.imageBytes);
+              if (existingSafe && existingSafe.byteLength > 0) {
+                return {
+                  ...rawSlide,
+                  imageBytes: Array.from(existingSafe),
+                };
+              }
+            }
+
+            if (hadExplicitUrl) {
+              return degradeSlideLayoutIfImageFails(rawSlide);
+            }
+            return { ...rawSlide, imageBytes: null };
           })
         );
 
@@ -106,6 +143,8 @@ export default function ExportTab({
               type: 'generate-presentation',
               slides: processedSlides,
               theme,
+              uiMode,
+              designMatch,
               presentationType,
               layout: mappedLayout,
             },
@@ -118,21 +157,31 @@ export default function ExportTab({
       }
 
       if (selectedExport === 'pptx') {
-        await downloadAsPptx(slides, theme || 'dark', presentationType || 'pitch');
+        await downloadAsPptx(slides, theme || 'auto', presentationType || 'pitch', {
+          uiMode,
+          designMatch,
+        });
         setExportState('done');
         setTimeout(() => setExportState('idle'), 2500);
         return;
       }
 
       if (selectedExport === 'pdf') {
-        await downloadAsPdf(slides, theme || 'dark', presentationType || 'pitch');
+        await downloadAsPdf(slides, theme || 'auto', presentationType || 'pitch', {
+          uiMode,
+          designMatch,
+        });
         setExportState('done');
         setTimeout(() => setExportState('idle'), 2500);
         return;
       }
 
       if (selectedExport === 'png') {
-        await downloadAsPng(slides, theme || 'dark');
+        await downloadAsPng(slides, theme || 'auto', {
+          uiMode,
+          designMatch,
+          presentationType: presentationType || 'pitch',
+        });
         setExportState('done');
         setTimeout(() => setExportState('idle'), 2500);
         return;
@@ -187,74 +236,19 @@ export default function ExportTab({
               }`}
             />
 
-            {/* Front Hero Slide Card */}
-            <div
-              className={`relative z-10 w-[86%] h-[156px] rounded-2xl border px-4 py-3.5 overflow-hidden flex items-center justify-between gap-3 ${
-                isLight
-                  ? 'bg-gradient-to-br from-white via-[#FAF8FF] to-[#EDE9FE] border-[#E5E0FA] shadow-[0_12px_28px_rgba(109,40,217,0.16)]'
-                  : 'bg-gradient-to-br from-[#1B1442] via-[#261B5E] to-[#4C1D95] border-[#8B5CF6]/50 shadow-[0_16px_36px_rgba(0,0,0,0.5)]'
-              }`}
-            >
-              <div
-                className={`pointer-events-none absolute -right-8 -top-10 w-44 h-44 rounded-full ${
-                  isLight
-                    ? 'bg-gradient-to-br from-[#C4B5FD]/60 to-[#8B5CF6]/70'
-                    : 'bg-gradient-to-br from-[#A78BFA]/35 to-[#6366F1]/25'
-                }`}
+            {/* Live First-Slide Preview Matching Theme & Template */}
+            <div className="relative z-10 w-[86%] shadow-[0_12px_28px_rgba(0,0,0,0.28)] rounded-2xl overflow-hidden">
+              <SlideCanvas
+                slide={coverSlide}
+                theme={theme}
+                uiMode={uiMode}
+                compact
+                designMatch={designMatch}
               />
-              <div
-                className={`pointer-events-none absolute right-4 -bottom-14 w-48 h-36 rounded-full ${
-                  isLight
-                    ? 'bg-gradient-to-tr from-[#A78BFA]/70 to-[#7C3AED]/85'
-                    : 'bg-gradient-to-tr from-[#8B5CF6]/40 to-[#C084FC]/25'
-                }`}
-              />
-
-              <div className="relative z-10 w-[56%]">
-                <span
-                  className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] font-bold mb-1.5 ${
-                    isLight
-                      ? 'bg-[#EDE9FE] text-[#7C3AED]'
-                      : 'bg-white/15 border border-white/15 text-[#E9D5FF]'
-                  }`}
-                >
-                  {coverSlide.tag}
-                </span>
-                <div
-                  className={`text-[16px] font-extrabold leading-[1.15] whitespace-pre-line ${
-                    isLight ? 'text-[#111827]' : 'text-white'
-                  }`}
-                >
-                  {coverSlide.title}
-                </div>
-                <div className="mt-3 space-y-1.5">
-                  <div className={`h-1.5 w-24 rounded-full ${isLight ? 'bg-[#DDD6FE]' : 'bg-[#C4B5FD]/60'}`} />
-                  <div className={`h-1.5 w-20 rounded-full ${isLight ? 'bg-[#E5E7EB]' : 'bg-white/25'}`} />
-                  <div className={`h-1.5 w-14 rounded-full ${isLight ? 'bg-[#E5E7EB]' : 'bg-white/15'}`} />
-                </div>
-              </div>
-
-              <div
-                className={`relative z-10 w-[42%] h-[78px] rounded-xl border shadow-md p-1.5 flex items-center justify-center ${
-                  isLight ? 'bg-white border-[#EDE9FE]' : 'bg-[#150F33]/90 border-[#A78BFA]/40'
-                }`}
-              >
-                <div
-                  className={`w-full h-full rounded-lg relative overflow-hidden flex items-end justify-center ${
-                    isLight ? 'bg-[#F5F3FF]' : 'bg-gradient-to-br from-[#2B1F63] to-[#4C1D95]'
-                  }`}
-                >
-                  <div className="w-3 h-3 rounded-full bg-[#FBBF24] absolute top-2 right-2.5" />
-                  <svg width="64" height="44" viewBox="0 0 64 44" fill="none">
-                    <path d="M2 42L20 18L34 32L44 21L62 42H2Z" fill={isLight ? '#8B5CF6' : '#C4B5FD'} fillOpacity="0.85" />
-                    <path d="M24 42L42 18L62 42H24Z" fill={isLight ? '#7C3AED' : '#A78BFA'} />
-                  </svg>
-                </div>
-              </div>
 
               <div
                 className={`absolute right-2.5 bottom-2 z-20 px-2.5 py-1 rounded-full border shadow-sm flex items-center gap-1.5 ${
-                  isLight ? 'bg-white border-[#EDE9FE]' : 'bg-[#130E29]/95 border-[#8B5CF6]/45'
+                  isLight ? 'bg-white/95 border-[#EDE9FE]' : 'bg-[#130E29]/90 border-[#8B5CF6]/45'
                 }`}
               >
                 <LayersIcon className={`w-3.5 h-3.5 ${isLight ? 'text-[#374151]' : 'text-[#C4B5FD]'}`} />

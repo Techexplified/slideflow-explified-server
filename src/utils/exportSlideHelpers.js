@@ -1,0 +1,665 @@
+/**
+ * Shared pure helpers for matching exported slides (PPTX / PDF / PNG)
+ * to the exact template palette, layout, and card structures shown in SlideCanvas.
+ */
+
+export const CURATED_SLIDE_PHOTOS = [
+  'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80',
+  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1000&q=80',
+];
+
+export function getCuratedSlidePhoto(seedText = '') {
+  const str = String(seedText || 'slideflow');
+  let hash = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    hash = (hash * 31 + str.charCodeAt(i)) | 0;
+  }
+  return CURATED_SLIDE_PHOTOS[Math.abs(hash) % CURATED_SLIDE_PHOTOS.length];
+}
+
+export function detectImageMimeType(bytes) {
+  if (!bytes || bytes.length < 4) return 'application/octet-stream';
+  // PNG: 89 50 4E 47
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return 'image/png';
+  }
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  // GIF: GIF8
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+    return 'image/gif';
+  }
+  // WEBP: RIFF....WEBP
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  // SVG text check
+  try {
+    const head = new globalThis.TextDecoder().decode(bytes.subarray(0, 64)).trimStart().toLowerCase();
+    if (head.startsWith('<svg') || head.startsWith('<?xml')) {
+      return 'image/svg+xml';
+    }
+  } catch {
+    // ignore decode error
+  }
+  return 'application/octet-stream';
+}
+
+export function detectTemplateKind(slide, allSlides = [], presentationType = '') {
+  // Align strictly with SlideCanvas.jsx per-slide template identification:
+  // only treat deck/slide as a custom template when templateId != 'default' or isTemplatePresentation is true.
+  const isTemplateSlide =
+    Boolean(slide?.isTemplatePresentation) ||
+    Boolean(slide?.templateId && slide?.templateId !== 'default');
+
+  const deckHasTemplate = allSlides.some(
+    (s) => Boolean(s?.isTemplatePresentation) || Boolean(s?.templateId && s?.templateId !== 'default')
+  );
+
+  if (!isTemplateSlide && !deckHasTemplate) {
+    return 'default';
+  }
+
+  const candidates = [
+    slide?.templateId,
+    slide?.template,
+    ...allSlides.map((s) => s?.templateId || s?.template).filter((v) => v && v !== 'default'),
+    isTemplateSlide || deckHasTemplate ? presentationType : '',
+  ]
+    .filter(Boolean)
+    .map((v) => String(v).toLowerCase());
+
+  const joined = candidates.join(' ');
+  if (joined.includes('case') || joined.includes('clinical')) return 'case';
+  if (joined.includes('client') || joined.includes('review')) return 'client';
+  if (joined.includes('pitch') || joined.includes('freesia')) return 'pitch';
+  return 'default';
+}
+
+export function resolveExportPalette(kind = 'default', theme = 'auto', uiMode = 'dark') {
+  const isDark = theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
+  const isMinimal = theme === 'minimal';
+  const isClientDark = theme === 'dark' || theme === 'violet-indigo-dark';
+
+  if (kind === 'pitch') {
+    return isDark
+      ? {
+          kind,
+          isDark: true,
+          isMinimal,
+          background: '09363C',
+          backgroundEnd: '072A2F',
+          card: '0D3B40',
+          cardBorder: '5E3352',
+          title: 'FFFFFF',
+          coverTitle: 'FFFFFF',
+          subtitle: 'DFB9CB',
+          accentSubtitle: 'FFCEE1',
+          body: 'F8DFE9',
+          accent: 'F52572',
+          accentSecondary: 'FA66BD',
+          tagBg: 'F52572',
+          tagText: 'FFFFFF',
+          badgeBg: 'F52572',
+          badgeText: 'FFFFFF',
+          pillBg: '0D3B40',
+          pillBorder: '5E3352',
+          pillText: 'FFCEE1',
+          deltaBg: '154A46',
+          deltaBorder: '237664',
+          deltaText: '6EE7B7',
+        }
+      : {
+          kind,
+          isDark: false,
+          isMinimal,
+          background: isMinimal ? 'FFF9FB' : 'FFF5F8',
+          backgroundEnd: isMinimal ? 'FFF9FB' : 'FFE4EE',
+          card: 'FFFFFF',
+          cardBorder: 'FCC9DC',
+          title: '09363C',
+          coverTitle: '09363C',
+          subtitle: '5B6B6E',
+          accentSubtitle: 'F52572',
+          body: '334B4F',
+          accent: 'F52572',
+          accentSecondary: 'FA66BD',
+          tagBg: 'F52572',
+          tagText: 'FFFFFF',
+          badgeBg: 'F52572',
+          badgeText: 'FFFFFF',
+          pillBg: 'FFFFFF',
+          pillBorder: 'FCC9DC',
+          pillText: '09363C',
+          deltaBg: 'EBFDF4',
+          deltaBorder: 'A7F3D0',
+          deltaText: '047857',
+        };
+  }
+
+  if (kind === 'case') {
+    return isDark
+      ? {
+          kind,
+          isDark: true,
+          isMinimal,
+          background: '0F172A',
+          backgroundEnd: '0B1221',
+          card: '1E293B',
+          cardBorder: '17545D',
+          title: 'F1F5F9',
+          coverTitle: 'FFFFFF',
+          subtitle: 'CBD5E1',
+          accentSubtitle: '5EEAD4',
+          body: 'CBD5E1',
+          accent: '0D9488',
+          accentSecondary: '90C4E1',
+          tagBg: '0D9488',
+          tagText: 'FFFFFF',
+          badgeBg: '0D9488',
+          badgeText: 'FFFFFF',
+          pillBg: '1E293B',
+          pillBorder: '17545D',
+          pillText: '99F6E4',
+          deltaBg: '174641',
+          deltaBorder: '22745D',
+          deltaText: '6EE7B7',
+        }
+      : {
+          kind,
+          isDark: false,
+          isMinimal,
+          background: isMinimal ? 'F8FAFC' : 'F0FDF9',
+          backgroundEnd: isMinimal ? 'F8FAFC' : 'F0F9FF',
+          card: 'FFFFFF',
+          cardBorder: isMinimal ? 'E2E8F0' : 'C7E1F0',
+          title: '1E293B',
+          coverTitle: '0D9488',
+          subtitle: '64748B',
+          accentSubtitle: '0D9488',
+          body: '475569',
+          accent: '0D9488',
+          accentSecondary: '90C4E1',
+          tagBg: '0D9488',
+          tagText: 'FFFFFF',
+          badgeBg: '0D9488',
+          badgeText: 'FFFFFF',
+          pillBg: 'FFFFFF',
+          pillBorder: 'C7E1F0',
+          pillText: '1E293B',
+          deltaBg: 'EBFDF4',
+          deltaBorder: 'A7F3D0',
+          deltaText: '047857',
+        };
+  }
+
+  if (kind === 'client') {
+    return isClientDark
+      ? {
+          kind,
+          isDark: true,
+          isMinimal,
+          background: '1E1B4B',
+          backgroundEnd: '1E1B4B',
+          card: '2D2862',
+          cardBorder: '6A6498',
+          title: 'FFFFFF',
+          coverTitle: 'FFFFFF',
+          subtitle: 'DDD6FE',
+          accentSubtitle: 'DDD6FE',
+          body: 'DDD6FE',
+          accent: 'C6BFEA',
+          accentSecondary: 'A694FF',
+          tagBg: 'C6BFEA',
+          tagText: '1E1B4B',
+          badgeBg: 'C6BFEA',
+          badgeText: '1E1B4B',
+          pillBg: '2D2862',
+          pillBorder: '6A6498',
+          pillText: 'F3F0FF',
+          deltaBg: '1D474D',
+          deltaBorder: '2B756D',
+          deltaText: '6EE7B7',
+        }
+      : {
+          kind,
+          isDark: false,
+          isMinimal,
+          background: 'C6BFEA',
+          backgroundEnd: 'C6BFEA',
+          card: 'FFFFFF',
+          cardBorder: 'C7C6D2',
+          title: '1E1B4B',
+          coverTitle: '1E1B4B',
+          subtitle: '434343',
+          accentSubtitle: '1E1B4B',
+          body: '434343',
+          accent: '1E1B4B',
+          accentSecondary: 'A694FF',
+          tagBg: '1E1B4B',
+          tagText: 'FFFFFF',
+          badgeBg: 'A694FF',
+          badgeText: '1E1B4B',
+          pillBg: 'FFFFFF',
+          pillBorder: 'C7C6D2',
+          pillText: '1E1B4B',
+          deltaBg: 'E8E2FE',
+          deltaBorder: 'C7C4DF',
+          deltaText: '1E1B4B',
+        };
+  }
+
+  if (isDark) {
+    return {
+      kind: 'default',
+      isDark: true,
+      isMinimal,
+      background: '251A5C',
+      backgroundEnd: '4C1D95',
+      card: '3B3170',
+      cardBorder: '574E87',
+      title: 'FFFFFF',
+      coverTitle: 'FFFFFF',
+      subtitle: 'C9BCEF',
+      accentSubtitle: 'C4B5FD',
+      body: 'E9D5FF',
+      accent: '8B5CF6',
+      accentSecondary: '6366F1',
+      tagBg: '423775',
+      tagText: 'E9D5FF',
+      badgeBg: '7C3AED',
+      badgeText: 'FFFFFF',
+      pillBg: '3B3170',
+      pillBorder: '574E87',
+      pillText: 'F5F3FF',
+      deltaBg: '1D484B',
+      deltaBorder: '2A7463',
+      deltaText: '6EE7B7',
+    };
+  }
+
+  if (isMinimal) {
+    return {
+      kind: 'default',
+      isDark: false,
+      isMinimal: true,
+      background: 'FCFBF9',
+      backgroundEnd: 'FCFBF9',
+      card: 'FFFFFF',
+      cardBorder: 'DDD6FE',
+      title: '111827',
+      coverTitle: '111827',
+      subtitle: '4B5563',
+      accentSubtitle: '6D28D9',
+      body: '4B5563',
+      accent: '7C3AED',
+      accentSecondary: '8B5CF6',
+      tagBg: 'EDE9FE',
+      tagText: '7C3AED',
+      badgeBg: '7C3AED',
+      badgeText: 'FFFFFF',
+      pillBg: 'FFFFFF',
+      pillBorder: 'EDE9FE',
+      pillText: '4C1D95',
+      deltaBg: 'EBFDF4',
+      deltaBorder: 'A7F3D0',
+      deltaText: '047857',
+    };
+  }
+
+  return {
+    kind: 'default',
+    isDark: false,
+    isMinimal: false,
+    background: 'F7F4FF',
+    backgroundEnd: 'EDE9FE',
+    card: 'FFFFFF',
+    cardBorder: 'DDD6FE',
+    title: '111827',
+    coverTitle: '111827',
+    subtitle: '4B5563',
+    accentSubtitle: '6D28D9',
+    body: '374151',
+    accent: '7C3AED',
+    accentSecondary: 'A78BFA',
+    tagBg: 'EDE9FE',
+    tagText: '7C3AED',
+    badgeBg: '7C3AED',
+    badgeText: 'FFFFFF',
+    pillBg: 'FFFFFF',
+    pillBorder: 'EDE9FE',
+    pillText: '4C1D95',
+    deltaBg: 'EBFDF4',
+    deltaBorder: 'A7F3D0',
+    deltaText: '047857',
+  };
+}
+
+function normCompareText(val) {
+  return String(val || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+export function extractSlideCopy(slide = {}) {
+  const rawSub = String(slide.subtitle || '').trim();
+  const rawDesc = String(slide.description || '').trim();
+  const rawBody = String(slide.body || '').trim();
+  const caption = String(slide.caption || '').trim();
+  const questionPrompt = String(slide.questionPrompt || '').trim();
+
+  const seen = new Set();
+  const pushUnique = (text) => {
+    const key = normCompareText(text);
+    if (!key || seen.has(key)) return '';
+    seen.add(key);
+    return text;
+  };
+
+  const subtitle = pushUnique(rawSub);
+  const description = pushUnique(rawDesc);
+  const body = pushUnique(rawBody);
+
+  return { subtitle, description, body, caption, questionPrompt };
+}
+
+export function extractRichItems(slide = {}, fallback = []) {
+  const candidateLists = [
+    slide.components,
+    slide.pillars,
+    slide.plans,
+    slide.subsections,
+    slide.cards,
+    slide.columns,
+    slide.sections,
+    slide.points,
+    slide.keypoints,
+    slide.keyPoints,
+    slide.bullets,
+    slide.content?.items,
+  ].filter((arr) => Array.isArray(arr) && arr.length > 0);
+
+  if (candidateLists.length === 0) return fallback;
+
+  // Prefer arrays with richer structured objects or longer total content
+  let best = candidateLists[0];
+  let bestScore = -1;
+  for (const list of candidateLists) {
+    const hasObjects = list.some((x) => x && typeof x === 'object');
+    const charLen = list.reduce((sum, x) => sum + JSON.stringify(x || '').length, 0);
+    const score = list.length * 100 + (hasObjects ? 500 : 0) + Math.min(charLen, 2000);
+    if (score > bestScore) {
+      best = list;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+export function parseCardPoint(pt) {
+  if (!pt) return { title: '', detail: '' };
+  if (typeof pt === 'object') {
+    const bulletsDetail = Array.isArray(pt.bullets) ? pt.bullets.filter(Boolean).join(' • ') : '';
+    const featuresList = Array.isArray(pt.features) ? pt.features.filter(Boolean) : [];
+    const priceTag = pt.price ? `${pt.price}${pt.billingCycle || ''}` : '';
+    const planDetail =
+      priceTag || featuresList.length > 0
+        ? [priceTag, ...featuresList].filter(Boolean).join(' • ')
+        : '';
+    return {
+      title: pt.title || pt.label || pt.name || pt.heading || pt.subheading || pt.tierName || '',
+      detail: pt.description || pt.detail || pt.text || pt.body || bulletsDetail || planDetail || '',
+    };
+  }
+  const str = String(pt).trim();
+  const colonIdx = str.indexOf(':');
+  const dashIdx = str.indexOf(' - ');
+  if (colonIdx > 0 && colonIdx < 65) {
+    return {
+      title: str.slice(0, colonIdx).trim(),
+      detail: str.slice(colonIdx + 1).trim(),
+    };
+  }
+  if (dashIdx > 0 && dashIdx < 65) {
+    return {
+      title: str.slice(0, dashIdx).trim(),
+      detail: str.slice(dashIdx + 3).trim(),
+    };
+  }
+  return { title: str, detail: '' };
+}
+
+export function normalizeSlideMetrics(slide, maxCount = null) {
+  const explicitEmpty = Array.isArray(slide?.metrics) && slide.metrics.length === 0;
+  if (explicitEmpty) return [];
+
+  const limitSlice = (arr) => (maxCount && maxCount > 0 ? arr.slice(0, maxCount) : arr);
+
+  if (Array.isArray(slide?.metrics) && slide.metrics.length > 0) {
+    return limitSlice(slide.metrics).map((m) => ({
+      primaryStat: String(m.primaryStat || m.value || m.stat || ''),
+      secondaryPercentage: String(m.secondaryPercentage || ''),
+      label: String(m.label || ''),
+      description: String(m.description || ''),
+    }));
+  }
+
+  if (Array.isArray(slide?.chartData?.metrics) && slide.chartData.metrics.length > 0) {
+    return limitSlice(slide.chartData.metrics).map((m) => ({
+      primaryStat: String(m.primaryStat || m.value || m.stat || ''),
+      secondaryPercentage: String(m.secondaryPercentage || ''),
+      label: String(m.label || ''),
+      description: String(m.description || ''),
+    }));
+  }
+
+  const rawPoints =
+    (Array.isArray(slide?.points) && slide.points.length > 0 && slide.points) ||
+    (Array.isArray(slide?.cards) && slide.cards.length > 0 && slide.cards) ||
+    [];
+
+  if (rawPoints.length === 0) {
+    return limitSlice([
+      { primaryStat: '$5,000', secondaryPercentage: '+10%', label: 'Budget Adherence', description: 'On track with planned baseline' },
+      { primaryStat: '10%', secondaryPercentage: '+2%', label: 'Efficiency Gain', description: 'Reduced cycle latency' },
+      { primaryStat: '800', secondaryPercentage: '+18%', label: 'Volume Index', description: 'Measured delivery throughput' },
+    ]);
+  }
+
+  return limitSlice(rawPoints).map((pt, idx) => {
+    const text = typeof pt === 'string' ? pt.trim() : parseCardPoint(pt).title;
+    const leading = text.match(
+      /^\s*([+\-~≈]?\s*[$€£₹]?\s*\d+(?:[.,]\d+)?(?:\s?(?:%|×|x|X|K|M|B|ms|s|hrs?|days?|yrs?|\+))?)\s+(.+)$/
+    );
+    if (leading) {
+      const rest = leading[2].trim();
+      return {
+        primaryStat: leading[1].trim(),
+        secondaryPercentage: '',
+        label: rest.charAt(0).toUpperCase() + rest.slice(1),
+        description: '',
+      };
+    }
+    const splitMatch = text.split(/\s*[:\-–]\s*/);
+    if (splitMatch.length >= 2) {
+      const firstHasNum = /\d/.test(splitMatch[0]);
+      return {
+        primaryStat: (firstHasNum ? splitMatch[0] : splitMatch[1]).trim(),
+        secondaryPercentage: '',
+        label: (firstHasNum ? splitMatch.slice(1).join(' - ') : splitMatch[0]).trim(),
+        description: '',
+      };
+    }
+    return {
+      primaryStat: `#${idx + 1}`,
+      secondaryPercentage: '',
+      label: text,
+      description: '',
+    };
+  });
+}
+
+export function truncateForSlide(text, maxLength = 100) {
+  if (!text) return '';
+  const trimmed = String(text).trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  const cut = trimmed.slice(0, maxLength);
+  const lastSpace = cut.lastIndexOf(' ');
+  const cleanCut = lastSpace > maxLength * 0.45 ? cut.slice(0, lastSpace) : cut;
+  return `${cleanCut}...`;
+}
+
+export function uint8ToBase64(uint8) {
+  let binary = '';
+  const len = uint8.byteLength;
+  for (let i = 0; i < len; i++) {
+    binary += String.fromCharCode(uint8[i]);
+  }
+  return globalThis.btoa(binary);
+}
+
+const FIGMA_NON_VISUAL_LAYOUT_IDS = new Set([
+  'cover-title',
+  'cover',
+  'closing-thanks',
+  'table-of-contents',
+  'agenda',
+  'section-divider',
+  'quote-highlight',
+  'two-column-overview',
+  'three-column-case-overview',
+  'three-ideas-grid',
+  'four-ideas-grid',
+  'four-quadrant-discussion',
+  'six-ideas-grid',
+  'six-card-conclusion-grid',
+  'swot-analysis',
+  'expected-growth',
+  'bar-chart-statistics',
+  'investment-pie-chart',
+  'traction-metrics',
+  'kpi-metrics-highlight',
+  'timing-roadmap',
+  'milestones-timeline',
+  'roadmap-infographic',
+  'outcomes-recommendations-tree',
+  'single-percentage-highlight',
+  'big-number-highlight',
+]);
+
+export function shouldSlideUseCuratedVisual(slide) {
+  if (!slide || slide.needsImage === false) return false;
+  const lid = String(slide.layoutId || '').toLowerCase();
+  const layout = String(slide.layout || '').toLowerCase();
+  if (FIGMA_NON_VISUAL_LAYOUT_IDS.has(lid)) return false;
+  if (['cover', 'closing', 'quote', 'title-only', 'two-column', 'three-column', 'comparison'].includes(layout)) {
+    return false;
+  }
+  return (
+    ['title-image', 'image-right', 'image-left', 'photo-showcase'].includes(layout) ||
+    ['photo-showcase', 'problem-statement', 'solution-statement', 'abstract-summary-split', 'feature-image-statement'].includes(lid)
+  );
+}
+
+/**
+ * Ensures image bytes are encoded as Figma-compatible PNG, JPEG, or GIF (max 1440px, <= ~1.8MB).
+ * Figma's figma.createImage() throws on WebP and SVG bytes.
+ */
+export async function ensureFigmaCompatibleImageBytes(rawBytes, maxDim = 1440) {
+  if (!rawBytes || rawBytes.byteLength === 0) return null;
+  const bytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+  const mime = detectImageMimeType(bytes);
+  const figmaNative = mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/gif';
+
+  if (figmaNative && bytes.byteLength <= 1800000) {
+    return bytes;
+  }
+
+  if (typeof document === 'undefined' || typeof globalThis.Image === 'undefined') {
+    return figmaNative ? bytes : null;
+  }
+
+  const decodeMime = mime === 'application/octet-stream' ? 'image/png' : mime;
+  let objectUrl = '';
+  try {
+    const blob = new globalThis.Blob([bytes], { type: decodeMime });
+    objectUrl = globalThis.URL.createObjectURL(blob);
+
+    const img = await new Promise((resolve, reject) => {
+      const el = new globalThis.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image decode failed'));
+      el.src = objectUrl;
+    });
+
+    const natW = img.naturalWidth || img.width || 1200;
+    const natH = img.naturalHeight || img.height || 800;
+    const scale = Math.min(1, maxDim / Math.max(natW, natH));
+    const outW = Math.max(16, Math.round(natW * scale));
+    const outH = Math.max(16, Math.round(natH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return figmaNative ? bytes : null;
+
+    ctx.drawImage(img, 0, 0, outW, outH);
+
+    const canvasToBytes = (outMime, quality) =>
+      new Promise((resolve) => {
+        canvas.toBlob(
+          (outBlob) => {
+            if (!outBlob) {
+              resolve(null);
+              return;
+            }
+            outBlob
+              .arrayBuffer()
+              .then((ab) => resolve(new Uint8Array(ab)))
+              .catch(() => resolve(null));
+          },
+          outMime,
+          quality
+        );
+      });
+
+    // Prefer crisp PNG; switch to high-quality JPEG if large photo
+    let outBytes = await canvasToBytes('image/png', 1);
+    if (!outBytes || outBytes.byteLength > 1500000) {
+      const jpegBytes = await canvasToBytes('image/jpeg', 0.9);
+      if (jpegBytes && jpegBytes.byteLength > 0) {
+        outBytes = jpegBytes;
+      }
+    }
+    return outBytes && outBytes.byteLength > 0 ? outBytes : figmaNative ? bytes : null;
+  } catch (err) {
+    console.warn('[FigmaExport] Image transcode failed:', err.message);
+    return figmaNative ? bytes : null;
+  } finally {
+    if (objectUrl) {
+      try {
+        globalThis.URL.revokeObjectURL(objectUrl);
+      } catch {
+        // ignore cleanup error
+      }
+    }
+  }
+}

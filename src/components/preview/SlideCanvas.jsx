@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 const CURATED_SLIDE_PHOTOS = [
   'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1000&q=80',
@@ -45,6 +45,7 @@ export function VisualArtwork({
         <img
           src={activeUrl}
           alt="Slide visual"
+          crossOrigin={activeUrl?.startsWith('http') ? 'anonymous' : undefined}
           loading={activeUrl?.startsWith('data:') ? 'eager' : 'lazy'}
           className="w-full h-full object-cover"
           onError={() => {
@@ -387,13 +388,21 @@ export default function SlideCanvas({
   uiMode = 'dark',
   compact = false,
   designMatch = true,
+  fullBleed = false,
+  disableExternalFallback = false,
 }) {
+  const gradId = useId();
   const isDark = theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
   const isMinimal = theme === 'minimal';
   const layout = slide.layout || 'title-image';
-  const resolvedFallbackUrl =
-    slide.fallbackImageUrl || getCuratedSlidePhoto(slide.imagePrompt || slide.title || String(slide.id || '1'));
-  const hasVisual = Boolean(slide.imageUrl || slide.customImageUrl || slide.fallbackImageUrl);
+  const resolvedFallbackUrl = disableExternalFallback
+    ? (slide.fallbackImageUrl?.startsWith('data:') ? slide.fallbackImageUrl : '')
+    : slide.fallbackImageUrl || getCuratedSlidePhoto(slide.imagePrompt || slide.title || String(slide.id || '1'));
+  const hasVisual = Boolean(
+    slide.imageUrl ||
+      slide.customImageUrl ||
+      (disableExternalFallback ? slide.fallbackImageUrl?.startsWith('data:') : slide.fallbackImageUrl)
+  );
 
   // Template Identification
   // ONLY activate custom template preview if the user generated WITH the template feature
@@ -536,19 +545,19 @@ export default function SlideCanvas({
     // ─── Cover Title Slide (Strictly matches template reference designs) ───
     if (slide.layoutId === 'cover-title' || layout === 'cover') {
       if (isPitchDeck) {
-        // Freesia Pitch Deck: Asymmetric, left-aligned, bold white display title, elegant pink subtitle, NO tag pill, NO description
+        // Freesia Pitch Deck: Asymmetric, left-aligned display title, vibrant pink/contrast subtitle
         return (
           <div className="relative z-10 w-full flex flex-col items-start justify-center text-left pl-6 pr-14 min-w-0">
-            <h1 className={`${compact ? 'text-[24px]' : 'text-[32px]'} font-black text-white leading-[1.12] tracking-tight w-full max-w-[85%] line-clamp-2 break-words`}>
+            <h1 className={`${compact ? 'text-[24px]' : 'text-[32px]'} font-black leading-[1.12] tracking-tight w-full max-w-[85%] line-clamp-2 break-words ${isDark ? 'text-white' : 'text-[#09363C]'}`}>
               {slide.title}
             </h1>
             {slide.subtitle && (
-              <p className="mt-2 text-[12px] font-semibold tracking-wide text-[#FFCEE1]/90 w-full max-w-[80%] line-clamp-2 break-words">
+              <p className={`mt-2 text-[12px] font-semibold tracking-wide w-full max-w-[80%] line-clamp-2 break-words ${accentSubtitleClass}`}>
                 {slide.subtitle}
               </p>
             )}
             {slide.description && slide.description !== slide.subtitle && (
-              <p className="mt-1.5 text-[10px] font-medium leading-relaxed text-[#FFCEE1]/70 w-full max-w-[85%] line-clamp-2 break-words">
+              <p className={`mt-1.5 text-[10px] font-medium leading-relaxed w-full max-w-[85%] line-clamp-2 break-words ${subtitleClass}`}>
                 {slide.description}
               </p>
             )}
@@ -2074,8 +2083,12 @@ export default function SlideCanvas({
   return (
     <div
       className={`relative w-full ${
-        compact ? 'aspect-[16/8.6] px-4 py-3' : 'aspect-[16/9.5] px-5 py-4'
-      } rounded-2xl border overflow-hidden flex items-center transition-all ${stageBgClass}`}
+        fullBleed
+          ? 'h-full px-6 py-4 rounded-none border-0'
+          : compact
+          ? 'aspect-[16/8.6] px-4 py-3 rounded-2xl border'
+          : 'aspect-[16/9.5] px-5 py-4 rounded-2xl border'
+      } overflow-hidden flex items-center transition-all ${stageBgClass}`}
     >
       {/* ─── Default SlideFlow Ambient Glowing Circles (Active when template feature is NOT selected) ─── */}
       {!isTemplate && !isMinimal && designMatch && (
@@ -2108,10 +2121,10 @@ export default function SlideCanvas({
           >
             <path
               d="M50 0C100 45 130 15 170 70C210 125 180 180 200 200L200 0Z"
-              fill="url(#freesiaPinkGradient)"
+              fill={`url(#${gradId})`}
             />
             <defs>
-              <linearGradient id="freesiaPinkGradient" x1="0" y1="0" x2="1" y2="1">
+              <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
                 <stop stopColor="#F52572" />
                 <stop offset="1" stopColor="#FA66BD" />
               </linearGradient>

@@ -46,14 +46,18 @@ export async function fetchProxyImageBytes(imageUrl, timeoutMs = 3500) {
   if (imageUrl.startsWith('data:')) {
     try {
       const commaIdx = imageUrl.indexOf(',');
-      const base64Str = commaIdx !== -1 ? imageUrl.slice(commaIdx + 1) : imageUrl;
-      const binary = globalThis.atob(base64Str);
-      const len = binary.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        bytes[i] = binary.charCodeAt(i);
+      const meta = commaIdx !== -1 ? imageUrl.slice(5, commaIdx) : '';
+      const payload = commaIdx !== -1 ? imageUrl.slice(commaIdx + 1) : imageUrl;
+      if (!meta || meta.includes('base64')) {
+        const binary = globalThis.atob(payload.replace(/\s+/g, ''));
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
       }
-      return bytes;
+      return new globalThis.TextEncoder().encode(decodeURIComponent(payload));
     } catch (err) {
       console.warn('[SlideFlow] Direct base64 decode failed:', err.message);
       return null;
