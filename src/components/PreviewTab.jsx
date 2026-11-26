@@ -17,6 +17,7 @@ import {
 } from './Icons';
 import CustomSelect from './CustomSelect';
 import SlideCanvas, { slideHasReplaceableVisual } from './preview/SlideCanvas';
+import { isPresetTemplateDeck } from '../utils/exportSlideHelpers';
 
 const THEME_OPTIONS = [
   {
@@ -212,6 +213,7 @@ export default function PreviewTab({
   theme,
   onThemeChange,
   designMatchEnabled,
+  isTemplateDeck: isTemplateDeckProp,
   onOpenSubView,
   onInsertFigma,
   onQuickExport,
@@ -240,6 +242,8 @@ export default function PreviewTab({
 
   const currentSlide = slides[activeSlideIndex] || slides[0];
   const hasReplaceableVisual = slideHasReplaceableVisual(currentSlide);
+  const isTemplateDeck =
+    typeof isTemplateDeckProp === 'boolean' ? isTemplateDeckProp : isPresetTemplateDeck(slides);
 
   const actionRows = [
     {
@@ -253,9 +257,12 @@ export default function PreviewTab({
     {
       id: 'change-layout',
       title: 'Change Layout',
-      subtitle: 'Try different slide layouts',
+      subtitle: isTemplateDeck
+        ? 'Disabled for preset templates (Pitch, Case Study, Client Review)'
+        : 'Try different slide layouts',
       icon: LayoutIcon,
-      iconColor: 'text-[var(--sf-text-muted)]',
+      iconColor: isTemplateDeck ? 'text-[var(--sf-text-faint)]' : 'text-[var(--sf-text-muted)]',
+      disabled: isTemplateDeck,
     },
     {
       id: 'replace-visuals',
@@ -272,10 +279,13 @@ export default function PreviewTab({
     {
       id: 'design-match',
       title: 'Design Match',
-      subtitle: 'Apply your Figma styles (colors, typography)',
+      subtitle: isTemplateDeck
+        ? 'Disabled for preset templates (Pitch, Case Study, Client Review)'
+        : 'Apply your Figma styles (colors, typography)',
       icon: SparklesIcon,
-      iconColor: 'text-[var(--sf-accent-text)]',
-      badge: 'New',
+      iconColor: isTemplateDeck ? 'text-[var(--sf-text-faint)]' : 'text-[var(--sf-accent-text)]',
+      badge: isTemplateDeck ? undefined : 'New',
+      disabled: isTemplateDeck,
     },
   ];
 
@@ -345,8 +355,9 @@ export default function PreviewTab({
             <button
               type="button"
               onClick={() => onOpenSubView('change-layout')}
-              className="h-8 px-2.5 rounded-xl bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center gap-1.5 text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] hover:text-[var(--sf-accent-text)] transition-colors cursor-pointer"
-              title="Change layout of this slide"
+              disabled={isTemplateDeck}
+              className="h-8 px-2.5 rounded-xl bg-[var(--sf-surface)] border border-[var(--sf-border)] flex items-center gap-1.5 text-[var(--sf-text-2)] hover:border-[var(--sf-accent)] hover:text-[var(--sf-accent-text)] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title={isTemplateDeck ? 'Change Layout disabled for preset templates' : 'Change layout of this slide'}
             >
               <LayoutIcon className="w-3.5 h-3.5" />
               <span className="text-[11.5px] font-semibold">Change Layout</span>

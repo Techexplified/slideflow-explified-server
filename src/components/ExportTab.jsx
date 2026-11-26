@@ -16,6 +16,7 @@ import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from '../utils/i
 import {
   ensureFigmaCompatibleImageBytes,
   getCuratedSlidePhoto,
+  isPresetTemplateDeck,
   shouldSlideUseCuratedVisual,
 } from '../utils/exportSlideHelpers';
 import SlideCanvas from './preview/SlideCanvas';
@@ -62,6 +63,8 @@ export default function ExportTab({
   onSelectExport,
 }) {
   const isLight = uiMode === 'light';
+  const isTemplateDeck = isPresetTemplateDeck(slides);
+  const effectiveDesignMatch = isTemplateDeck ? false : designMatch;
   const coverSlide = slides[0] || {
     tag: 'Product Pitch',
     title: 'Design Tool\nfor Faster UX',
@@ -144,7 +147,7 @@ export default function ExportTab({
               slides: processedSlides,
               theme,
               uiMode,
-              designMatch,
+              designMatch: effectiveDesignMatch,
               presentationType,
               layout: mappedLayout,
             },
@@ -159,7 +162,7 @@ export default function ExportTab({
       if (selectedExport === 'pptx') {
         await downloadAsPptx(slides, theme || 'auto', presentationType || 'pitch', {
           uiMode,
-          designMatch,
+          designMatch: effectiveDesignMatch,
         });
         setExportState('done');
         setTimeout(() => setExportState('idle'), 2500);
@@ -169,7 +172,7 @@ export default function ExportTab({
       if (selectedExport === 'pdf') {
         await downloadAsPdf(slides, theme || 'auto', presentationType || 'pitch', {
           uiMode,
-          designMatch,
+          designMatch: effectiveDesignMatch,
         });
         setExportState('done');
         setTimeout(() => setExportState('idle'), 2500);
@@ -179,7 +182,7 @@ export default function ExportTab({
       if (selectedExport === 'png') {
         await downloadAsPng(slides, theme || 'auto', {
           uiMode,
-          designMatch,
+          designMatch: effectiveDesignMatch,
           presentationType: presentationType || 'pitch',
         });
         setExportState('done');
@@ -243,7 +246,7 @@ export default function ExportTab({
                 theme={theme}
                 uiMode={uiMode}
                 compact
-                designMatch={designMatch}
+                designMatch={effectiveDesignMatch}
               />
 
               <div
@@ -321,10 +324,14 @@ export default function ExportTab({
             <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">Editable Slides</div>
             <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">Fully customizable</div>
           </div>
-          <div className="flex flex-col items-center">
+          <div className={`flex flex-col items-center ${isTemplateDeck ? 'opacity-50' : ''}`}>
             <LayersIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
-            <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">Design Matched</div>
-            <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">Uses your Figma styles</div>
+            <div className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">
+              {isTemplateDeck ? 'Template Styled' : 'Design Matched'}
+            </div>
+            <div className="text-[10.5px] text-[var(--sf-text-muted)] leading-tight mt-0.5">
+              {isTemplateDeck ? 'Disabled for templates' : 'Uses your Figma styles'}
+            </div>
           </div>
           <div className="flex flex-col items-center">
             <SparklesIcon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />

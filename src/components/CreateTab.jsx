@@ -1068,21 +1068,31 @@ export default function CreateTab({
               },
             ].map((feat) => {
               const Icon = feat.icon;
+              const isDisabledForTemplate = feat.key === 'designMatch' && inputSource === 'template';
               return (
                 <div
                   key={feat.key}
+                  aria-disabled={isDisabledForTemplate || undefined}
                   style={{
                     backgroundColor: 'var(--sf-feature-card)',
-                    borderColor: 'var(--sf-feature-card-border)',
+                    borderColor: isDisabledForTemplate ? 'var(--sf-border)' : 'var(--sf-feature-card-border)',
                   }}
-                  className="flex flex-col items-center text-center px-2 py-2.5 rounded-xl border shadow-[0_2px_10px_rgba(124,58,237,0.12)] select-none"
+                  className={`flex flex-col items-center text-center px-2 py-2.5 rounded-xl border select-none transition-opacity ${
+                    isDisabledForTemplate
+                      ? 'opacity-45 cursor-not-allowed'
+                      : 'shadow-[0_2px_10px_rgba(124,58,237,0.12)]'
+                  }`}
                 >
-                  <Icon className="w-5 h-5 text-[var(--sf-accent-text)] mb-1.5" />
+                  <Icon
+                    className={`w-5 h-5 mb-1.5 ${
+                      isDisabledForTemplate ? 'text-[var(--sf-text-faint)]' : 'text-[var(--sf-accent-text)]'
+                    }`}
+                  />
                   <span className="text-[11.5px] font-bold text-[var(--sf-text)] leading-tight">
                     {feat.title}
                   </span>
                   <span className="text-[10px] text-[var(--sf-text-muted)] leading-tight mt-0.5">
-                    {feat.desc}
+                    {isDisabledForTemplate ? 'Disabled for templates' : feat.desc}
                   </span>
                 </div>
               );

@@ -5,6 +5,7 @@ import {
 } from '../Icons';
 import SubScreenHeader from './SubScreenHeader';
 import SlideCanvas from './SlideCanvas';
+import { isPresetTemplateDeck } from '../../utils/exportSlideHelpers';
 
 export default function DesignMatchView({
   uiMode,
@@ -14,7 +15,10 @@ export default function DesignMatchView({
   onApplyDesignMatch,
   onBack,
 }) {
-  const [useFigmaStyles, setUseFigmaStyles] = useState(designMatchEnabled);
+  const isTemplateSlide = isPresetTemplateDeck(slide ? [slide] : []);
+  const [useFigmaStyles, setUseFigmaStyles] = useState(
+    isTemplateSlide ? false : designMatchEnabled
+  );
   const [expandedRow, setExpandedRow] = useState(null);
 
   const toggleRow = (id) => {
@@ -22,6 +26,7 @@ export default function DesignMatchView({
   };
 
   const handleApply = () => {
+    if (isTemplateSlide) return;
     onApplyDesignMatch({ enabled: useFigmaStyles });
     onBack();
   };
@@ -32,7 +37,9 @@ export default function DesignMatchView({
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2.5 pb-4 space-y-4">
         <p className="text-[12.5px] text-[var(--sf-text-muted)] leading-snug">
-          Apply your Figma styles to slides for a consistent look.
+          {isTemplateSlide
+            ? 'Design Match is disabled for preset template presentations (Product Pitch, Case Study, Client Review).'
+            : 'Apply your Figma styles to slides for a consistent look.'}
         </p>
 
         {/* Live Slide Preview */}
@@ -41,7 +48,7 @@ export default function DesignMatchView({
           theme={theme}
           uiMode={uiMode}
           compact
-          designMatch={useFigmaStyles}
+          designMatch={isTemplateSlide ? false : useFigmaStyles}
         />
 
         {/* Use Figma Styles Toggle */}
@@ -50,17 +57,20 @@ export default function DesignMatchView({
           <button
             type="button"
             role="switch"
-            aria-checked={useFigmaStyles}
-            onClick={() => setUseFigmaStyles((v) => !v)}
-            className={`relative w-12 h-7 rounded-full transition-all cursor-pointer ${
-              useFigmaStyles
-                ? 'bg-[var(--sf-accent)] shadow-[0_0_12px_rgba(139,92,246,0.4)]'
-                : 'bg-[var(--sf-switch-off)]'
+            aria-checked={isTemplateSlide ? false : useFigmaStyles}
+            disabled={isTemplateSlide}
+            onClick={() => !isTemplateSlide && setUseFigmaStyles((v) => !v)}
+            className={`relative w-12 h-7 rounded-full transition-all ${
+              isTemplateSlide
+                ? 'bg-[var(--sf-switch-off)] opacity-50 cursor-not-allowed'
+                : useFigmaStyles
+                ? 'bg-[var(--sf-accent)] shadow-[0_0_12px_rgba(139,92,246,0.4)] cursor-pointer'
+                : 'bg-[var(--sf-switch-off)] cursor-pointer'
             }`}
           >
             <span
               className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
-                useFigmaStyles ? 'translate-x-5' : 'translate-x-0'
+                !isTemplateSlide && useFigmaStyles ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
@@ -174,8 +184,9 @@ export default function DesignMatchView({
       <div className="shrink-0 px-4 pt-2.5 pb-4 bg-[var(--sf-bg)] border-t border-[var(--sf-border-subtle)] transition-colors">
         <button
           type="button"
+          disabled={isTemplateSlide}
           onClick={handleApply}
-          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer"
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-[15px] flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(124,58,237,0.42)] ring-1 ring-white/15 transition-all cursor-pointer"
         >
           <CheckIcon className="w-4 h-4" />
           <span>Apply Design Match</span>

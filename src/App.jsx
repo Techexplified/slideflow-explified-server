@@ -8,6 +8,7 @@ import ChangeLayoutView from './components/preview/ChangeLayoutView';
 import ReplaceVisualsView from './components/preview/ReplaceVisualsView';
 import DesignMatchView from './components/preview/DesignMatchView';
 import { EXAMPLE_PROMPTS, INITIAL_SLIDES } from './data/mockSlides';
+import { isPresetTemplateDeck } from './utils/exportSlideHelpers';
 
 const API_BASE_URL = 'http://localhost:3000';
 
@@ -89,6 +90,8 @@ export default function App() {
   };
 
   const currentSlide = slides[activeSlideIndex] || slides[0];
+  const isTemplateDeck = isPresetTemplateDeck(slides);
+  const effectiveDesignMatch = isTemplateDeck ? false : v2Features.designMatch;
   const isInPreviewSubView = activeTab === 'preview' && Boolean(previewSubView);
 
   const handleTabChange = (nextTab) => {
@@ -178,6 +181,10 @@ export default function App() {
         }
       }
 
+      const resolvedV2Features = isTemplateSource
+        ? { ...v2Features, designMatch: false }
+        : v2Features;
+
       const payload = {
         topic: resolvedTopic,
         description: resolvedTopic,
@@ -188,7 +195,7 @@ export default function App() {
         theme: theme || 'auto',
         layout: isTemplateSource ? 'auto' : slideLayout || 'auto',
         presentationType: presentationType === 'custom' ? customType || 'custom' : presentationType,
-        v2Features,
+        v2Features: resolvedV2Features,
         inputSource,
         frames: isFramesSource ? selectedFrames : [],
         document: inputSource === 'document' && docFile ? {
@@ -314,8 +321,12 @@ export default function App() {
             onDeleteSlide={handleDeleteSlide}
             theme={theme}
             onThemeChange={setTheme}
-            designMatchEnabled={v2Features.designMatch}
-            onOpenSubView={setPreviewSubView}
+            designMatchEnabled={effectiveDesignMatch}
+            isTemplateDeck={isTemplateDeck}
+            onOpenSubView={(view) => {
+              if ((view === 'design-match' || view === 'change-layout') && isTemplateDeck) return;
+              setPreviewSubView(view);
+            }}
             onInsertFigma={() => {
               setSelectedExport('figma');
               setActiveTab('export');
@@ -334,7 +345,7 @@ export default function App() {
             activeSlideIndex={activeSlideIndex}
             onSelectSlide={setActiveSlideIndex}
             theme={theme}
-            designMatch={v2Features.designMatch}
+            designMatch={effectiveDesignMatch}
             onApply={handleUpdateSlide}
             onBack={() => setPreviewSubView(null)}
           />
@@ -377,7 +388,7 @@ export default function App() {
             uiMode={uiMode}
             slide={currentSlide}
             theme={theme}
-            designMatchEnabled={v2Features.designMatch}
+            designMatchEnabled={effectiveDesignMatch}
             onApplyDesignMatch={({ enabled }) =>
               setV2Features((prev) => ({ ...prev, designMatch: enabled }))
             }
@@ -390,7 +401,7 @@ export default function App() {
             uiMode={uiMode}
             slides={slides}
             theme={theme}
-            designMatch={v2Features.designMatch}
+            designMatch={effectiveDesignMatch}
             slideLayout={slideLayout}
             presentationType={presentationType}
             selectedExport={selectedExport}

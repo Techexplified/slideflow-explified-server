@@ -61,6 +61,18 @@ export function detectImageMimeType(bytes) {
   return 'application/octet-stream';
 }
 
+export function isPresetTemplateDeck(slides = []) {
+  if (!Array.isArray(slides) || slides.length === 0) return false;
+  return slides.some(
+    (s) =>
+      Boolean(s?.isTemplatePresentation) ||
+      Boolean(s?.templateId && s.templateId !== 'default') ||
+      s?.mockupClass === 'magenta-navy' ||
+      s?.mockupClass === 'clinical-bg' ||
+      s?.mockupClass === 'client-review-bg'
+  );
+}
+
 export function detectTemplateKind(slide, allSlides = [], presentationType = '') {
   // Align strictly with SlideCanvas.jsx per-slide template identification:
   // only treat deck/slide as a custom template when templateId != 'default' or isTemplatePresentation is true.
