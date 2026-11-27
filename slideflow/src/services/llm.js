@@ -55,20 +55,25 @@ export const LLM_CONFIG = {
 
   OPENROUTER: {
     PRIMARY:
-      process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.0-flash-lite-preview:free",
+      process.env.OPENROUTER_MODEL?.trim() || "nvidia/nemotron-3.5-super-vl:free",
     FALLBACKS: [
-      "google/gemini-2.0-flash-lite-preview:free",
-      "meta-llama/llama-3.2-3b-instruct:free",
-      "deepseek/deepseek-r1:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3-nano-omni:free",
+
+    // Google LLMs
+    "google/gemma-4-26b-a4b-it:free",
+    "google/gemma-4-31b-it:free",
     ],
   },
 
   GROQ: {
-    PRIMARY: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
+    PRIMARY: process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b",
     FALLBACKS: [
       "openai/gpt-oss-20b",
+      "qwen/qwen3.8-27b",
       "openai/gpt-oss-120b",
-      "llama-3.1-8b-instant",
     ],
   },
 
@@ -77,8 +82,8 @@ export const LLM_CONFIG = {
     FALLBACKS: [
       "nvidia/nemotron-3.5-bolt-e4b",
       "nvidia/nemotron-3.5-lightning-30b-a3b",
-     "nvidia/nemotron-3-ultra-550b-a55b",
-     "mistralai/mistral-large-4",
+      "nvidia/nemotron-3-ultra-550b-a55b",
+      "mistralai/mistral-large-4",
       "minimaxai/minimax-m3.1-flash",
       "z-ai/glm-5-3-flash"
     ],

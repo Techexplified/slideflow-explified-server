@@ -16,9 +16,135 @@ import { fetchProxyImageBytes } from './imageDegradation.js';
 import {
   detectImageMimeType,
   getCuratedSlidePhoto,
+  getGoogleFontCssUrl,
+  normalizeFontName,
+  resolveFontOption,
   shouldSlideUseCuratedVisual,
   uint8ToBase64,
 } from './exportSlideHelpers.js';
+
+const embeddedFontCssCache = new Map();
+
+function guessFontMimeType(url, headerType = '') {
+  const cleanHeader = String(headerType || '').split(';')[0].trim();
+  if (cleanHeader && cleanHeader.startsWith('font/')) return cleanHeader;
+  const lower = String(url || '').toLowerCase();
+  if (lower.includes('.woff2') || cleanHeader.includes('woff2')) return 'font/woff2';
+  if (lower.includes('.woff') || cleanHeader.includes('woff')) return 'font/woff';
+  if (lower.includes('.ttf') || cleanHeader.includes('ttf')) return 'font/ttf';
+  if (lower.includes('.otf') || cleanHeader.includes('opentype')) return 'font/opentype';
+  return 'font/woff2';
+}
+
+/**
+ * Ensures the browser has loaded and activated the selected webfont weights before DOM measurement.
+ */
+async function ensureFontLoaded(fontName) {
+  if (typeof document === 'undefined' || !document.fonts) return;
+  const clean = normalizeFontName(fontName);
+  const opt = resolveFontOption(clean);
+  const family = opt?.figmaFamily || clean || 'Plus Jakarta Sans';
+  const weights = [400, 500, 600, 700, 800];
+
+  const loadTasks =
+    !opt?.isSystem && typeof document.fonts.load === 'function'
+      ? weights.map((w) => document.fonts.load(`${w} 16px "${family}"`).catch(() => []))
+      : [];
+
+  const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 2500));
+  await Promise.race([
+    Promise.all([
+      Promise.allSettled(loadTasks),
+      document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
+    ]),
+    timeoutPromise,
+  ]);
+}
+
+async function fetchGoogleFontCssText(cssUrl, fontName) {
+  if (typeof fetch !== 'function' || !cssUrl) return '';
+  const urlsToTry = [cssUrl];
+  const clean = normalizeFontName(fontName);
+  if (clean && cssUrl.includes(':wght@')) {
+    const encoded = encodeURIComponent(clean).replace(/%20/g, '+');
+    urlsToTry.push(`https://fonts.googleapis.com/css2?family=${encoded}&display=swap`);
+  }
+
+  for (const url of urlsToTry) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        return await res.text();
+      }
+    } catch {
+      // Try next URL or fall back gracefully
+    }
+  }
+  return '';
+}
+
+/**
+ * Fetches Google Fonts CSS and inlines @font-face binaries as base64 data URIs so html-to-image
+ * preserves webfonts inside Figma's cross-origin sandbox without hitting document.styleSheets[0].
+ */
+export async function buildEmbeddedFontCss(fontName) {
+  const clean = normalizeFontName(fontName);
+  const opt = resolveFontOption(clean);
+  const cssUrl = getGoogleFontCssUrl(clean);
+
+  await ensureFontLoaded(clean);
+
+  if (!cssUrl && opt?.isSystem) {
+    return '/* system font */';
+  }
+  if (!cssUrl) return '';
+
+  const cacheKey = clean.toLowerCase() || '__default__';
+  if (embeddedFontCssCache.has(cacheKey)) {
+    return embeddedFontCssCache.get(cacheKey);
+  }
+
+  const pending = (async () => {
+    const cssText = await fetchGoogleFontCssText(cssUrl, clean);
+    if (!cssText) return '';
+
+    const rawUrlMatches = Array.from(cssText.matchAll(/url\((['"]?)(https?:\/\/[^'")]+)\1\)/g));
+    if (rawUrlMatches.length === 0) return cssText;
+
+    const uniqueUrls = Array.from(new Set(rawUrlMatches.map((m) => m[2])));
+    const dataUriMap = new Map();
+
+    await Promise.all(
+      uniqueUrls.map(async (assetUrl) => {
+        try {
+          const fontRes = await fetch(assetUrl);
+          if (!fontRes.ok) return;
+          const buf = await fontRes.arrayBuffer();
+          const mime = guessFontMimeType(assetUrl, fontRes.headers?.get?.('content-type'));
+          const b64 = uint8ToBase64(new Uint8Array(buf));
+          if (b64) {
+            dataUriMap.set(assetUrl, `data:${mime};base64,${b64}`);
+          }
+        } catch {
+          // Leave failed subset un-replaced; other subsets still succeed
+        }
+      })
+    );
+
+    if (dataUriMap.size === 0) return '';
+
+    return cssText.replace(/url\((['"]?)(https?:\/\/[^'")]+)\1\)/g, (full, _quote, url) => {
+      const dataUri = dataUriMap.get(url);
+      return dataUri ? `url("${dataUri}")` : full;
+    });
+  })();
+
+  const result = await pending;
+  if (result) {
+    embeddedFontCssCache.set(cacheKey, result);
+  }
+  return result;
+}
 
 async function resolveImageToDataUri(url) {
   if (!url || typeof url !== 'string') return '';
@@ -140,6 +266,7 @@ export async function captureSlidesAsPngDataUrls(
   try {
     for (let i = 0; i < slides.length; i += 1) {
       const preparedSlide = await prepareSlideForCapture(slides[i]);
+      const embeddedFontCss = await buildEmbeddedFontCss(preparedSlide?.fontFamily);
 
       if (fullContent) {
         let scale = 1;
@@ -202,6 +329,7 @@ export async function captureSlidesAsPngDataUrls(
         height: stageH,
         pixelRatio,
         cacheBust: false,
+        ...(embeddedFontCss ? { fontEmbedCSS: embeddedFontCss } : {}),
       };
 
       let pngDataUrl;
@@ -209,7 +337,7 @@ export async function captureSlidesAsPngDataUrls(
         pngDataUrl = await toPng(targetEl, baseOptions);
       } catch {
         // Fallback when iframe security rules block cross-origin font CSS reading
-        pngDataUrl = await toPng(targetEl, { ...baseOptions, skipFonts: true });
+        pngDataUrl = await toPng(targetEl, { width: stageW, height: stageH, pixelRatio, cacheBust: false, skipFonts: true });
       }
 
       results.push(pngDataUrl);

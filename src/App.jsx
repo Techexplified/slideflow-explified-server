@@ -37,9 +37,10 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState(null);
 
-  // Figma Frames selection & document colors state
+  // Figma Frames selection & document styles state
   const [selectedFrames, setSelectedFrames] = useState([]);
   const [figmaColors, setFigmaColors] = useState([]);
+  const [figmaFonts, setFigmaFonts] = useState([]);
 
   // Preview & Export state
   const [slides, setSlides] = useState(INITIAL_SLIDES);
@@ -66,13 +67,16 @@ export default function App() {
         }
       } else if (msg.type === 'figma-colors' && Array.isArray(msg.colors)) {
         setFigmaColors(msg.colors);
+      } else if (msg.type === 'figma-fonts' && Array.isArray(msg.fonts)) {
+        setFigmaFonts(msg.fonts);
       }
     };
 
     window.addEventListener('message', handlePluginMessage);
-    // Request initial selection and document colors from Figma canvas
+    // Request initial selection and document styles from Figma canvas
     parent.postMessage({ pluginMessage: { type: 'request-selection' } }, '*');
     parent.postMessage({ pluginMessage: { type: 'request-figma-colors' } }, '*');
+    parent.postMessage({ pluginMessage: { type: 'request-figma-fonts' } }, '*');
 
     return () => window.removeEventListener('message', handlePluginMessage);
   }, []);
@@ -331,6 +335,7 @@ export default function App() {
               if ((view === 'design-match' || view === 'change-layout') && isTemplateDeck) return;
               if (view === 'design-match') {
                 parent.postMessage({ pluginMessage: { type: 'request-figma-colors' } }, '*');
+                parent.postMessage({ pluginMessage: { type: 'request-figma-fonts' } }, '*');
               }
               setPreviewSubView(view);
             }}
@@ -372,7 +377,15 @@ export default function App() {
                 handleUpdateSlide(currentSlide.id, { layout: updated });
               } else if (updated && updated.id) {
                 setSlides((prev) =>
-                  prev.map((s) => (s.id === updated.id ? updated : s))
+                  prev.map((s) =>
+                    s.id === updated.id
+                      ? {
+                          ...updated,
+                          backgroundColor: updated.backgroundColor || s.backgroundColor || '',
+                          fontFamily: updated.fontFamily || s.fontFamily || '',
+                        }
+                      : s
+                  )
                 );
               }
             }}
@@ -399,12 +412,14 @@ export default function App() {
             theme={theme}
             designMatchEnabled={effectiveDesignMatch}
             figmaColors={figmaColors}
-            onApplyDesignMatch={({ enabled, backgroundColor = '' }) => {
+            figmaFonts={figmaFonts}
+            onApplyDesignMatch={({ enabled, backgroundColor = '', fontFamily = '' }) => {
               setV2Features((prev) => ({ ...prev, designMatch: enabled }));
               setSlides((prev) =>
                 prev.map((s) => ({
                   ...s,
                   backgroundColor: enabled ? backgroundColor : '',
+                  fontFamily: enabled ? fontFamily : '',
                 }))
               );
             }}

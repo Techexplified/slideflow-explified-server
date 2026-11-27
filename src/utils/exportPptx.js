@@ -19,6 +19,7 @@ import {
   normalizeSlideMetrics,
   parseCardPoint,
   resolveExportPalette,
+  resolveFontOption,
   uint8ToBase64,
 } from './exportSlideHelpers.js';
 
@@ -718,11 +719,22 @@ export async function downloadAsPptx(
   pptx.title = (rawSlides[0]?.title || 'SlideFlow Presentation').replace(/\n/g, ' ');
   pptx.layout = 'LAYOUT_WIDE';
 
+  const deckDefaultSlide = rawSlides.find(
+    (s) => detectTemplateKind(s, rawSlides, presentationType) === 'default' && resolveFontOption(s?.fontFamily)
+  );
+  const deckCustomFont = deckDefaultSlide ? resolveFontOption(deckDefaultSlide.fontFamily) : null;
+  const deckFallbackFace = rawSlides.some((s) => detectTemplateKind(s, rawSlides, presentationType) === 'client')
+    ? 'Arial'
+    : 'Segoe UI';
+  const deckThemeFace = deckCustomFont ? deckCustomFont.pptxFace : deckFallbackFace;
+  pptx.theme = { headFontFace: deckThemeFace, bodyFontFace: deckThemeFace };
+
   for (let idx = 0; idx < rawSlides.length; idx += 1) {
     const slide = rawSlides[idx] || {};
     const kind = detectTemplateKind(slide, rawSlides, presentationType);
     const palette = resolveExportPalette(kind, theme, uiMode, slide?.backgroundColor);
-    const fontFace = kind === 'client' ? 'Arial' : 'Segoe UI';
+    const customFontMeta = kind === 'default' ? resolveFontOption(slide?.fontFamily) : null;
+    const fontFace = customFontMeta ? customFontMeta.pptxFace : kind === 'client' ? 'Arial' : 'Segoe UI';
 
     const pSlide = pptx.addSlide();
     renderSlideBackdrop(pSlide, pptx, palette, designMatch);
@@ -877,7 +889,7 @@ export async function downloadAsPptx(
           contacts.forEach((cItem, cIdx) => {
             const cx = startX + cIdx * slotW;
             pSlide.addShape(pptx.ShapeType.ellipse, { x: cx, y: currY + 0.08, w: 0.42, h: 0.42, fill: { color: 'A694FF' }, line: { color: '1E1B4B', width: 0.9, transparency: 55 } });
-            pSlide.addText(cItem.icon, { x: cx, y: currY + 0.08, w: 0.42, h: 0.42, fontSize: 12.5, bold: true, color: '1E1B4B', align: 'center', valign: 'middle', margin: 0 });
+            pSlide.addText(cItem.icon, { x: cx, y: currY + 0.08, w: 0.42, h: 0.42, fontSize: 12.5, bold: true, color: '1E1B4B', align: 'center', valign: 'middle', fontFace, margin: 0 });
             pSlide.addText(cItem.text, { x: cx + 0.52, y: currY + 0.08, w: slotW - 0.62, h: 0.42, fontSize: 14.5, bold: true, color: palette.isDark ? 'FFFFFF' : '1E1B4B', valign: 'middle', fontFace, margin: 0 });
           });
         }

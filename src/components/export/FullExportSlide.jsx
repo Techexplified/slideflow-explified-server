@@ -8,6 +8,7 @@ import {
   normalizeSlideMetrics,
   parseCardPoint,
   resolveExportPalette,
+  resolveFontOption,
 } from '../../utils/exportSlideHelpers.js';
 
 function getCleanTag(tag, fallback = '') {
@@ -1220,6 +1221,8 @@ export default function FullExportSlide({
     );
   };
 
+  const customFontMeta = !isPitchDeck && !isCaseStudy && !isClientReview ? resolveFontOption(slide?.fontFamily) : null;
+
   return (
     <div
       style={{
@@ -1229,7 +1232,9 @@ export default function FullExportSlide({
         overflow: 'hidden',
         background: stageBackground,
         color: `#${palette.title}`,
-        fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        fontFamily:
+          customFontMeta?.cssFamily ||
+          "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
       }}
     >
       {/* Decorative Backgrounds Matching SlideCanvas */}

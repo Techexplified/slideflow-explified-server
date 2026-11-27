@@ -130,6 +130,271 @@ export const DESIGN_MATCH_COLORS = [
   { name: 'Warm Sand', hex: '#FEFCE8' },
 ];
 
+export const DESIGN_MATCH_FONTS = [
+  {
+    name: 'Inter',
+    category: 'Sans',
+    description: 'Clean UI & product',
+    cssFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    pptxFace: 'Inter',
+    figmaFamily: 'Inter',
+    googleFamily: 'Inter:wght@400;500;600;700;800',
+  },
+  {
+    name: 'Poppins',
+    category: 'Sans',
+    description: 'Friendly geometric',
+    cssFamily: "'Poppins', -apple-system, BlinkMacSystemFont, sans-serif",
+    pptxFace: 'Poppins',
+    figmaFamily: 'Poppins',
+    googleFamily: 'Poppins:wght@400;500;600;700;800',
+  },
+  {
+    name: 'DM Sans',
+    category: 'Sans',
+    description: 'Crisp minimalist',
+    cssFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    pptxFace: 'DM Sans',
+    figmaFamily: 'DM Sans',
+    googleFamily: 'DM+Sans:wght@400;500;600;700',
+  },
+  {
+    name: 'Outfit',
+    category: 'Sans',
+    description: 'Modern studio',
+    cssFamily: "'Outfit', -apple-system, BlinkMacSystemFont, sans-serif",
+    pptxFace: 'Outfit',
+    figmaFamily: 'Outfit',
+    googleFamily: 'Outfit:wght@400;500;600;700;800',
+  },
+  {
+    name: 'Roboto',
+    category: 'Sans',
+    description: 'Neutral readable',
+    cssFamily: "'Roboto', -apple-system, BlinkMacSystemFont, sans-serif",
+    pptxFace: 'Roboto',
+    figmaFamily: 'Roboto',
+    googleFamily: 'Roboto:wght@400;500;700',
+  },
+  {
+    name: 'Arial',
+    category: 'Sans',
+    description: 'Universal PowerPoint & web',
+    cssFamily: "'Arial', Helvetica, sans-serif",
+    pptxFace: 'Arial',
+    figmaFamily: 'Arial',
+    isSystem: true,
+  },
+  {
+    name: 'Trebuchet MS',
+    category: 'Sans',
+    description: 'Clean Office presentation',
+    cssFamily: "'Trebuchet MS', 'Segoe UI', sans-serif",
+    pptxFace: 'Trebuchet MS',
+    figmaFamily: 'Trebuchet MS',
+    isSystem: true,
+  },
+  {
+    name: 'Montserrat',
+    category: 'Display',
+    description: 'Bold geometric',
+    cssFamily: "'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif",
+    pptxFace: 'Montserrat',
+    figmaFamily: 'Montserrat',
+    googleFamily: 'Montserrat:wght@400;500;600;700;800',
+  },
+  {
+    name: 'Space Grotesk',
+    category: 'Display',
+    description: 'Futuristic tech',
+    cssFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
+    pptxFace: 'Space Grotesk',
+    figmaFamily: 'Space Grotesk',
+    googleFamily: 'Space+Grotesk:wght@400;500;600;700',
+  },
+  {
+    name: 'Playfair Display',
+    category: 'Serif',
+    description: 'Luxury editorial',
+    cssFamily: "'Playfair Display', Georgia, serif",
+    pptxFace: 'Playfair Display',
+    figmaFamily: 'Playfair Display',
+    googleFamily: 'Playfair+Display:wght@400;600;700;800',
+  },
+  {
+    name: 'Merriweather',
+    category: 'Serif',
+    description: 'Executive editorial',
+    cssFamily: "'Merriweather', Georgia, serif",
+    pptxFace: 'Merriweather',
+    figmaFamily: 'Merriweather',
+    googleFamily: 'Merriweather:wght@400;700',
+  },
+  {
+    name: 'Lora',
+    category: 'Serif',
+    description: 'Warm classic',
+    cssFamily: "'Lora', Georgia, serif",
+    pptxFace: 'Lora',
+    figmaFamily: 'Lora',
+    googleFamily: 'Lora:wght@400;600;700',
+  },
+  {
+    name: 'Georgia',
+    category: 'Serif',
+    description: 'Classic timeless',
+    cssFamily: "Georgia, 'Times New Roman', serif",
+    pptxFace: 'Georgia',
+    figmaFamily: 'Georgia',
+    isSystem: true,
+  },
+  {
+    name: 'Times New Roman',
+    category: 'Serif',
+    description: 'Traditional universal',
+    cssFamily: "'Times New Roman', Georgia, serif",
+    pptxFace: 'Times New Roman',
+    figmaFamily: 'Times New Roman',
+    isSystem: true,
+  },
+  {
+    name: 'JetBrains Mono',
+    category: 'Mono',
+    description: 'Technical & data',
+    cssFamily: "'JetBrains Mono', 'Courier New', monospace",
+    pptxFace: 'JetBrains Mono',
+    figmaFamily: 'JetBrains Mono',
+    googleFamily: 'JetBrains+Mono:wght@400;500;700',
+  },
+  {
+    name: 'Space Mono',
+    category: 'Mono',
+    description: 'Developer deck',
+    cssFamily: "'Space Mono', 'Courier New', monospace",
+    pptxFace: 'Space Mono',
+    figmaFamily: 'Space Mono',
+    googleFamily: 'Space+Mono:wght@400;700',
+  },
+  {
+    name: 'Courier New',
+    category: 'Mono',
+    description: 'Universal monospace',
+    cssFamily: "'Courier New', Courier, monospace",
+    pptxFace: 'Courier New',
+    figmaFamily: 'Courier New',
+    isSystem: true,
+  },
+];
+
+const SYSTEM_FONT_NAMES = new Set([
+  'arial',
+  'helvetica',
+  'georgia',
+  'times new roman',
+  'times',
+  'courier new',
+  'courier',
+  'trebuchet ms',
+  'verdana',
+  'segoe ui',
+  'calibri',
+  'cambria',
+  'tahoma',
+  'impact',
+  'system-ui',
+]);
+
+const DEFAULT_SLIDE_GOOGLE_FAMILY = 'Plus+Jakarta+Sans:wght@400;500;600;700;800';
+
+export function normalizeFontName(fontName) {
+  if (!fontName || typeof fontName !== 'string') return '';
+  const clean = fontName.trim();
+  if (!clean || clean.toLowerCase() === 'default') return '';
+  return clean;
+}
+
+export function resolveFontOption(fontName) {
+  const clean = normalizeFontName(fontName);
+  if (!clean) return null;
+  const preset = DESIGN_MATCH_FONTS.find((f) => f.name.toLowerCase() === clean.toLowerCase());
+  if (preset) return preset;
+  const safeName = clean.replace(/["']/g, '');
+  return {
+    name: clean,
+    category: 'Figma',
+    description: 'Document font',
+    cssFamily: `'${safeName}', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif`,
+    pptxFace: safeName,
+    figmaFamily: safeName,
+    isSystem: SYSTEM_FONT_NAMES.has(safeName.toLowerCase()),
+  };
+}
+
+/**
+ * Returns the Google Fonts CSS2 URL for a slide's selected font, or '' for OS-built-in fonts.
+ */
+export function getGoogleFontCssUrl(fontName) {
+  const clean = normalizeFontName(fontName);
+  if (!clean || clean.toLowerCase() === 'plus jakarta sans') {
+    return `https://fonts.googleapis.com/css2?family=${DEFAULT_SLIDE_GOOGLE_FAMILY}&display=swap`;
+  }
+  const opt = resolveFontOption(clean);
+  if (!opt || opt.isSystem || SYSTEM_FONT_NAMES.has(clean.toLowerCase())) {
+    return '';
+  }
+  if (opt.googleFamily) {
+    return `https://fonts.googleapis.com/css2?family=${opt.googleFamily}&display=swap`;
+  }
+  const encoded = encodeURIComponent(opt.figmaFamily || clean).replace(/%20/g, '+');
+  return `https://fonts.googleapis.com/css2?family=${encoded}:wght@400;700&display=swap`;
+}
+
+export function mergeAvailableFonts(figmaFonts = []) {
+  const seen = new Set();
+  const merged = [];
+
+  const pushFont = (item, fallbackSource) => {
+    const rawName = typeof item === 'string' ? item : item?.name;
+    const clean = normalizeFontName(rawName);
+    if (!clean || /[\r\n]/.test(clean) || clean.length > 36) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    const preset = DESIGN_MATCH_FONTS.find((f) => f.name.toLowerCase() === key);
+    if (preset) {
+      merged.push({
+        ...preset,
+        source: item?.source === 'figma-style' ? 'figma' : fallbackSource,
+      });
+      return;
+    }
+
+    const safeName = clean.replace(/["']/g, '');
+    merged.push({
+      name: clean,
+      category: item?.category || 'Sans',
+      description: item?.description || 'Figma font',
+      cssFamily: `'${safeName}', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif`,
+      pptxFace: safeName,
+      figmaFamily: safeName,
+      source: fallbackSource,
+    });
+  };
+
+  if (Array.isArray(figmaFonts)) {
+    figmaFonts
+      .filter((f) => f?.source === 'figma-style')
+      .forEach((f) => pushFont(f, 'figma'));
+  }
+  DESIGN_MATCH_FONTS.forEach((f) => pushFont(f, 'preset'));
+  if (Array.isArray(figmaFonts)) {
+    figmaFonts.forEach((f) => pushFont(f, 'figma'));
+  }
+
+  return merged;
+}
+
 export function normalizeHexColor(hex) {
   if (!hex || typeof hex !== 'string') return '';
   let clean = hex.trim().replace(/^#/, '');

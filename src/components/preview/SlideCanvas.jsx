@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { isHexColorDark, normalizeHexColor } from '../../utils/exportSlideHelpers';
+import { isHexColorDark, normalizeHexColor, resolveFontOption } from '../../utils/exportSlideHelpers';
 
 const CURATED_SLIDE_PHOTOS = [
   'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1000&q=80',
@@ -397,6 +397,14 @@ export default function SlideCanvas({
     Boolean(slide?.isTemplatePresentation) ||
     Boolean(slide?.templateId && slide?.templateId !== 'default');
   const customBgHex = !isTemplate ? normalizeHexColor(slide?.backgroundColor) : '';
+  const customFontMeta = !isTemplate ? resolveFontOption(slide?.fontFamily) : null;
+  const stageInlineStyle =
+    customBgHex || customFontMeta
+      ? {
+          ...(customBgHex ? { background: customBgHex } : {}),
+          ...(customFontMeta ? { fontFamily: customFontMeta.cssFamily } : {}),
+        }
+      : undefined;
   const isDark = customBgHex
     ? isHexColorDark(customBgHex)
     : theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
@@ -2131,7 +2139,7 @@ export default function SlideCanvas({
 
   return (
     <div
-      style={customBgHex ? { background: customBgHex } : undefined}
+      style={stageInlineStyle}
       className={`relative w-full ${
         fullBleed
           ? 'h-full px-6 py-4 rounded-none border-0'

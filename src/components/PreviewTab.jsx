@@ -21,6 +21,7 @@ import {
   isHexColorDark,
   isPresetTemplateDeck,
   normalizeHexColor,
+  resolveFontOption,
 } from '../utils/exportSlideHelpers';
 
 const THEME_OPTIONS = [
@@ -91,8 +92,15 @@ const QUICK_EXPORT_ITEMS = [
 function SlideMiniThumb({ slide, isLight }) {
   const isTplThumb = isPresetTemplateDeck([slide]);
   const customThumbBg = !isTplThumb ? normalizeHexColor(slide?.backgroundColor) : '';
+  const customThumbFont = !isTplThumb ? resolveFontOption(slide?.fontFamily) : null;
   const thumbIsLight = customThumbBg ? !isHexColorDark(customThumbBg) : isLight;
-  const thumbBgStyle = customThumbBg ? { background: customThumbBg } : undefined;
+  const thumbBgStyle =
+    customThumbBg || customThumbFont
+      ? {
+          ...(customThumbBg ? { background: customThumbBg } : {}),
+          ...(customThumbFont ? { fontFamily: customThumbFont.cssFamily } : {}),
+        }
+      : undefined;
   const thumbBg = customThumbBg ? '' : thumbIsLight ? 'bg-white' : 'bg-[#1C163A]';
   const barPrimary = thumbIsLight ? 'bg-[#CBD5E1]' : 'bg-[#DDD6FE]/70';
   const barMuted = thumbIsLight ? 'bg-[#E2E8F0]' : 'bg-white/25';

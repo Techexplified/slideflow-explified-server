@@ -129,6 +129,7 @@ interface SlideData {
   imageBytes?: Uint8Array | number[] | null;
   mockupClass?: string;
   backgroundColor?: string;
+  fontFamily?: string;
 }
 
 interface PluginMessage {
@@ -754,6 +755,84 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         };
       });
 
+      const baseFontTriple: Record<'Regular' | 'Medium' | 'Bold', FontName> = {
+        Regular: { family: "Inter", style: "Regular" },
+        Medium: { family: "Inter", style: "Medium" },
+        Bold: { family: "Inter", style: "Bold" },
+      };
+      let activeFontTriple = baseFontTriple;
+      const fontTripleCache = new Map<string, Record<'Regular' | 'Medium' | 'Bold', FontName>>();
+      let availableFigmaFonts: Font[] | null = null;
+
+      async function resolveSlideFontTriple(requestedFamily?: string): Promise<Record<'Regular' | 'Medium' | 'Bold', FontName>> {
+        const clean = String(requestedFamily || '').trim();
+        if (!clean || clean.toLowerCase() === 'default' || clean.toLowerCase() === 'inter') {
+          return baseFontTriple;
+        }
+        const cacheKey = clean.toLowerCase();
+        const cached = fontTripleCache.get(cacheKey);
+        if (cached) return cached;
+
+        if (!availableFigmaFonts && typeof figma.listAvailableFontsAsync === 'function') {
+          try {
+            availableFigmaFonts = await figma.listAvailableFontsAsync();
+          } catch {
+            availableFigmaFonts = [];
+          }
+        }
+
+        const compactKey = cacheKey.replace(/[\s_-]+/g, '');
+        let matchedFonts = (availableFigmaFonts || []).filter(
+          (f) => f.fontName.family.toLowerCase() === cacheKey
+        );
+        if (matchedFonts.length === 0) {
+          matchedFonts = (availableFigmaFonts || []).filter(
+            (f) => f.fontName.family.replace(/[\s_-]+/g, '').toLowerCase() === compactKey
+          );
+        }
+
+        const exactFamily = matchedFonts[0]?.fontName.family || clean;
+        const availableStyles = new Set(matchedFonts.map((f) => f.fontName.style));
+        const fallbackAvailableStyle =
+          matchedFonts.find((f) => !/italic|oblique/i.test(f.fontName.style))?.fontName.style ||
+          matchedFonts[0]?.fontName.style ||
+          '';
+
+        const pickStyle = async (candidates: string[], fallback: FontName): Promise<FontName> => {
+          const ordered = fallbackAvailableStyle && !candidates.includes(fallbackAvailableStyle)
+            ? [...candidates, fallbackAvailableStyle]
+            : candidates;
+          for (const st of ordered) {
+            if (availableStyles.size > 0 && !availableStyles.has(st)) continue;
+            try {
+              const fn: FontName = { family: exactFamily, style: st };
+              await figma.loadFontAsync(fn);
+              return fn;
+            } catch {
+              // try next style candidate
+            }
+          }
+          return fallback;
+        };
+
+        const regularFont = await pickStyle(
+          ['Regular', 'Normal', 'Book', 'Roman', '400'],
+          baseFontTriple.Regular
+        );
+        const mediumFont = await pickStyle(
+          ['Medium', '500', 'SemiBold', 'Semi Bold', '600', regularFont.style],
+          regularFont
+        );
+        const boldFont = await pickStyle(
+          ['Bold', '700', 'ExtraBold', 'Extra Bold', '800', 'SemiBold', 'Semi Bold', '600', 'Black', 'Heavy', regularFont.style],
+          mediumFont
+        );
+
+        const resolved = { Regular: regularFont, Medium: mediumFont, Bold: boldFont };
+        fontTripleCache.set(cacheKey, resolved);
+        return resolved;
+      }
+
       function createText(
         chars: string,
         fontSize: number,
@@ -762,7 +841,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         align: 'LEFT' | 'CENTER' | 'RIGHT' = 'LEFT'
       ): TextNode {
         const node = figma.createText();
-        node.fontName = { family: "Inter", style };
+        node.fontName = activeFontTriple[style] || baseFontTriple[style];
         node.characters = chars;
         node.fontSize = fontSize;
         node.fills = [{ type: 'SOLID', color }];
@@ -2632,6 +2711,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         const group = groupedContent[slideIdx];
         const primarySlide = group[0];
         const kind = detectFigmaTemplateKind(primarySlide, normalizedSlides, presentationType);
+        activeFontTriple =
+          kind === 'default' ? await resolveSlideFontTriple(primarySlide.fontFamily) : baseFontTriple;
         const themeColors = resolveFigmaThemeColors(
           kind,
           theme,
@@ -2665,6 +2746,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
 
           drawScreenCard(frame, screen1.type, screen1.desc, screen1.tag, screen1.imageBytes, 0, 0, 960, 1080, themeColors, screen1.layout, screen1.subtitle, extractRichBullets(screen1));
           if (screen2) {
+            const s2Kind = detectFigmaTemplateKind(screen2, normalizedSlides, presentationType);
+            activeFontTriple = s2Kind === 'default' ? await resolveSlideFontTriple(screen2.fontFamily) : baseFontTriple;
             drawScreenCard(frame, screen2.type, screen2.desc, screen2.tag, screen2.imageBytes, 960, 0, 960, 1080, themeColors, screen2.layout, screen2.subtitle, extractRichBullets(screen2));
           } else {
             drawScreenCard(frame, "Placeholder Screen", "Add another screen in setup.", "EMPTY", null, 960, 0, 960, 1080, themeColors);
@@ -2695,6 +2778,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
             const x = col * w;
             const y = row * h;
             if (screen) {
+              const sKind = detectFigmaTemplateKind(screen, normalizedSlides, presentationType);
+              activeFontTriple = sKind === 'default' ? await resolveSlideFontTriple(screen.fontFamily) : baseFontTriple;
               drawScreenCard(frame, screen.type, screen.desc, screen.tag, screen.imageBytes, x, y, w, h, themeColors, screen.layout, screen.subtitle, extractRichBullets(screen));
             } else {
               drawScreenCard(frame, `Grid Slot ${gIdx + 1}`, "Add more screen frames.", "EMPTY", null, x, y, w, h, themeColors);
@@ -2705,6 +2790,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         }
 
         if (addPageNumbers) {
+          activeFontTriple = kind === 'default' ? await resolveSlideFontTriple(primarySlide.fontFamily) : baseFontTriple;
           const pageNumNode = createText(String(slideIdx + 1), 22, "Medium", themeColors.descColor, "RIGHT");
           pageNumNode.x = 1800;
           pageNumNode.y = 992;
@@ -2724,6 +2810,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
     sendSelectionToUI();
   } else if (msg.type === 'request-figma-colors') {
     sendFigmaColorsToUI();
+  } else if (msg.type === 'request-figma-fonts') {
+    sendFigmaFontsToUI();
   } else if (msg.type === 'select-page-frames') {
     const pageFrames = figma.currentPage.children.filter(isEligibleScreenNode);
     if (pageFrames.length > 0) {
@@ -3025,9 +3113,65 @@ async function sendFigmaColorsToUI() {
   });
 }
 
+async function sendFigmaFontsToUI() {
+  const seen = new Set<string>();
+  const fonts: Array<{ name: string; source: 'figma' | 'figma-style' }> = [];
+
+  const pushFont = (family: string | undefined, source: 'figma' | 'figma-style') => {
+    const clean = String(family || '').trim();
+    if (!clean || /[\r\n]/.test(clean) || clean.length > 36) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    fonts.push({ name: clean, source });
+  };
+
+  try {
+    if (typeof figma.getLocalTextStylesAsync === 'function') {
+      const textStyles = await figma.getLocalTextStylesAsync();
+      for (const st of textStyles) {
+        if (st.fontName && st.fontName.family) {
+          pushFont(st.fontName.family, 'figma-style');
+        }
+      }
+    }
+  } catch {
+    // ignore text style errors
+  }
+
+  try {
+    const walkText = (node: SceneNode, depth: number) => {
+      if (depth > 3 || fonts.length >= 16) return;
+      if (node.type === 'TEXT') {
+        const fn = (node as TextNode).fontName;
+        if (fn !== figma.mixed && fn && fn.family) {
+          pushFont(fn.family, 'figma');
+        }
+      } else if ('children' in node) {
+        for (const ch of (node as ChildrenMixin).children.slice(0, 15)) {
+          walkText(ch, depth + 1);
+        }
+      }
+    };
+    if (figma.currentPage && Array.isArray(figma.currentPage.children)) {
+      for (const n of figma.currentPage.children.slice(0, 15)) {
+        walkText(n, 0);
+      }
+    }
+  } catch {
+    // ignore node font scan errors
+  }
+
+  figma.ui.postMessage({
+    type: 'figma-fonts',
+    fonts,
+  });
+}
+
 figma.on("selectionchange", sendSelectionToUI);
 
-// Trigger initial selection and document colors send a bit after UI is ready
+// Trigger initial selection and document styles send a bit after UI is ready
 setTimeout(sendSelectionToUI, 300);
 setTimeout(sendFigmaColorsToUI, 350);
+setTimeout(sendFigmaFontsToUI, 380);
 setTimeout(sendSelectionToUI, 1000);
