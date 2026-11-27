@@ -297,7 +297,7 @@ export default function ChangeLayoutView({
     <div className="flex flex-col flex-1 min-h-0">
       <SubScreenHeader title="Change Layout" onBack={onBack} />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 space-y-3.5">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pt-3 pb-4 space-y-3.5">
         {/* Notice for Cover & Closing slides */}
         {isRestrictedSlide && (
           <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-violet-500/10 border border-violet-500/25 text-violet-300 text-[11.5px] leading-snug">

@@ -374,7 +374,7 @@ export default function CreateTab({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 space-y-4">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pt-3 pb-4 space-y-4">
         {/* Hero Banner */}
         <div
           className={`relative rounded-2xl px-4 py-4 overflow-hidden border transition-all ${

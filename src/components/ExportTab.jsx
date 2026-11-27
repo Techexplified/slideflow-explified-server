@@ -206,7 +206,7 @@ export default function ExportTab({
   }[selectedExport] || 'Export';
 
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 flex flex-col justify-between gap-4">
+    <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pt-3 pb-4 flex flex-col justify-between gap-4">
       <div className="space-y-4">
         {/* Heading */}
         <div>

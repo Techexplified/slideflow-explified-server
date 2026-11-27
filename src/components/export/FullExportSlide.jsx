@@ -160,7 +160,7 @@ export default function FullExportSlide({
 }) {
   const gradId = useId();
   const kind = detectTemplateKind(slide, allSlides, presentationType);
-  const palette = resolveExportPalette(kind, theme, uiMode);
+  const palette = resolveExportPalette(kind, theme, uiMode, slide?.backgroundColor);
   const isPitchDeck = kind === 'pitch';
   const isCaseStudy = kind === 'case';
   const isClientReview = kind === 'client';
@@ -182,9 +182,10 @@ export default function FullExportSlide({
       (slide.fallbackImageUrl && String(slide.fallbackImageUrl).trim())
   );
 
-  const stageBackground = palette.isMinimal || isClientReview
-    ? `#${palette.background}`
-    : `linear-gradient(135deg, #${palette.background} 0%, #${palette.backgroundEnd || palette.background} 100%)`;
+  const stageBackground =
+    palette.isMinimal || palette.hasCustomBg || isClientReview
+      ? `#${palette.background}`
+      : `linear-gradient(135deg, #${palette.background} 0%, #${palette.backgroundEnd || palette.background} 100%)`;
 
   const renderTagPill = (text, marginBottom = 10) => (
     <TagPill palette={palette} scale={scale} text={text} marginBottom={marginBottom} />
@@ -1232,7 +1233,7 @@ export default function FullExportSlide({
       }}
     >
       {/* Decorative Backgrounds Matching SlideCanvas */}
-      {!isPitchDeck && !isCaseStudy && !isClientReview && !palette.isMinimal && designMatch && (
+      {!isPitchDeck && !isCaseStudy && !isClientReview && !palette.isMinimal && !palette.hasCustomBg && designMatch && (
         <>
           <div
             style={{

@@ -104,7 +104,244 @@ export function detectTemplateKind(slide, allSlides = [], presentationType = '')
   return 'default';
 }
 
-export function resolveExportPalette(kind = 'default', theme = 'auto', uiMode = 'dark') {
+export const DESIGN_MATCH_COLORS = [
+  { name: 'Primary', hex: '#8B5CF6' },
+  { name: 'Surface', hex: '#1E1642' },
+  { name: 'Lavender', hex: '#DDD6FE' },
+  { name: 'Deep Indigo', hex: '#19123E' },
+  { name: 'Royal Purple', hex: '#251A5C' },
+  { name: 'Obsidian', hex: '#141126' },
+  { name: 'Midnight Navy', hex: '#0F172A' },
+  { name: 'Charcoal', hex: '#18181B' },
+  { name: 'Deep Teal', hex: '#09363C' },
+  { name: 'Cobalt Blue', hex: '#1E3A8A' },
+  { name: 'Forest Green', hex: '#064E3B' },
+  { name: 'Plum Berry', hex: '#4A1D4B' },
+  { name: 'Burgundy', hex: '#4C0519' },
+  { name: 'Ocean Teal', hex: '#0F766E' },
+  { name: 'Pure White', hex: '#FFFFFF' },
+  { name: 'Soft Lavender', hex: '#FAF9FF' },
+  { name: 'Warm Cream', hex: '#FCFBF9' },
+  { name: 'Cool Slate', hex: '#F1F5F9' },
+  { name: 'Ice Mint', hex: '#F0FDF9' },
+  { name: 'Rose Blush', hex: '#FFF5F8' },
+  { name: 'Sky Tint', hex: '#EFF6FF' },
+  { name: 'Soft Lilac', hex: '#C6BFEA' },
+  { name: 'Warm Sand', hex: '#FEFCE8' },
+];
+
+export function normalizeHexColor(hex) {
+  if (!hex || typeof hex !== 'string') return '';
+  let clean = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    clean = clean
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '';
+  return `#${clean.toUpperCase()}`;
+}
+
+export function hsvToHex(h = 0, s = 100, v = 100) {
+  const sn = Math.max(0, Math.min(100, Number(s) || 0)) / 100;
+  const vn = Math.max(0, Math.min(100, Number(v) || 0)) / 100;
+  const c = vn * sn;
+  const hh = ((((Number(h) || 0) % 360) + 360) % 360) / 60;
+  const x = c * (1 - Math.abs((hh % 2) - 1));
+  const m = vn - c;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hh < 1) {
+    r = c;
+    g = x;
+  } else if (hh < 2) {
+    r = x;
+    g = c;
+  } else if (hh < 3) {
+    g = c;
+    b = x;
+  } else if (hh < 4) {
+    g = x;
+    b = c;
+  } else if (hh < 5) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+  const toHex = (n) =>
+    Math.max(0, Math.min(255, Math.round((n + m) * 255)))
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+export function hexToHsv(hex) {
+  const norm = normalizeHexColor(hex) || '#8B5CF6';
+  const r = parseInt(norm.slice(1, 3), 16) / 255;
+  const g = parseInt(norm.slice(3, 5), 16) / 255;
+  const b = parseInt(norm.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = 60 * (((g - b) / d) % 6);
+    else if (max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  if (h < 0) h += 360;
+  const s = max === 0 ? 0 : (d / max) * 100;
+  const v = max * 100;
+  return { h, s, v };
+}
+
+export function getHexLuminance(hex) {
+  const norm = normalizeHexColor(hex);
+  if (!norm) return 0;
+  const r = parseInt(norm.slice(1, 3), 16) / 255;
+  const g = parseInt(norm.slice(3, 5), 16) / 255;
+  const b = parseInt(norm.slice(5, 7), 16) / 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+export function isHexColorDark(hex) {
+  return getHexLuminance(hex) < 0.58;
+}
+
+export function mixHexColors(hexA, hexB, weightB = 0.5) {
+  const normA = normalizeHexColor(hexA) || '#1E1642';
+  const normB = normalizeHexColor(hexB) || '#FFFFFF';
+  const w = Math.max(0, Math.min(1, weightB));
+  const channels = [1, 3, 5].map((offset) => {
+    const a = parseInt(normA.slice(offset, offset + 2), 16);
+    const b = parseInt(normB.slice(offset, offset + 2), 16);
+    return Math.round(a * (1 - w) + b * w)
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  });
+  return channels.join('');
+}
+
+function sanitizeColorLabel(rawName, hex) {
+  const clean = String(rawName || '').trim();
+  if (!clean || /[\r\n]/.test(clean) || clean.length > 24 || clean.split(/\s+/).length > 3) {
+    return hex;
+  }
+  return clean;
+}
+
+export function mergeAvailableColors(figmaColors = []) {
+  const seen = new Set();
+  const merged = [];
+
+  const pushColor = (item, source) => {
+    const hex = normalizeHexColor(item?.hex);
+    if (!hex || seen.has(hex)) return;
+    seen.add(hex);
+    merged.push({
+      name: sanitizeColorLabel(item?.name, hex),
+      hex,
+      source,
+    });
+  };
+
+  if (Array.isArray(figmaColors)) {
+    figmaColors
+      .filter((c) => c?.source === 'figma-style')
+      .forEach((c) => pushColor(c, 'figma'));
+  }
+  DESIGN_MATCH_COLORS.forEach((c) => pushColor(c, 'preset'));
+  if (Array.isArray(figmaColors)) {
+    figmaColors.forEach((c) => pushColor(c, 'figma'));
+  }
+
+  return merged;
+}
+
+export function resolveExportPalette(
+  kind = 'default',
+  theme = 'auto',
+  uiMode = 'dark',
+  customBackgroundColor = ''
+) {
+  const customBgHex = kind === 'default' ? normalizeHexColor(customBackgroundColor) : '';
+  if (customBgHex) {
+    const cleanBg = customBgHex.slice(1);
+    const dark = isHexColorDark(customBgHex);
+    const lum = getHexLuminance(customBgHex);
+
+    if (dark) {
+      const card =
+        lum > 0.28 ? mixHexColors(cleanBg, '111827', 0.22) : mixHexColors(cleanBg, 'FFFFFF', 0.12);
+      const cardBorder = mixHexColors(cleanBg, 'FFFFFF', 0.26);
+      const tagBg = mixHexColors(cleanBg, 'FFFFFF', 0.18);
+      return {
+        kind: 'default',
+        isDark: true,
+        isMinimal: false,
+        hasCustomBg: true,
+        background: cleanBg,
+        backgroundEnd: cleanBg,
+        card,
+        cardBorder,
+        title: 'FFFFFF',
+        coverTitle: 'FFFFFF',
+        subtitle: 'E5E7EB',
+        accentSubtitle: 'F3F4F6',
+        body: 'F3F4F6',
+        accent: 'FFFFFF',
+        accentSecondary: mixHexColors(cleanBg, 'FFFFFF', 0.65),
+        tagBg,
+        tagText: 'FFFFFF',
+        badgeBg: mixHexColors(cleanBg, 'FFFFFF', 0.24),
+        badgeText: 'FFFFFF',
+        pillBg: card,
+        pillBorder: cardBorder,
+        pillText: 'FFFFFF',
+        deltaBg: '1D484B',
+        deltaBorder: '2A7463',
+        deltaText: '6EE7B7',
+      };
+    }
+
+    const card = cleanBg === 'FFFFFF' ? 'F8FAFC' : 'FFFFFF';
+    const cardBorder = mixHexColors(cleanBg, '0F172A', 0.14);
+    const tagBg = mixHexColors(cleanBg, '0F172A', 0.08);
+    return {
+      kind: 'default',
+      isDark: false,
+      isMinimal: false,
+      hasCustomBg: true,
+      background: cleanBg,
+      backgroundEnd: cleanBg,
+      card,
+      cardBorder,
+      title: '111827',
+      coverTitle: '111827',
+      subtitle: '4B5563',
+      accentSubtitle: '1E293B',
+      body: '374151',
+      accent: '1E293B',
+      accentSecondary: '475569',
+      tagBg,
+      tagText: '1E293B',
+      badgeBg: '1E293B',
+      badgeText: 'FFFFFF',
+      pillBg: card,
+      pillBorder: cardBorder,
+      pillText: '111827',
+      deltaBg: 'EBFDF4',
+      deltaBorder: 'A7F3D0',
+      deltaText: '047857',
+    };
+  }
+
   const isDark = theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
   const isMinimal = theme === 'minimal';
   const isClientDark = theme === 'dark' || theme === 'violet-indigo-dark';

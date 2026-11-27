@@ -918,7 +918,7 @@ export default function EditContentView({
     <div className="flex flex-col flex-1 min-h-0">
       <SubScreenHeader title="Edit Content" onBack={onBack} />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 space-y-3.5">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pt-3 pb-4 space-y-3.5">
         {/* Live Slide Preview */}
         <SlideCanvas
           slide={draftSlide}

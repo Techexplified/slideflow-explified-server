@@ -379,7 +379,7 @@ function renderSlideBackdrop(pSlide, pptx, palette, designMatch = true) {
     return;
   }
 
-  if (!palette.isMinimal && designMatch) {
+  if (!palette.isMinimal && !palette.hasCustomBg && designMatch) {
     pSlide.addShape(pptx.ShapeType.ellipse, {
       x: 10.0,
       y: -1.35,
@@ -566,7 +566,7 @@ function drawVectorVisualMockup(pSlide, pptx, slide, palette, x, y, w, h) {
   pSlide.addShape(pptx.ShapeType.roundRect, { x: x + w * 0.46, y: y + h * 0.28, w: w * 0.46, h: h * 0.58, fill: { color: 'F5F3FF' }, line: { color: 'EDE9FE', transparency: 100 }, rectRadius: 0.14 });
   pSlide.addShape(pptx.ShapeType.ellipse, { x: x + w * 0.56, y: y + h * 0.38, w: 0.34, h: 0.34, fill: { color: 'C4B5FD' }, line: { color: 'C4B5FD', transparency: 100 } });
   pSlide.addShape(pptx.ShapeType.triangle, { x: x + w * 0.52, y: y + h * 0.54, w: w * 0.34, h: h * 0.24, fill: { color: 'C4B5FD' }, line: { color: 'C4B5FD', transparency: 100 } });
-  pSlide.addShape(pptx.ShapeType.triangle, { x: x + w - 0.55, y: y + h - 0.42, w: 0.42, h: 0.46, rotate: -24, fill: { color: palette.kind === 'pitch' ? palette.accent : '7C3AED' }, line: { color: 'FFFFFF', width: 1.5 } });
+  pSlide.addShape(pptx.ShapeType.triangle, { x: x + w - 0.55, y: y + h - 0.42, w: 0.42, h: 0.46, rotate: -24, fill: { color: palette.kind === 'pitch' || palette.hasCustomBg ? palette.accent : '7C3AED' }, line: { color: 'FFFFFF', width: 1.5 } });
 }
 
 /**
@@ -721,7 +721,7 @@ export async function downloadAsPptx(
   for (let idx = 0; idx < rawSlides.length; idx += 1) {
     const slide = rawSlides[idx] || {};
     const kind = detectTemplateKind(slide, rawSlides, presentationType);
-    const palette = resolveExportPalette(kind, theme, uiMode);
+    const palette = resolveExportPalette(kind, theme, uiMode, slide?.backgroundColor);
     const fontFace = kind === 'client' ? 'Arial' : 'Segoe UI';
 
     const pSlide = pptx.addSlide();

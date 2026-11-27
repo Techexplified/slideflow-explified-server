@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { isHexColorDark, normalizeHexColor } from '../../utils/exportSlideHelpers';
 
 const CURATED_SLIDE_PHOTOS = [
   'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1000&q=80',
@@ -392,8 +393,14 @@ export default function SlideCanvas({
   disableExternalFallback = false,
 }) {
   const gradId = useId();
-  const isDark = theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
-  const isMinimal = theme === 'minimal';
+  const isTemplate =
+    Boolean(slide?.isTemplatePresentation) ||
+    Boolean(slide?.templateId && slide?.templateId !== 'default');
+  const customBgHex = !isTemplate ? normalizeHexColor(slide?.backgroundColor) : '';
+  const isDark = customBgHex
+    ? isHexColorDark(customBgHex)
+    : theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
+  const isMinimal = !customBgHex && theme === 'minimal';
   const layout = slide.layout || 'title-image';
   const resolvedFallbackUrl = disableExternalFallback
     ? (slide.fallbackImageUrl?.startsWith('data:') ? slide.fallbackImageUrl : '')
@@ -406,10 +413,6 @@ export default function SlideCanvas({
 
   // Template Identification
   // ONLY activate custom template preview if the user generated WITH the template feature
-  const isTemplate =
-    Boolean(slide?.isTemplatePresentation) ||
-    Boolean(slide?.templateId && slide?.templateId !== 'default');
-
   const rawTpl = isTemplate ? (slide?.templateId || '').toLowerCase() : '';
   const isCaseStudy = isTemplate && rawTpl.includes('case');
   const isClientReview =
@@ -505,6 +508,28 @@ export default function SlideCanvas({
     pillChipClass = isClientDark
       ? 'bg-[#2D2862]/90 border-[#C6BFEA]/40 text-[#F3F0FF]'
       : 'bg-white/90 border-[#1E1B4B]/25 text-[#1E1B4B]';
+  } else if (customBgHex) {
+    // ─── CUSTOM DESIGN MATCH BACKGROUND COLOR ───
+    stageBgClass = isDark
+      ? 'text-white border-white/15 shadow-sm'
+      : 'text-[#111827] border-black/10 shadow-sm';
+    tagClass = isDark
+      ? 'bg-white/15 border border-white/15 text-white'
+      : 'bg-black/8 border border-black/10 text-[#1E293B]';
+    subtitleClass = isDark ? 'text-white/80' : 'text-[#4B5563]';
+    accentSubtitleClass = isDark ? 'text-white/95' : 'text-[#1E293B]';
+    cardBgClass = isDark
+      ? 'bg-white/12 border-white/18 text-white'
+      : 'bg-white/92 border-black/10 text-[#111827] shadow-xs';
+    accentColorClass = isDark ? 'text-white' : 'text-[#1E293B]';
+    cardBadgeClass = isDark ? 'bg-white/22 text-white' : 'bg-[#1E293B] text-white';
+    cardBorderClass = isDark ? 'border-white/20' : 'border-black/10';
+    bulletDotClass = isDark ? 'bg-white/90' : 'bg-[#1E293B]';
+    stepBadgeClass = isDark ? 'bg-white/22 text-white border border-white/25' : 'bg-[#1E293B] text-white';
+    quoteMarkClass = isDark ? 'text-white/75' : 'text-[#1E293B]/65';
+    pillChipClass = isDark
+      ? 'bg-white/12 border-white/20 text-white/95'
+      : 'bg-white/90 border-black/10 text-[#111827]';
   } else {
     // ─── DEFAULT SLIDEFLOW PREVIEW (Used for all normal/non-template generations) ───
     stageBgClass = isDark
@@ -526,19 +551,31 @@ export default function SlideCanvas({
       : 'bg-[#E2E8F0] text-[#334155]';
 
     subtitleClass = isDark ? 'text-[#DDD6FE]/80' : 'text-[#4B5563]';
-    accentSubtitleClass = isDark ? 'text-violet-300' : 'text-violet-700';
+    accentSubtitleClass = designMatch
+      ? isDark
+        ? 'text-violet-300'
+        : 'text-violet-700'
+      : isDark
+      ? 'text-slate-200'
+      : 'text-[#334155]';
     cardBgClass = isDark
       ? 'bg-white/10 border-white/15 text-white'
       : 'bg-white/95 border-[#DDD6FE] text-[#1F2937] shadow-xs';
-    accentColorClass = 'text-violet-500';
-    cardBadgeClass = 'bg-violet-600 text-white';
-    cardBorderClass = 'border-[#DDD6FE]';
-    bulletDotClass = 'bg-[#7C3AED]';
-    stepBadgeClass = 'bg-gradient-to-r from-[#7C3AED] to-[#6366F1] text-white';
-    quoteMarkClass = 'text-[#7C3AED]/70';
+    accentColorClass = designMatch ? 'text-violet-500' : isDark ? 'text-slate-200' : 'text-[#334155]';
+    cardBadgeClass = designMatch ? 'bg-violet-600 text-white' : isDark ? 'bg-white/20 text-white' : 'bg-[#334155] text-white';
+    cardBorderClass = designMatch ? 'border-[#DDD6FE]' : 'border-slate-300';
+    bulletDotClass = designMatch ? 'bg-[#7C3AED]' : isDark ? 'bg-slate-200' : 'bg-[#334155]';
+    stepBadgeClass = designMatch
+      ? 'bg-gradient-to-r from-[#7C3AED] to-[#6366F1] text-white'
+      : isDark
+      ? 'bg-white/20 text-white'
+      : 'bg-[#334155] text-white';
+    quoteMarkClass = designMatch ? 'text-[#7C3AED]/70' : isDark ? 'text-white/60' : 'text-[#334155]/70';
     pillChipClass = isDark
       ? 'bg-white/10 border-white/15 text-white/90'
-      : 'bg-white/80 border-[#EDE9FE] text-[#4C1D95]';
+      : designMatch
+      ? 'bg-white/80 border-[#EDE9FE] text-[#4C1D95]'
+      : 'bg-white/85 border-slate-200 text-[#1E293B]';
   }
 
   const renderBody = () => {
@@ -699,7 +736,15 @@ export default function SlideCanvas({
             </span>
           )}
           <h1 className={`${compact ? 'text-[28px]' : 'text-[36px]'} font-black leading-[1.1] tracking-tight w-full max-w-[90%] line-clamp-2 break-words ${
-            isPitchDeck ? 'text-[#F52572]' : isCaseStudy ? 'text-[#0D9488]' : isClientReview ? 'text-[#1E1B4B]' : 'text-violet-500'
+            isPitchDeck
+              ? 'text-[#F52572]'
+              : isCaseStudy
+              ? 'text-[#0D9488]'
+              : isClientReview
+              ? 'text-[#1E1B4B]'
+              : customBgHex
+              ? (isDark ? 'text-white' : 'text-[#111827]')
+              : 'text-violet-500'
           }`}>
             {slide.title || 'THANK YOU'}
           </h1>
@@ -936,7 +981,7 @@ export default function SlideCanvas({
                   const data = parsePoint(pt);
                   return (
                     <div key={idx} className={`rounded-lg px-2.5 py-1 text-[8.5px] font-bold flex items-center gap-1.5 ${cardBgClass}`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#A694FF] shrink-0" />
+                      <span className={`w-1.5 h-1.5 rounded-full ${isClientReview ? 'bg-[#A694FF]' : bulletDotClass} shrink-0`} />
                       <span className="truncate">{data.title}</span>
                     </div>
                   );
@@ -1325,6 +1370,10 @@ export default function SlideCanvas({
                         ? 'bg-gradient-to-t from-[#F52572] to-[#FA66BD]'
                         : isCaseStudy
                         ? 'bg-gradient-to-t from-[#0D9488] to-[#90C4E1]'
+                        : customBgHex
+                        ? isDark
+                          ? 'bg-gradient-to-t from-white/55 to-white'
+                          : 'bg-gradient-to-t from-[#475569] to-[#1E293B]'
                         : 'bg-gradient-to-t from-violet-600 to-fuchsia-500'
                     }`}
                   />
@@ -2082,6 +2131,7 @@ export default function SlideCanvas({
 
   return (
     <div
+      style={customBgHex ? { background: customBgHex } : undefined}
       className={`relative w-full ${
         fullBleed
           ? 'h-full px-6 py-4 rounded-none border-0'
@@ -2091,7 +2141,7 @@ export default function SlideCanvas({
       } overflow-hidden flex items-center transition-all ${stageBgClass}`}
     >
       {/* ─── Default SlideFlow Ambient Glowing Circles (Active when template feature is NOT selected) ─── */}
-      {!isTemplate && !isMinimal && designMatch && (
+      {!isTemplate && !isMinimal && !customBgHex && designMatch && (
         <>
           <div
             className={`pointer-events-none absolute -right-10 -top-12 w-52 h-52 rounded-full ${

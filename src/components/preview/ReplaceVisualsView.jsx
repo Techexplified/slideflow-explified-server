@@ -272,7 +272,7 @@ export default function ReplaceVisualsView({
     <div className="flex flex-col flex-1 min-h-0">
       <SubScreenHeader title="Replace Visuals" onBack={onBack} />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-4 space-y-3.5">
+      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pt-3 pb-4 space-y-3.5">
         {/* Live Preview of Selected Slide Visual */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">

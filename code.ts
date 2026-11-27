@@ -128,6 +128,7 @@ interface SlideData {
   customImageUrl?: string;
   imageBytes?: Uint8Array | number[] | null;
   mockupClass?: string;
+  backgroundColor?: string;
 }
 
 interface PluginMessage {
@@ -147,6 +148,7 @@ interface PluginMessage {
 interface ThemeColors {
   kind: 'pitch' | 'case' | 'client' | 'default';
   isDark: boolean;
+  hasCustomBg?: boolean;
   bgColor: RGB;
   titleColor: RGB;
   coverTitleColor: RGB;
@@ -169,6 +171,52 @@ figma.showUI(__html__, {
   width: 430,
   height: 760
 });
+
+function normalizeHexColor(hex?: string): string {
+  if (!hex || typeof hex !== 'string') return '';
+  let clean = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    clean = clean
+      .split('')
+      .map((c) => c + c)
+      .join('');
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '';
+  return `#${clean.toUpperCase()}`;
+}
+
+function getHexLuminance(hex: string): number {
+  const norm = normalizeHexColor(hex);
+  if (!norm) return 0;
+  const r = parseInt(norm.slice(1, 3), 16) / 255;
+  const g = parseInt(norm.slice(3, 5), 16) / 255;
+  const b = parseInt(norm.slice(5, 7), 16) / 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function mixHexColors(hexA: string, hexB: string, weightB = 0.5): string {
+  const normA = normalizeHexColor(hexA) || '#1E1642';
+  const normB = normalizeHexColor(hexB) || '#FFFFFF';
+  const w = Math.max(0, Math.min(1, weightB));
+  const channels = [1, 3, 5].map((offset) => {
+    const a = parseInt(normA.slice(offset, offset + 2), 16);
+    const b = parseInt(normB.slice(offset, offset + 2), 16);
+    return Math.round(a * (1 - w) + b * w)
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  });
+  return `#${channels.join('')}`;
+}
+
+function rgbToHex(color: RGB): string {
+  const toHex = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n * 255)))
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  return `#${toHex(color.r)}${toHex(color.g)}${toHex(color.b)}`;
+}
 
 function hexToRgb(hex: string): RGB {
   const clean = hex.replace('#', '');
@@ -346,8 +394,65 @@ function resolveFigmaThemeColors(
   kind: 'pitch' | 'case' | 'client' | 'default',
   theme: string,
   uiMode: string,
-  designMatch: boolean
+  designMatch: boolean,
+  customBackgroundColor = ''
 ): ThemeColors {
+  const customBgHex = kind === 'default' ? normalizeHexColor(customBackgroundColor) : '';
+  if (customBgHex) {
+    const lum = getHexLuminance(customBgHex);
+    const dark = lum < 0.58;
+    if (dark) {
+      const cardHex = lum > 0.28 ? mixHexColors(customBgHex, '#111827', 0.22) : mixHexColors(customBgHex, '#FFFFFF', 0.12);
+      const borderHex = mixHexColors(customBgHex, '#FFFFFF', 0.26);
+      const tagHex = mixHexColors(customBgHex, '#FFFFFF', 0.18);
+      return {
+        kind: 'default',
+        isDark: true,
+        hasCustomBg: true,
+        bgColor: hexToRgb(customBgHex),
+        titleColor: hexToRgb('#FFFFFF'),
+        coverTitleColor: hexToRgb('#FFFFFF'),
+        subtitleColor: hexToRgb('#F3F4F6'),
+        descColor: hexToRgb('#E5E7EB'),
+        tagColor: hexToRgb('#FFFFFF'),
+        tagBgColor: hexToRgb(tagHex),
+        tagTextColor: hexToRgb('#FFFFFF'),
+        cardBgColor: hexToRgb(cardHex),
+        cardBorderColor: hexToRgb(borderHex),
+        badgeBgColor: hexToRgb(mixHexColors(customBgHex, '#FFFFFF', 0.24)),
+        badgeTextColor: hexToRgb('#FFFFFF'),
+        accentColor: hexToRgb('#FFFFFF'),
+        accentSecondaryColor: hexToRgb(mixHexColors(customBgHex, '#FFFFFF', 0.65)),
+        deltaBgColor: hexToRgb('#1D484B'),
+        deltaTextColor: hexToRgb('#6EE7B7'),
+      };
+    }
+    const cardHex = customBgHex === '#FFFFFF' ? '#F8FAFC' : '#FFFFFF';
+    const borderHex = mixHexColors(customBgHex, '#0F172A', 0.14);
+    const tagHex = mixHexColors(customBgHex, '#0F172A', 0.08);
+    return {
+      kind: 'default',
+      isDark: false,
+      hasCustomBg: true,
+      bgColor: hexToRgb(customBgHex),
+      titleColor: hexToRgb('#111827'),
+      coverTitleColor: hexToRgb('#111827'),
+      subtitleColor: hexToRgb('#1E293B'),
+      descColor: hexToRgb('#4B5563'),
+      tagColor: hexToRgb('#1E293B'),
+      tagBgColor: hexToRgb(tagHex),
+      tagTextColor: hexToRgb('#1E293B'),
+      cardBgColor: hexToRgb(cardHex),
+      cardBorderColor: hexToRgb(borderHex),
+      badgeBgColor: hexToRgb('#1E293B'),
+      badgeTextColor: hexToRgb('#FFFFFF'),
+      accentColor: hexToRgb('#1E293B'),
+      accentSecondaryColor: hexToRgb('#475569'),
+      deltaBgColor: hexToRgb('#DCFCE7'),
+      deltaTextColor: hexToRgb('#047857'),
+    };
+  }
+
   const isDark = theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
   const isMinimal = theme === 'minimal';
   const isClientDark = theme === 'dark' || theme === 'violet-indigo-dark';
@@ -968,7 +1073,7 @@ figma.ui.onmessage = (msg: PluginMessage) => {
           return;
         }
 
-        if (designMatch) {
+        if (designMatch && !themeColors.hasCustomBg) {
           const orb1 = figma.createEllipse();
           orb1.name = "Ambient Glow 1";
           orb1.resize(520, 520);
@@ -2527,7 +2632,13 @@ figma.ui.onmessage = (msg: PluginMessage) => {
         const group = groupedContent[slideIdx];
         const primarySlide = group[0];
         const kind = detectFigmaTemplateKind(primarySlide, normalizedSlides, presentationType);
-        const themeColors = resolveFigmaThemeColors(kind, theme, uiMode, designMatch);
+        const themeColors = resolveFigmaThemeColors(
+          kind,
+          theme,
+          uiMode,
+          designMatch,
+          primarySlide.backgroundColor || ''
+        );
 
         const frame = figma.createFrame();
         frame.name = primarySlide.title || primarySlide.type || `Slide ${slideIdx + 1}`;
@@ -2611,6 +2722,8 @@ figma.ui.onmessage = (msg: PluginMessage) => {
     figma.notify(msg.message || "");
   } else if (msg.type === 'request-selection' || msg.type === 'request-selection-for-generate') {
     sendSelectionToUI();
+  } else if (msg.type === 'request-figma-colors') {
+    sendFigmaColorsToUI();
   } else if (msg.type === 'select-page-frames') {
     const pageFrames = figma.currentPage.children.filter(isEligibleScreenNode);
     if (pageFrames.length > 0) {
@@ -2833,8 +2946,88 @@ async function sendSelectionToUI() {
   }
 }
 
+async function sendFigmaColorsToUI() {
+  const seen = new Set<string>();
+  const colors: Array<{ name: string; hex: string; source: 'figma' | 'figma-style' }> = [];
+
+  const sanitizeColorName = (rawName: string, hex: string): string => {
+    const clean = String(rawName || '').trim();
+    if (!clean || /[\r\n]/.test(clean)) return hex;
+    const leaf = clean.includes('/') ? clean.split('/').pop()?.trim() || clean : clean;
+    if (leaf.length > 24 || leaf.split(/\s+/).length > 3) return hex;
+    return leaf;
+  };
+
+  const pushHex = (name: string, hex: string, source: 'figma' | 'figma-style') => {
+    const norm = normalizeHexColor(hex);
+    if (!norm || seen.has(norm)) return;
+    seen.add(norm);
+    colors.push({ name: sanitizeColorName(name, norm), hex: norm, source });
+  };
+
+  try {
+    if (typeof figma.getLocalPaintStylesAsync === 'function') {
+      const paintStyles = await figma.getLocalPaintStylesAsync();
+      for (const style of paintStyles) {
+        const solid = style.paints.find((p): p is SolidPaint => p.type === 'SOLID' && p.visible !== false);
+        if (solid) {
+          pushHex(style.name, rgbToHex(solid.color), 'figma-style');
+        }
+      }
+    }
+  } catch {
+    // ignore style access errors
+  }
+
+  try {
+    if (figma.variables && typeof figma.variables.getLocalVariablesAsync === 'function') {
+      const colorVars = await figma.variables.getLocalVariablesAsync('COLOR');
+      for (const v of colorVars) {
+        const values = Object.values(v.valuesByMode);
+        for (const val of values) {
+          if (val && typeof val === 'object' && 'r' in val && 'g' in val && 'b' in val) {
+            pushHex(v.name, rgbToHex(val as RGB), 'figma-style');
+            break;
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore variable access errors
+  }
+
+  try {
+    const sampleNodes: SceneNode[] = [];
+    if (figma.currentPage && Array.isArray(figma.currentPage.selection)) {
+      sampleNodes.push(...figma.currentPage.selection.slice(0, 20));
+    }
+    if (figma.currentPage && Array.isArray(figma.currentPage.children)) {
+      sampleNodes.push(...figma.currentPage.children.slice(0, 25));
+    }
+    for (const node of sampleNodes) {
+      if ('fills' in node && Array.isArray(node.fills)) {
+        const solid = (node.fills as ReadonlyArray<Paint>).find(
+          (p): p is SolidPaint => p.type === 'SOLID' && p.visible !== false
+        );
+        if (solid) {
+          const hex = rgbToHex(solid.color);
+          pushHex(hex, hex, 'figma');
+        }
+      }
+    }
+  } catch {
+    // ignore node fill sampling errors
+  }
+
+  figma.ui.postMessage({
+    type: 'figma-colors',
+    colors,
+  });
+}
+
 figma.on("selectionchange", sendSelectionToUI);
 
-// Trigger initial selection send a bit after UI is ready
+// Trigger initial selection and document colors send a bit after UI is ready
 setTimeout(sendSelectionToUI, 300);
+setTimeout(sendFigmaColorsToUI, 350);
 setTimeout(sendSelectionToUI, 1000);

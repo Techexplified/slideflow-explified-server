@@ -37,8 +37,9 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState(null);
 
-  // Figma Frames selection state
+  // Figma Frames selection & document colors state
   const [selectedFrames, setSelectedFrames] = useState([]);
+  const [figmaColors, setFigmaColors] = useState([]);
 
   // Preview & Export state
   const [slides, setSlides] = useState(INITIAL_SLIDES);
@@ -63,12 +64,15 @@ export default function App() {
           const suggestedCount = Math.min(12, Math.max(4, frames.length + 2));
           setSlideCount((prev) => (prev < suggestedCount ? suggestedCount : prev));
         }
+      } else if (msg.type === 'figma-colors' && Array.isArray(msg.colors)) {
+        setFigmaColors(msg.colors);
       }
     };
 
     window.addEventListener('message', handlePluginMessage);
-    // Request initial selection from Figma canvas
+    // Request initial selection and document colors from Figma canvas
     parent.postMessage({ pluginMessage: { type: 'request-selection' } }, '*');
+    parent.postMessage({ pluginMessage: { type: 'request-figma-colors' } }, '*');
 
     return () => window.removeEventListener('message', handlePluginMessage);
   }, []);
@@ -325,6 +329,9 @@ export default function App() {
             isTemplateDeck={isTemplateDeck}
             onOpenSubView={(view) => {
               if ((view === 'design-match' || view === 'change-layout') && isTemplateDeck) return;
+              if (view === 'design-match') {
+                parent.postMessage({ pluginMessage: { type: 'request-figma-colors' } }, '*');
+              }
               setPreviewSubView(view);
             }}
             onInsertFigma={() => {
@@ -387,11 +394,20 @@ export default function App() {
           <DesignMatchView
             uiMode={uiMode}
             slide={currentSlide}
+            slidesCount={slides.length}
+            slideIndex={activeSlideIndex}
             theme={theme}
             designMatchEnabled={effectiveDesignMatch}
-            onApplyDesignMatch={({ enabled }) =>
-              setV2Features((prev) => ({ ...prev, designMatch: enabled }))
-            }
+            figmaColors={figmaColors}
+            onApplyDesignMatch={({ enabled, backgroundColor = '' }) => {
+              setV2Features((prev) => ({ ...prev, designMatch: enabled }));
+              setSlides((prev) =>
+                prev.map((s) => ({
+                  ...s,
+                  backgroundColor: enabled ? backgroundColor : '',
+                }))
+              );
+            }}
             onBack={() => setPreviewSubView(null)}
           />
         )}
