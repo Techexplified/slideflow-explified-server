@@ -12,8 +12,8 @@ import {
 } from '../Icons';
 import SubScreenHeader from './SubScreenHeader';
 import { VisualArtwork } from './SlideCanvas';
+import { API_BASE_URL } from '../../config/api';
 
-const API_BASE_URL = 'http://localhost:3000';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB matching backend express payload limit
 
 const VISUAL_TABS = [
@@ -204,7 +204,7 @@ export default function ReplaceVisualsView({
       console.error('[ReplaceVisualsView] Error generating image:', err);
       setErrorMessage(
         err.message ||
-          'Failed to generate new image. Make sure the backend server is running on port 3000.'
+          'Failed to generate new image. Please try again.'
       );
     } finally {
       setIsGenerating(false);

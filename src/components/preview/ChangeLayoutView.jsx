@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { CheckIcon } from '../Icons';
 import SubScreenHeader from './SubScreenHeader';
-
-const API_BASE_URL = 'http://localhost:3000';
+import { API_BASE_URL } from '../../config/api';
 
 const CATEGORIES = [
   { id: 'all', label: 'All' },
@@ -267,7 +266,7 @@ export default function ChangeLayoutView({
       console.error('[ChangeLayoutView] Error generating layout content:', err);
       setErrorMessage(
         err.message ||
-          'Failed to regenerate content for this layout. Make sure the server is running on port 3000.'
+          'Failed to regenerate content for this layout. Please try again.'
       );
     } finally {
       setIsGenerating(false);

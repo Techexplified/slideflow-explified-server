@@ -14,8 +14,7 @@ import {
   clampGenerateSlideCount,
   isPresetTemplateDeck,
 } from './utils/exportSlideHelpers';
-
-const API_BASE_URL = 'http://localhost:3000';
+import { API_BASE_URL } from './config/api';
 
 export default function App() {
   const [uiMode, setUiMode] = useState('dark');
@@ -272,7 +271,7 @@ export default function App() {
       console.error('[SlideFlow] Generation failed:', err);
       setGenerateError(
         err.message ||
-          'Failed to connect to backend server. Make sure it is running on port 3000 (npm run server).'
+          'Failed to connect to backend server. Please try again.'
       );
     } finally {
       setIsGenerating(false);

@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '../config/api';
+
 /**
  * imageDegradation.js
  *
@@ -65,7 +67,7 @@ export async function fetchProxyImageBytes(imageUrl, timeoutMs = 3500) {
   }
 
   try {
-    const proxyUrl = `http://localhost:3000/api/proxy/image?url=${encodeURIComponent(imageUrl)}`;
+    const proxyUrl = `${API_BASE_URL}/api/proxy/image?url=${encodeURIComponent(imageUrl)}`;
     const controller = new globalThis.AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 

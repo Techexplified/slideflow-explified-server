@@ -23,6 +23,7 @@ import {
   truncateTextToMaxBytes,
   validateDocumentFile,
 } from '../utils/exportSlideHelpers';
+import { API_BASE_URL } from '../config/api';
 
 const INPUT_SOURCES = [
   { id: 'prompt', label: 'Prompt', icon: SparklesIcon },
@@ -332,7 +333,7 @@ export default function CreateTab({
     reader.onload = async (e) => {
       const base64Data = e.target.result;
       try {
-        const res = await fetch('http://localhost:3000/api/presentation/parse-document', {
+        const res = await fetch(`${API_BASE_URL}/api/presentation/parse-document`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
