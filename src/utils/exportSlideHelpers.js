@@ -2,15 +2,95 @@
  * Shared pure helpers for matching exported slides (PPTX / PDF / PNG)
  * to the exact template palette, layout, and card structures shown in SlideCanvas.
  */
+import { DEFAULT_SLIDE_IMAGE, DEFAULT_SLIDE_IMAGES } from '../data/defaultSlideImages.js';
 
-export const CURATED_SLIDE_PHOTOS = [
-  'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1000&q=80',
-];
+export { DEFAULT_SLIDE_IMAGE };
+
+export const DEFAULT_GENERATE_SLIDES = 4;
+export const MAX_GENERATE_SLIDES = 8;
+export const ALLOWED_GENERATE_SLIDE_COUNTS = [4, 6, 8];
+export const MAX_DOCUMENT_BYTES = 1024 * 1024; // 1MB
+
+/**
+ * Returns the UTF-8 byte length of a string.
+ */
+export function getUtf8ByteLength(text) {
+  if (!text || typeof text !== 'string') return 0;
+  let bytes = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x7f) {
+      bytes += 1;
+    } else if (code <= 0x7ff) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      bytes += 4;
+      i += 1;
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
+
+/**
+ * Validates a selected file for type and the 1MB frontend upload cap.
+ */
+export function validateDocumentFile(file) {
+  if (!file) return { valid: false, error: 'No file selected.' };
+  const ext = (String(file.name || '').split('.').pop() || '').toLowerCase();
+  const mime = String(file.type || '');
+  const isPdf = ext === 'pdf' || mime === 'application/pdf';
+  const isDocx = ext === 'docx' || mime.includes('wordprocessingml') || mime.includes('docx');
+  const isText = ext === 'txt' || ext === 'md';
+
+  if (!isPdf && !isDocx && !isText) {
+    return {
+      valid: false,
+      error: 'Please upload a Word (.docx), PDF (.pdf), or text document.',
+    };
+  }
+  if (Number(file.size) > MAX_DOCUMENT_BYTES) {
+    return {
+      valid: false,
+      error: 'File exceeds the 1MB limit. Please upload a file up to 1MB.',
+    };
+  }
+  return { valid: true, isPdf, isDocx, isText };
+}
+
+/**
+ * Truncates text so its UTF-8 byte length stays within maxBytes.
+ */
+export function truncateTextToMaxBytes(text, maxBytes = MAX_DOCUMENT_BYTES) {
+  if (!text || typeof text !== 'string') return '';
+  if (getUtf8ByteLength(text) <= maxBytes) return text;
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (getUtf8ByteLength(text.slice(0, mid)) <= maxBytes) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return text.slice(0, lo);
+}
+
+/**
+ * Clamps and snaps requested deck generation size to the supported discrete options [4, 6, 8]
+ * so state never diverges from the options rendered in CreateTab's dropdown.
+ */
+export function clampGenerateSlideCount(value, fallback = DEFAULT_GENERATE_SLIDES) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return fallback;
+  const clamped = Math.max(4, Math.min(MAX_GENERATE_SLIDES, Math.round(num)));
+  if (ALLOWED_GENERATE_SLIDE_COUNTS.includes(clamped)) return clamped;
+  return ALLOWED_GENERATE_SLIDE_COUNTS.find((c) => c >= clamped) || MAX_GENERATE_SLIDES;
+}
+
+export const CURATED_SLIDE_PHOTOS = DEFAULT_SLIDE_IMAGES;
 
 export function getCuratedSlidePhoto(seedText = '') {
   const str = String(seedText || 'slideflow');

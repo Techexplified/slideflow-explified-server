@@ -1,3 +1,5 @@
+import { DEFAULT_SLIDE_IMAGES } from './defaultSlideImages.js';
+
 export const EXAMPLE_PROMPTS = [
   'Product pitch deck for a design tool. Include problem, solution, key features and roadmap.',
   'UX case study for a mobile fintech app redesign covering research, flows, and impact metrics.',
@@ -14,6 +16,7 @@ export const INITIAL_SLIDES = [
     body: 'SlideFlow bridges the gap between Figma design systems and executive presentation decks, transforming static frames into clean, interactive slides with cohesive typography and branding.',
     layout: 'title-image',
     visual: 'ui-card',
+    imageUrl: DEFAULT_SLIDE_IMAGES[0],
     points: [
       'Design 10x faster',
       'Collaborate in real-time',
@@ -74,6 +77,7 @@ export const INITIAL_SLIDES = [
     body: 'SlideFlow intelligently extracts layouts, typography, and color tokens from your canvas to generate polished, editable slides right where your design work already happens.',
     layout: 'image-right',
     visual: 'mountain',
+    imageUrl: DEFAULT_SLIDE_IMAGES[1],
     points: [
       'One-click deck generation',
       'Native editable Figma layers',
@@ -198,6 +202,7 @@ export const INITIAL_SLIDES = [
     body: 'Deep integration with Figma local styles and library tokens guarantees that every synthesized slide matches your brand identity, color palettes, and typographic scales.',
     layout: 'title-image',
     visual: 'ui-card',
+    imageUrl: DEFAULT_SLIDE_IMAGES[2],
     points: [
       'Syncs Figma color tokens',
       'Matches heading & body fonts',
@@ -228,6 +233,7 @@ export const INITIAL_SLIDES = [
     body: 'Preview every slide with real-time editing tools. Refine category badges, headlines, narrative descriptions, and bullet points directly before pushing to canvas or exporting.',
     layout: 'image-left',
     visual: 'plant',
+    imageUrl: DEFAULT_SLIDE_IMAGES[0],
     points: [
       'Inline text & narrative editing',
       'Instant layout switching',

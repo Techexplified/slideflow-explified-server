@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import TopBar from './components/TopBar';
 import CreateTab from './components/CreateTab';
 import PreviewTab from './components/PreviewTab';
@@ -8,7 +8,12 @@ import ChangeLayoutView from './components/preview/ChangeLayoutView';
 import ReplaceVisualsView from './components/preview/ReplaceVisualsView';
 import DesignMatchView from './components/preview/DesignMatchView';
 import { EXAMPLE_PROMPTS, INITIAL_SLIDES } from './data/mockSlides';
-import { isPresetTemplateDeck } from './utils/exportSlideHelpers';
+import {
+  DEFAULT_GENERATE_SLIDES,
+  MAX_GENERATE_SLIDES,
+  clampGenerateSlideCount,
+  isPresetTemplateDeck,
+} from './utils/exportSlideHelpers';
 
 const API_BASE_URL = 'http://localhost:3000';
 
@@ -22,7 +27,10 @@ export default function App() {
   const [inputSource, setInputSource] = useState('prompt');
   const [prompt, setPrompt] = useState(EXAMPLE_PROMPTS[0]);
   const [docFile, setDocFile] = useState(null);
-  const [slideCount, setSlideCount] = useState(12);
+  const [slideCount, setSlideCount] = useState(DEFAULT_GENERATE_SLIDES);
+  const inputSourceRef = useRef(inputSource);
+  inputSourceRef.current = inputSource;
+  const hasUserSetSlideCountRef = useRef(false);
   const [slideLayout, setSlideLayout] = useState('auto');
   const [theme, setTheme] = useState('auto');
   const [presentationType, setPresentationType] = useState('pitch');
@@ -60,10 +68,11 @@ export default function App() {
         const frames = msg.frames || [];
         setSelectedFrames(frames);
 
-        // When frames are selected, suggest slide count to fit them
-        if (frames.length > 0) {
-          const suggestedCount = Math.min(12, Math.max(4, frames.length + 2));
-          setSlideCount((prev) => (prev < suggestedCount ? suggestedCount : prev));
+        // Suggest slide count only when generating from frames and before manual override,
+        // snapped to valid dropdown options [4, 6, 8] so UI & API stay in sync.
+        if (frames.length > 0 && inputSourceRef.current === 'frames' && !hasUserSetSlideCountRef.current) {
+          const suggestedCount = clampGenerateSlideCount(Math.max(4, frames.length + 2), DEFAULT_GENERATE_SLIDES);
+          setSlideCount((prev) => clampGenerateSlideCount(prev < suggestedCount ? suggestedCount : prev));
         }
       } else if (msg.type === 'figma-colors' && Array.isArray(msg.colors)) {
         setFigmaColors(msg.colors);
@@ -199,7 +208,7 @@ export default function App() {
         prompt: prompt || resolvedTopic,
         templateId: resolvedTemplateId,
         isTemplatePresentation: isTemplateSource,
-        slideCount: Number(slideCount) || 6,
+        slideCount: clampGenerateSlideCount(slideCount, DEFAULT_GENERATE_SLIDES),
         theme: theme || 'auto',
         layout: isTemplateSource ? 'auto' : slideLayout || 'auto',
         presentationType: presentationType === 'custom' ? customType || 'custom' : presentationType,
@@ -297,7 +306,10 @@ export default function App() {
             docFile={docFile}
             onDocFileChange={setDocFile}
             slideCount={slideCount}
-            onSlideCountChange={setSlideCount}
+            onSlideCountChange={(val) => {
+              hasUserSetSlideCountRef.current = true;
+              setSlideCount(clampGenerateSlideCount(val));
+            }}
             slideLayout={slideLayout}
             onSlideLayoutChange={setSlideLayout}
             theme={theme}

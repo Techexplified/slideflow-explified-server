@@ -114,7 +114,7 @@ export async function generatePresentation(req, res, next) {
         : Array.isArray(frames) && frames.length > 0;
 
     const rawCount = slideCount || frameCount || 6;
-    const resolvedCount = Math.max(3, Math.min(parseInt(rawCount, 10) || 6, 20));
+    const resolvedCount = Math.max(3, Math.min(parseInt(rawCount, 10) || 6, 8));
 
     console.log(`[PresentationController] Generating ${resolvedCount} slides for: "${resolvedTopic.substring(0, 60)}..."`);
 

@@ -15,6 +15,14 @@ import {
 } from './Icons';
 import CustomSelect from './CustomSelect';
 import { EXAMPLE_PROMPTS } from '../data/mockSlides';
+import {
+  DEFAULT_GENERATE_SLIDES,
+  MAX_DOCUMENT_BYTES,
+  clampGenerateSlideCount,
+  getUtf8ByteLength,
+  truncateTextToMaxBytes,
+  validateDocumentFile,
+} from '../utils/exportSlideHelpers';
 
 const INPUT_SOURCES = [
   { id: 'prompt', label: 'Prompt', icon: SparklesIcon },
@@ -29,7 +37,7 @@ const TEMPLATES = [
   { id: 'client', name: 'Client Review', desc: 'Sprint work & feedback' },
 ];
 
-const SLIDE_COUNT_OPTIONS = [
+export const SLIDE_COUNT_OPTIONS = [
   {
     value: 4,
     label: '4 Slides',
@@ -46,25 +54,31 @@ const SLIDE_COUNT_OPTIONS = [
     value: 8,
     label: '8 Slides',
     description: 'Balanced deck',
+    badge: 'Best',
     icon: <span className="text-[11px] font-extrabold">8</span>,
   },
   {
     value: 10,
     label: '10 Slides',
-    description: 'Full overview',
+    description: 'Max 8 slides for now',
+    badge: 'Disabled',
+    disabled: true,
     icon: <span className="text-[11px] font-extrabold">10</span>,
   },
   {
     value: 12,
     label: '12 Slides',
-    description: 'Complete story',
-    badge: 'Best',
+    description: 'Max 8 slides for now',
+    badge: 'Disabled',
+    disabled: true,
     icon: <span className="text-[11px] font-extrabold">12</span>,
   },
   {
     value: 15,
     label: '15 Slides',
-    description: 'Deep dive',
+    description: 'Max 8 slides for now',
+    badge: 'Disabled',
+    disabled: true,
     icon: <span className="text-[11px] font-extrabold">15</span>,
   },
 ];
@@ -248,6 +262,7 @@ export default function CreateTab({
 }) {
   const [exampleIdx, setExampleIdx] = useState(0);
   const [docDragOver, setDocDragOver] = useState(false);
+  const [docError, setDocError] = useState(null);
   const [showExtractedPreview, setShowExtractedPreview] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -262,18 +277,17 @@ export default function CreateTab({
 
   const handleFileSelect = (file) => {
     if (!file) return;
-    const ext = (file.name.split('.').pop() || '').toLowerCase();
-    const isPdf = ext === 'pdf' || file.type === 'application/pdf';
-    const isDocx =
-      ext === 'docx' ||
-      file.type.includes('wordprocessingml') ||
-      file.type.includes('docx');
-    const isText = ext === 'txt' || ext === 'md';
-
-    if (!isPdf && !isDocx && !isText) {
-      alert('Please upload a Word (.docx), PDF (.pdf), or text document.');
+    const validation = validateDocumentFile(file);
+    if (!validation.valid) {
+      setDocError(validation.error);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       return;
     }
+
+    setDocError(null);
+    const { isPdf, isDocx, isText } = validation;
 
     onDocFileChange({
       name: file.name,
@@ -291,6 +305,11 @@ export default function CreateTab({
       const reader = new FileReader();
       reader.onload = (e) => {
         const text = e.target.result;
+        if (getUtf8ByteLength(text) > MAX_DOCUMENT_BYTES) {
+          setDocError('File exceeds the 1MB limit. Please upload a file up to 1MB.');
+          onDocFileChange(null);
+          return;
+        }
         const words = text.split(/\s+/).filter(Boolean).length;
         onDocFileChange({
           name: file.name,
@@ -359,6 +378,7 @@ export default function CreateTab({
   };
 
   const handleClearDocFile = () => {
+    setDocError(null);
     onDocFileChange(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -758,7 +778,7 @@ export default function CreateTab({
                     PDF
                   </span>
                   <span className="text-[10.5px] text-[var(--sf-text-faint)]">
-                    Up to 10MB
+                    Up to 1MB
                   </span>
                 </div>
               </div>
@@ -815,6 +835,12 @@ export default function CreateTab({
               </div>
             )}
 
+            {docError && (
+              <div className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-[11px] font-medium leading-snug">
+                {docError}
+              </div>
+            )}
+
             {/* Extracted Text / Notes Editor */}
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -829,7 +855,16 @@ export default function CreateTab({
                 <textarea
                   rows={2}
                   value={prompt}
-                  onChange={(e) => onPromptChange(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    if (getUtf8ByteLength(nextVal) > MAX_DOCUMENT_BYTES) {
+                      setDocError('Pasted text exceeds the 1MB limit.');
+                      onPromptChange(truncateTextToMaxBytes(nextVal, MAX_DOCUMENT_BYTES));
+                    } else {
+                      if (docError) setDocError(null);
+                      onPromptChange(nextVal);
+                    }
+                  }}
                   placeholder={
                     docFile
                       ? 'e.g. Focus on product features, market traction, and pricing (or leave blank to summarize whole doc)...'
@@ -945,9 +980,9 @@ export default function CreateTab({
             </label>
             <CustomSelect
               id="slideCount"
-              value={slideCount}
+              value={clampGenerateSlideCount(slideCount, DEFAULT_GENERATE_SLIDES)}
               options={SLIDE_COUNT_OPTIONS}
-              onChange={(val) => onSlideCountChange(Number(val))}
+              onChange={(val) => onSlideCountChange(clampGenerateSlideCount(val, DEFAULT_GENERATE_SLIDES))}
               headerLabel="Slide Count"
               leadingIcon={<LayersIcon className="w-4 h-4" />}
               renderTriggerValue={(opt) => (
@@ -957,7 +992,7 @@ export default function CreateTab({
                 </span>
               )}
               align="left"
-              menuClassName="min-w-[206px]"
+              menuClassName="min-w-[222px]"
             />
           </div>
 

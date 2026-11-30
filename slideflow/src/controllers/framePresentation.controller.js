@@ -102,7 +102,7 @@ export async function generateFromFrames(req, res, next) {
 
     // 3. Resolve slide count (ensure enough slides to house the frames plus cover and thank you)
     const rawCount = slideCount || frameCount || Math.max(4, frames.length + 2);
-    const resolvedCount = Math.max(3, Math.min(parseInt(rawCount, 10) || 6, 20));
+    const resolvedCount = Math.max(3, Math.min(parseInt(rawCount, 10) || 6, 8));
 
     console.log(`[FramePresentationController] Generating ${resolvedCount} slides for synthesized topic: "${resolvedTopic}"`);
 

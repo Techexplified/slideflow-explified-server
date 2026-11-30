@@ -26,10 +26,20 @@ export default function CustomSelect({
   );
   const selectedOption = options[selectedIndex] || options[0];
 
+  const findNextEnabledIndex = (startIdx, step) => {
+    if (!options.length) return -1;
+    for (let i = 1; i <= options.length; i += 1) {
+      const nextIdx = (startIdx + i * step + options.length) % options.length;
+      if (!options[nextIdx]?.disabled) return nextIdx;
+    }
+    return -1;
+  };
+
   const handleToggle = () => {
     setOpen((prev) => {
       if (!prev) {
-        setHighlightedIndex(selectedIndex);
+        const firstEnabled = options.findIndex((opt) => !opt.disabled);
+        setHighlightedIndex(selectedOption?.disabled && firstEnabled >= 0 ? firstEnabled : selectedIndex);
       }
       return !prev;
     });
@@ -51,24 +61,32 @@ export default function CustomSelect({
         triggerRef.current?.focus();
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
-        setHighlightedIndex((prev) => (prev + 1) % options.length);
+        const next = findNextEnabledIndex(highlightedIndex, 1);
+        if (next >= 0) setHighlightedIndex(next);
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        setHighlightedIndex((prev) => (prev - 1 + options.length) % options.length);
+        const prev = findNextEnabledIndex(highlightedIndex, -1);
+        if (prev >= 0) setHighlightedIndex(prev);
       } else if (event.key === 'Home') {
         event.preventDefault();
-        setHighlightedIndex(0);
+        const first = options.findIndex((opt) => !opt.disabled);
+        if (first >= 0) setHighlightedIndex(first);
       } else if (event.key === 'End') {
         event.preventDefault();
-        setHighlightedIndex(options.length - 1);
+        for (let i = options.length - 1; i >= 0; i -= 1) {
+          if (!options[i]?.disabled) {
+            setHighlightedIndex(i);
+            break;
+          }
+        }
       } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         const chosen = options[highlightedIndex];
-        if (chosen) {
+        if (chosen && !chosen.disabled) {
           onChange(chosen.value);
+          setOpen(false);
+          triggerRef.current?.focus();
         }
-        setOpen(false);
-        triggerRef.current?.focus();
       }
     };
 
@@ -148,25 +166,33 @@ export default function CustomSelect({
           <div className="space-y-0.5 max-h-[232px] overflow-y-auto custom-scrollbar pr-0.5">
             {options.map((opt, idx) => {
               const isSelected = opt.value === value;
-              const isHighlighted = idx === highlightedIndex;
+              const isHighlighted = !opt.disabled && idx === highlightedIndex;
+              const isDisabled = Boolean(opt.disabled);
               return (
                 <button
                   key={opt.value}
                   type="button"
                   role="option"
+                  disabled={isDisabled}
+                  aria-disabled={isDisabled || undefined}
                   aria-selected={isSelected}
-                  onMouseEnter={() => setHighlightedIndex(idx)}
+                  onMouseEnter={() => {
+                    if (!isDisabled) setHighlightedIndex(idx);
+                  }}
                   onClick={() => {
+                    if (isDisabled) return;
                     onChange(opt.value);
                     setOpen(false);
                     triggerRef.current?.focus();
                   }}
-                  className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all duration-100 cursor-pointer ${
-                    isSelected
-                      ? 'bg-[var(--sf-popover-active)] text-[var(--sf-text)]'
-                      : isHighlighted
-                        ? 'bg-[var(--sf-popover-hover)] text-[var(--sf-text)]'
-                        : 'text-[var(--sf-text-2)] hover:bg-[var(--sf-popover-hover)]'
+                  className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all duration-100 ${
+                    isDisabled
+                      ? 'opacity-45 cursor-not-allowed text-[var(--sf-text-muted)]'
+                      : isSelected
+                        ? 'bg-[var(--sf-popover-active)] text-[var(--sf-text)] cursor-pointer'
+                        : isHighlighted
+                          ? 'bg-[var(--sf-popover-hover)] text-[var(--sf-text)] cursor-pointer'
+                          : 'text-[var(--sf-text-2)] hover:bg-[var(--sf-popover-hover)] cursor-pointer'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -193,9 +219,11 @@ export default function CustomSelect({
                         {opt.badge && (
                           <span
                             className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-bold leading-none ${
-                              isSelected
-                                ? 'bg-[var(--sf-accent)] text-white'
-                                : 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)] border border-[var(--sf-accent-soft-border)]'
+                              isDisabled
+                                ? 'bg-[var(--sf-surface-2)] text-[var(--sf-text-faint)] border border-[var(--sf-border)]'
+                                : isSelected
+                                  ? 'bg-[var(--sf-accent)] text-white'
+                                  : 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent-text)] border border-[var(--sf-accent-soft-border)]'
                             }`}
                           >
                             {opt.badge}

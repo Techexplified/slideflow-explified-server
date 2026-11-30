@@ -11,7 +11,7 @@
  *         - Programmatically transforms slides from image layouts to two-column/list.
  */
 
-const RECRAFT_MODEL = 'recraft/recraft-v4.1-flash-v2:free';
+const RECRAFT_MODEL = 'recraft/recraft-v4.1-flash-v2';
 const IMAGE_CACHE = new Map(); // cacheKey -> { buffer, contentType, dataUri }
 
 const CURATED_FALLBACK_IMAGES = [

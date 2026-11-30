@@ -44,7 +44,7 @@ export const PresentationPlanSchema = z.object({
  * Deterministic fallback plan tailored to the selected template.
  */
 function createFallbackPlan(topic, slideCount = 6, templateId = 'pitch') {
-  const count = Math.max(3, Math.min(slideCount, 20));
+  const count = Math.max(3, Math.min(slideCount, 8));
   const plan = [];
 
   const normTpl = (templateId || 'pitch').toLowerCase().trim();
@@ -140,7 +140,7 @@ export async function planPresentation({
   documentContent = '',
 }) {
   const effectiveTemplateId = templateId || presentationType || 'pitch';
-  const count = Math.max(3, Math.min(Number(slideCount) || 6, 20));
+  const count = Math.max(3, Math.min(Number(slideCount) || 6, 8));
   const tpl = getTemplate(effectiveTemplateId);
   const layoutMenu = formatLayoutMenuForPrompt(effectiveTemplateId);
 

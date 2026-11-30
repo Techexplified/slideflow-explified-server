@@ -1,23 +1,11 @@
 import { useEffect, useId, useState } from 'react';
-import { isHexColorDark, normalizeHexColor, resolveFontOption } from '../../utils/exportSlideHelpers';
-
-const CURATED_SLIDE_PHOTOS = [
-  'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80',
-  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1000&q=80',
-];
-
-function getCuratedSlidePhoto(seedText = '') {
-  const str = String(seedText || 'slideflow');
-  let hash = 0;
-  for (let i = 0; i < str.length; i += 1) {
-    hash = (hash * 31 + str.charCodeAt(i)) | 0;
-  }
-  return CURATED_SLIDE_PHOTOS[Math.abs(hash) % CURATED_SLIDE_PHOTOS.length];
-}
+import {
+  DEFAULT_SLIDE_IMAGE,
+  getCuratedSlidePhoto,
+  isHexColorDark,
+  normalizeHexColor,
+  resolveFontOption,
+} from '../../utils/exportSlideHelpers';
 
 export function VisualArtwork({
   visual = 'ui-card',
@@ -36,11 +24,19 @@ export function VisualArtwork({
     setFallbackFailed(false);
   }, [customImageUrl, imageUrl, fallbackImageUrl]);
 
-  // Priority: custom > imageUrl (Recraft / inline data URI) > fallbackImageUrl (Pollinations / Curated)
+  // Priority: custom > imageUrl (Recraft / inline data URI) > fallbackImageUrl > built-in PNG default
   const primaryUrl = customImageUrl || imageUrl;
-  const activeUrl = !primaryFailed && primaryUrl ? primaryUrl : fallbackImageUrl;
+  const hasExplicitSource = Boolean(primaryUrl || fallbackImageUrl);
+  const activeUrl =
+    !primaryFailed && primaryUrl
+      ? primaryUrl
+      : !fallbackFailed && fallbackImageUrl
+      ? fallbackImageUrl
+      : hasExplicitSource
+      ? DEFAULT_SLIDE_IMAGE
+      : '';
 
-  if (activeUrl && !(primaryFailed && fallbackFailed) && (!primaryFailed || (fallbackImageUrl && !fallbackFailed))) {
+  if (activeUrl) {
     return (
       <div className="w-full h-full rounded-xl overflow-hidden border border-white/60 shadow-md bg-white/10 relative">
         <img
@@ -53,7 +49,7 @@ export function VisualArtwork({
             if (!primaryFailed && primaryUrl && activeUrl === primaryUrl) {
               setPrimaryFailed(true);
               if (onImageError) onImageError();
-            } else {
+            } else if (!fallbackFailed && fallbackImageUrl && activeUrl === fallbackImageUrl) {
               setFallbackFailed(true);
             }
           }}
@@ -410,13 +406,19 @@ export default function SlideCanvas({
     : theme === 'dark' || (theme === 'auto' && uiMode === 'dark');
   const isMinimal = !customBgHex && theme === 'minimal';
   const layout = slide.layout || 'title-image';
-  const resolvedFallbackUrl = disableExternalFallback
-    ? (slide.fallbackImageUrl?.startsWith('data:') ? slide.fallbackImageUrl : '')
-    : slide.fallbackImageUrl || getCuratedSlidePhoto(slide.imagePrompt || slide.title || String(slide.id || '1'));
+  const isPresetVectorOnly = Boolean(
+    slide.visualReplaced && !slide.customImageUrl && !slide.imageUrl && !slide.fallbackImageUrl
+  );
+  const defaultCuratedUrl = getCuratedSlidePhoto(slide.imagePrompt || slide.title || String(slide.id || '1'));
+  const resolvedFallbackUrl = isPresetVectorOnly
+    ? ''
+    : slide.fallbackImageUrl?.startsWith('data:')
+    ? slide.fallbackImageUrl
+    : disableExternalFallback
+    ? defaultCuratedUrl
+    : slide.fallbackImageUrl || defaultCuratedUrl;
   const hasVisual = Boolean(
-    slide.imageUrl ||
-      slide.customImageUrl ||
-      (disableExternalFallback ? slide.fallbackImageUrl?.startsWith('data:') : slide.fallbackImageUrl)
+    slide.imageUrl || slide.customImageUrl || resolvedFallbackUrl
   );
 
   // Template Identification

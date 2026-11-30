@@ -129,7 +129,7 @@ export async function generateStructuredPresentation(req, res, next) {
       extraInstructions,
     ].filter(Boolean).join('. ');
 
-    const resolvedSlideCount = Math.max(3, Math.min(parseInt(slideCount, 10) || 6, 20));
+    const resolvedSlideCount = Math.max(3, Math.min(parseInt(slideCount, 10) || 6, 8));
 
     console.log(`[StructuredPresentationController] Resolved Topic: "${resolvedTopic.substring(0, 70)}..."`);
     console.log(`[StructuredPresentationController] Planning ${resolvedSlideCount} slides for template "${resolvedTemplateId}" (document content: ${documentContent ? `${documentContent.length} chars` : 'none'})...`);

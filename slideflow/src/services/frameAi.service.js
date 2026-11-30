@@ -200,11 +200,11 @@ function enforceExactSlideCount(slides, fallbackSlides, totalSlides) {
       finalSlides = [...finalSlides, ...fillers, closing].slice(0, totalSlides);
     } else {
       const fillers = fallbackSlides.slice(finalSlides.length, totalSlides);
-      finalSlides = [...finalSlides, ...fillers];
+      finalSlides = [...finalSlides, ...fillers].slice(0, totalSlides);
     }
   }
 
-  return finalSlides.map((slide, idx) => ({ ...slide, id: idx + 1 }));
+  return finalSlides.slice(0, totalSlides).map((slide, idx) => ({ ...slide, id: idx + 1 }));
 }
 
 export async function generateDeckWithLangChain({
@@ -217,7 +217,7 @@ export async function generateDeckWithLangChain({
   useFrameNames = false,
 }) {
   const cleanTopic = (topic || 'Modern Digital Product').trim();
-  const totalSlides = Math.max(3, Math.min(parseInt(slideCount, 10) || 6, 20));
+  const totalSlides = Math.max(3, Math.min(parseInt(slideCount, 10) || 6, 8));
   const lastContentSlide = totalSlides - 1;
   const contentRangeLabel = formatSlideRange(2, lastContentSlide);
 

@@ -173,9 +173,15 @@ export default function FullExportSlide({
   const copy = extractSlideCopy(slide);
   const rawBullets = extractRichItems(slide, []);
 
-  const resolvedFallbackUrl = slide.fallbackImageUrl?.startsWith('data:')
+  const isPresetVectorOnly = Boolean(
+    slide.visualReplaced && !slide.customImageUrl && !slide.imageUrl && !slide.fallbackImageUrl
+  );
+  const defaultCuratedUrl = getCuratedSlidePhoto(slide.imagePrompt || slide.title || String(slide.id || '1'));
+  const resolvedFallbackUrl = isPresetVectorOnly
+    ? ''
+    : slide.fallbackImageUrl?.startsWith('data:')
     ? slide.fallbackImageUrl
-    : slide.fallbackImageUrl || getCuratedSlidePhoto(slide.imagePrompt || slide.title || String(slide.id || '1'));
+    : slide.fallbackImageUrl || defaultCuratedUrl;
 
   const hasExplicitDataVisual = Boolean(
     (slide.customImageUrl && String(slide.customImageUrl).trim()) ||
