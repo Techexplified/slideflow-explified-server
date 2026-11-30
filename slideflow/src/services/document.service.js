@@ -3,15 +3,37 @@
  * Prevents token overflow by automatically compressing large documents.
  */
 
-import { createRequire } from 'module';
 import mammoth from 'mammoth';
 import { invokeMultiProviderAi } from './llm.js';
 import { z } from 'zod';
 
-const require = createRequire(import.meta.url);
-const pdfModule = require('pdf-parse');
-
 const TOKEN_WORD_THRESHOLD = 8000; // Documents up to 8,000 words stay verbatim
+
+let cachedPdfModule = null;
+
+function ensurePdfDomGlobals() {
+  if (typeof globalThis.DOMMatrix === 'undefined') {
+    globalThis.DOMMatrix = class DOMMatrix {
+      constructor(init) {
+        const vals = Array.isArray(init) && init.length >= 6 ? init : [1, 0, 0, 1, 0, 0];
+        [this.a, this.b, this.c, this.d, this.e, this.f] = vals;
+      }
+    };
+  }
+  if (typeof globalThis.ImageData === 'undefined') {
+    globalThis.ImageData = class ImageData {};
+  }
+  if (typeof globalThis.Path2D === 'undefined') {
+    globalThis.Path2D = class Path2D {};
+  }
+}
+
+async function loadPdfModule() {
+  if (cachedPdfModule) return cachedPdfModule;
+  ensurePdfDomGlobals();
+  cachedPdfModule = await import('pdf-parse');
+  return cachedPdfModule;
+}
 
 export async function extractTextFromDocx(buffer) {
   try {
@@ -25,16 +47,23 @@ export async function extractTextFromDocx(buffer) {
 
 export async function extractTextFromPdf(buffer) {
   try {
-    if (typeof pdfModule === 'function') {
-      const data = await pdfModule(buffer);
-      return data.text || '';
-    } else if (pdfModule && pdfModule.PDFParse) {
-      const parser = new pdfModule.PDFParse(buffer);
-      const text = await parser.getText();
-      return text || '';
-    } else {
-      throw new Error('Unsupported PDF parse engine format');
+    const pdfModule = await loadPdfModule();
+    const fn = typeof pdfModule === 'function' ? pdfModule : pdfModule?.default;
+    if (typeof fn === 'function') {
+      const data = await fn(buffer);
+      return data?.text || '';
     }
+    const PDFParseClass = pdfModule?.PDFParse || pdfModule?.default?.PDFParse;
+    if (PDFParseClass) {
+      const parser = new PDFParseClass({ data: buffer });
+      try {
+        const result = await parser.getText();
+        return typeof result === 'string' ? result : result?.text || '';
+      } finally {
+        await parser.destroy?.();
+      }
+    }
+    throw new Error('Unsupported PDF parse engine format');
   } catch (err) {
     console.error('[DocumentService] Failed to parse PDF:', err.message);
     throw new Error(`Failed to parse PDF document: ${err.message}`);

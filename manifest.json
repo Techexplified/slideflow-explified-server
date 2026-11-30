@@ -14,7 +14,10 @@
     "allowedDomains": [
       "https://fonts.googleapis.com",
       "https://fonts.gstatic.com",
-      "https://cdn.jsdelivr.net"
+      "https://cdn.jsdelivr.net",
+      "https://slideflow-explified-server-ppbs.vercel.app",
+      "https://images.unsplash.com",
+      "https://image.pollinations.ai"
     ],
     "devAllowedDomains": [
       "http://localhost:3000"
