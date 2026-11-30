@@ -14,6 +14,7 @@ import { downloadAsPdf } from '../utils/exportPdf';
 import { downloadAsPng } from '../utils/exportPng';
 import { degradeSlideLayoutIfImageFails, fetchProxyImageBytes } from '../utils/imageDegradation';
 import {
+  DEFAULT_SLIDE_IMAGE,
   ensureFigmaCompatibleImageBytes,
   getCuratedSlidePhoto,
   isPresetTemplateDeck,
@@ -81,38 +82,50 @@ export default function ExportTab({
     try {
       if (selectedExport === 'figma') {
         // Pre-fetch and transcode visuals (including WebP -> PNG/JPEG) since figma.createImage supports PNG/JPEG/GIF only
+        const resolveUrlToBytes = async (url) => {
+          try {
+            const rawBytes = await fetchProxyImageBytes(url, 4500);
+            const safeBytes = await ensureFigmaCompatibleImageBytes(rawBytes);
+            return safeBytes && safeBytes.byteLength > 0 ? Array.from(safeBytes) : null;
+          } catch (err) {
+            console.warn('[FigmaExport] Image fetch/transcode failed:', err.message);
+            return null;
+          }
+        };
+
         const processedSlides = await Promise.all(
           slides.map(async (rawSlide) => {
-            const candidateUrls = [
-              rawSlide.customImageUrl,
-              rawSlide.imageUrl,
-              rawSlide.fallbackImageUrl,
-            ].filter((u) => typeof u === 'string' && u.trim());
+            const isPresetVectorOnly = Boolean(
+              rawSlide.visualReplaced &&
+                !rawSlide.customImageUrl &&
+                !rawSlide.imageUrl &&
+                !rawSlide.fallbackImageUrl
+            );
 
-            const allowCurated = candidateUrls.length === 0 && shouldSlideUseCuratedVisual(rawSlide);
-            if (allowCurated) {
-              candidateUrls.push(
-                getCuratedSlidePhoto(rawSlide.imagePrompt || rawSlide.title || String(rawSlide.id || '1'))
-              );
-            }
+            const candidateUrls = Array.from(
+              new Set(
+                [
+                  rawSlide.customImageUrl,
+                  rawSlide.imageUrl,
+                  rawSlide.fallbackImageUrl,
+                ]
+                  .filter((u) => typeof u === 'string' && u.trim())
+                  .map((u) => u.trim())
+              )
+            );
 
-            const hadExplicitUrl = Boolean(rawSlide.customImageUrl || rawSlide.imageUrl || rawSlide.fallbackImageUrl);
-            if (candidateUrls.length === 0 && !rawSlide.imageBytes) {
+            const hadExplicitUrl = candidateUrls.length > 0;
+            const allowOfflineFallback =
+              !isPresetVectorOnly && (hadExplicitUrl || shouldSlideUseCuratedVisual(rawSlide));
+
+            if (!hadExplicitUrl && !rawSlide.imageBytes && !allowOfflineFallback) {
               return rawSlide;
             }
 
             for (const url of candidateUrls) {
-              try {
-                const rawBytes = await fetchProxyImageBytes(url, 4500);
-                const safeBytes = await ensureFigmaCompatibleImageBytes(rawBytes);
-                if (safeBytes && safeBytes.byteLength > 0) {
-                  return {
-                    ...rawSlide,
-                    imageBytes: Array.from(safeBytes),
-                  };
-                }
-              } catch (err) {
-                console.warn(`[FigmaExport] Image fetch/transcode failed for "${rawSlide.title}":`, err.message);
+              const imageBytes = await resolveUrlToBytes(url);
+              if (imageBytes) {
+                return { ...rawSlide, imageBytes };
               }
             }
 
@@ -123,6 +136,25 @@ export default function ExportTab({
                   ...rawSlide,
                   imageBytes: Array.from(existingSafe),
                 };
+              }
+            }
+
+            if (allowOfflineFallback) {
+              const fallbackUrls = Array.from(
+                new Set(
+                  [
+                    getCuratedSlidePhoto(
+                      rawSlide.imagePrompt || rawSlide.title || String(rawSlide.id || '1')
+                    ),
+                    DEFAULT_SLIDE_IMAGE,
+                  ].filter((u) => typeof u === 'string' && u.trim())
+                )
+              );
+              for (const url of fallbackUrls) {
+                const imageBytes = await resolveUrlToBytes(url);
+                if (imageBytes) {
+                  return { ...rawSlide, imageBytes };
+                }
               }
             }
 

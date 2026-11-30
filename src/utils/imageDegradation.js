@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL } from '../config/api.js';
 
 /**
  * imageDegradation.js
@@ -33,8 +33,22 @@ export function degradeSlideLayoutIfImageFails(slide) {
   };
 }
 
+async function fetchArrayBufferWithTimeout(url, timeoutMs) {
+  const controller = new globalThis.AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const arrayBuffer = await res.arrayBuffer();
+    if (!arrayBuffer || arrayBuffer.byteLength === 0) return null;
+    return new Uint8Array(arrayBuffer);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 /**
- * Fetch image bytes via the backend proxy with strict 3.5s timeout.
+ * Fetch image bytes via the backend proxy (with direct fetch fallback) with strict timeout.
  * Returns Uint8Array if successful, or null on timeout/error.
  *
  * @param {string} imageUrl
@@ -66,23 +80,23 @@ export async function fetchProxyImageBytes(imageUrl, timeoutMs = 3500) {
     }
   }
 
+  const proxyUrl = `${API_BASE_URL}/api/proxy/image?url=${encodeURIComponent(imageUrl)}`;
   try {
-    const proxyUrl = `${API_BASE_URL}/api/proxy/image?url=${encodeURIComponent(imageUrl)}`;
-    const controller = new globalThis.AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-    const res = await fetch(proxyUrl, { signal: controller.signal });
-    clearTimeout(timeoutId);
-
-    if (!res.ok) return null;
-
-    const arrayBuffer = await res.arrayBuffer();
-    if (!arrayBuffer || arrayBuffer.byteLength === 0) return null;
-
-    return new Uint8Array(arrayBuffer);
+    const proxyBytes = await fetchArrayBufferWithTimeout(proxyUrl, timeoutMs);
+    if (proxyBytes) return proxyBytes;
   } catch (err) {
-    console.warn(`[SlideFlow] Image proxy fetch timed out or failed for ${imageUrl.slice(0, 60)}:`, err.message);
-    return null;
+    console.warn(`[SlideFlow] Image proxy fetch failed for ${imageUrl.slice(0, 60)}:`, err.message);
   }
+
+  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+    try {
+      const directBytes = await fetchArrayBufferWithTimeout(imageUrl, timeoutMs);
+      if (directBytes) return directBytes;
+    } catch (err) {
+      console.warn(`[SlideFlow] Direct image fetch failed for ${imageUrl.slice(0, 60)}:`, err.message);
+    }
+  }
+
+  return null;
 }
 
